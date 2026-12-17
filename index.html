@@ -1438,7 +1438,7 @@ function endRun(win,vic,dly,orig){if(!win&&p.hp<=0)try{voice('d')}catch(_){}if(s
  if((mode==='normal'||mode==='hardcore')){if(vic||endeN>0){if(M.will)willTxt='<br>🕯 Der Wille der Gefallenen ist erfüllt (zurückgesetzt)';M.will=0}else if(time>=90&&M.will<15){M.will++;willTxt=`<br>🕯 Wille der Gefallenen +1 (jetzt ×${M.will}: +${M.will*2}% Schaden, +${M.will*3}% HP im nächsten Run)`}}
  if(win)M.wins_imp=(M.wins_imp||0)+1;if(vic&&mode!=='sandbox')M.wins_norm=(M.wins_norm||0)+1;if(mode!=='sandbox'&&cycle>(M.best_cycle||1))M.best_cycle=cycle;checkAch();
  const mult=({hardcore:3,impossible:5,sandbox:0,daily:1.5}[mode]??1)*TI().souls;
- const souls=Math.floor(.6*(kills/20+bossKills*15+ultraKills*80+miniKills*150+endKills*500+endeN*3000+questsDone*5+time/15+p.lvl+(win?2000:0)+(vic?2500*cycle:0)+(orig?25000:0)+hiddenFound*600+xqDone*40)*(omen==='soul'?1.3:1)*skullMul()*(1+.05*(M.stars||0))*(bstMile()>=15?1.1:1)*(1+.2*pact+.1*mlv('soul')+.25*mlv('e_soul'))*mult);
+ const souls=Math.floor(.6*(kills/20+bossKills*15+ultraKills*80+miniKills*150+endKills*500+endeN*3000+questsDone*5+time/15+p.lvl+(win?2000:0)+(vic?2500*cycle:0)+(orig?25000:0)+hiddenFound*600+xqDone*40)*(omen==='soul'?1.3:1)*skullMul()*(1+.05*(M.stars||0))*(bstMile()>=15?1.1:1)*(1+.2*pact+.1*mlv('soul')+.25*mlv('e_soul')+((M.skin||{}).krieger===1&&CL.k==='krieger'&&(M.skinOwn||{}).krieger1?.08:0)+Math.min(.2,.005*Object.keys(M.troph||{}).length))*mult);
  M.souls+=souls;let rec='',ex='';
  if(mode!=='sandbox'){M.mast=M.mast||{};const l0=MST(CL.k);M.mast[CL.k]=(M.mast[CL.k]||0)+kills;const l1=MST(CL.k);if(l1>=10){M.mastEver=M.mastEver||{};M.mastEver[CL.k]=1}if(l1>l0)ex+=`<br>🎖 <b>Meisterschaft ${CL.n} → Stufe ${l1}</b> (+${l1*2}% Schaden & HP)`}
  ex+=ctrRun();
@@ -4530,6 +4530,62 @@ const renderMenuC=renderMenu;renderMenu=function(){renderMenuC();try{const tp=$(
  b.innerHTML=`<canvas width="200" height="200" style="flex:none"></canvas><div style="text-align:left;flex:1"><b style="font-size:18px;color:#ffd34a">🎡 Glücksrad</b><br><small>Du hast <b>${M.wheelN}</b> Dreh${M.wheelN>1?'s':''}. Drehs bekommst du nach jedem Run (mehr für Endbosse, Sieg und lange Runs).</small><div class="whi" style="margin:6px 0;color:#9f9;font-weight:700"></div></div>`;
  const cvs=b.querySelector('canvas'),info=b.querySelector('.whi');whDraw(cvs);b.querySelector('div').appendChild(mkBtn('🎡 Drehen!',()=>whSpinGo(cvs,info)));
  const al=$('allyshop');if(al&&!$('asynBox')){const d=document.createElement('div');d.id='asynBox';d.className='help';d.style.cssText='width:100%;grid-column:1/-1';d.innerHTML='🤝 <b>Begleiter-Synergien:</b> '+Object.entries(ASYN).map(([c,a])=>`${(CLS.find(x=>x.k===c)||{n:c}).n} + ${ALLY[a[0]].n[0]}: ${a[1]}`).join(' · ');al.parentNode.insertBefore(d,al)}}catch(e){console.error(e)}};
+
+// ===== SKINS MIT BEDINGUNG + BONUS =====
+HSKC[0]=500;HSKC[1]=1500;
+const SKB={krieger:[['+8% Seelen',()=>{}],['−6% erlittener Schaden',()=>{S.dr+=.06}]],magier:[['+10% XP',()=>{S.xpMul*=1.1}],['+60 Max-HP',()=>{p.maxHp+=60}]],
+ assassine:[['+6% Angriffstempo',()=>{S.atk/=1.06}],['+6% Krit',()=>{S.crit+=.06}]],paladin:[['+80 Max-HP',()=>{p.maxHp+=80}],['+1,5 HP/s',()=>{S.regen+=1.5}]],
+ nekro:[['+12% Begleiter-Schaden',()=>{S.allyDmg*=1.12}],['Kills heilen 0,5%',()=>{S.killHeal+=.005}]],berserk:[['+5% Schaden',()=>{S.dmg*=1.05}],['+3% Lebensraub',()=>{S.ls+=.03}]],
+ waldlaeufer:[['+8% Tempo',()=>{S.spd*=1.08}],['+15% Sammelradius',()=>{S.mag*=1.15}]],blutmagier:[['+2% Lebensraub',()=>{S.ls+=.02}],['+10% Krit-Schaden',()=>{S.critMul+=.1}]],
+ ewiger:[['+10% XP',()=>{S.xpMul*=1.1}],['+8% Schaden gegen Bosse',()=>{S.bossDmg*=1.08}]]};
+const skReq=(k,j)=>j===1?'Lv 30':k==='ewiger'?'DAS ENDE':'Endboss';
+const skOk=(k,j)=>j===1?(M.clsBest[k]||0)>=30:k==='ewiger'?!!(M.endeCls||{})[k]:!!(M.endCls||{})[k];
+const skOn=()=>{const k=CL&&CL.k,j=(M.skin||{})[k]||0;return j>0&&(M.skinOwn||{})[k+j]&&SKB[k]?SKB[k][j-1]:null};
+const applyGearSK=applyGear;applyGear=function(){applyGearSK();try{const b=skOn();if(b)b[1]()}catch(_){}};
+const killSK=kill;kill=function(e){const was=e&&e.killed;const r=killSK.apply(this,arguments);try{if(!was&&e&&e.end&&e.lair&&!e.clone&&mode!=='sandbox'&&CL){if(e.lair.idx<4){M.endCls=M.endCls||{};M.endCls[CL.k]=1}if(e.lair.idx===4){M.endeCls=M.endeCls||{};M.endeCls[CL.k]=1}saveMeta()}}catch(_){}return r};
+const renderMenuSK=renderMenu;renderMenu=function(){renderMenuSK();try{const cards=[...document.querySelectorAll('#classes .item.cls')];CLS.forEach((c,i)=>{const d=cards[i];if(!d||!HSK[c.k]||!SKB[c.k])return;const row=d.lastElementChild;if(!row)return;const its=[...row.children];
+  its.slice(1).forEach((b,j0)=>{const j=j0+1,own=(M.skinOwn||{})[c.k+j],ok=skOk(c.k,j),B=SKB[c.k][j-1];b.title=`${HSK[c.k][j-1][0]}: ${B[0]}`;b.insertAdjacentHTML('beforeend',`<div style="color:#9f9;font-size:9px;line-height:1.1">${B[0]}</div>`);
+   if(!own&&!ok){b.onclick=ev=>{ev.stopPropagation();banner='';try{snd('cancel')}catch(_){}};b.innerHTML=b.innerHTML.replace(/🔒 [0-9.]+ 👻/,`🔒 ${skReq(c.k,j)}`)}})})}catch(e){console.error(e)}};
+
+// ===== UPDATE D: Mini-Dungeons, Trophäen, Expedition, Freischalt-Bedingungen =====
+let BIG={t:'',end:0,c:'#ffd34a'};function bigMsg(t,c,d){BIG={t,end:time+(d||3.5),c:c||'#ffd34a'}}
+// --- Mini-Dungeons ---
+let mdNext=240;
+function mdTick(){if(state!=='play'||paused||userPause||area!=='world'||!FULL()||mode==='sandbox')return;
+ for(let i=portals.length-1;i>=0;i--){const q=portals[i];if(q.mini&&time>q.exp){portals.splice(i,1);banner='🌀 Der Mini-Dungeon ist verschwunden …';bannerT=2.5}}
+ if(time>mdNext&&!portals.some(q=>q.mini)){mdNext=time+rnd(180,300);const a=rnd(0,TAU),d=rnd(700,1100);const x=clamp(p.x+Math.cos(a)*d,200,WORLD-200),y=clamp(p.y+Math.sin(a)*d,200,WORLD-200);
+  portals.push({x,y,type:'dungeon',z:zoneAt(x,y),mini:1,exp:time+90});shake=Math.max(shake,.8);try{snd('roar')}catch(_){}bigMsg('⚠ EIN MINI-DUNGEON IST AUFGETAUCHT! (90 s)','#ff9a3a',4);banner='🌀 Folge dem orangen Pfeil – der Dungeon verschwindet bald!';bannerT=4}}
+// --- Trophäen ---
+const killXD=kill;kill=function(e){const was=e&&e.killed;const r=killXD.apply(this,arguments);try{if(!was&&e&&e.boss&&!e.clone&&!e.ally&&mode!=='sandbox'&&(e.end||e.ultra||e.mini||e.origin)){const n=(e.name||'Boss').replace(/[^A-Za-zÄÖÜäöüß ,\-]/g,'').replace(/\(.*\)/,'').trim().slice(0,34);M.troph=M.troph||{};const nw=!M.troph[n];M.troph[n]=(M.troph[n]||0)+1;saveMeta();if(nw)setTimeout(()=>{banner=`🏆 Neue Trophäe: ${n} (+0,5% Seelen dauerhaft)`;bannerT=4},3000)}}catch(_){}return r};
+// --- Freischalt-Bedingungen: Runen-Sockel (Juwelen) nach erstem Endboss, Verzaubern ab Prestige 1 ---
+const invActXD=invAct;invAct=function(a){try{if(a==='sock'&&!Object.keys(M.endCls||{}).length&&!(M.wins_norm>0)){banner='💎 Juwelen-Sockel schaltest du nach deinem ersten Endboss frei';bannerT=2.5;return}if(a==='ench'&&!(M.stars>=1)){banner='✨ Verzaubern schaltest du mit Konto-Prestige 1 frei';bannerT=2.5;return}}catch(_){}return invActXD(a)};
+// --- Expedition ---
+MODES.expedition={n:'🧭 Expedition',d:'5 Stockwerke à 4 Wellen (~15 min). Nach jedem Stockwerk wählst du einen von 3 Wegen: Schatz, Elite, Rast oder Fluch. Am Ende ein Ultra-Boss mit garantiertem Set-Teil.'};
+let EXP=null;
+const startRunXD=startRun;startRun=function(md,clsKey,sv,slot){EXP=null;if(md==='expedition'){EXP={fl:1,el:0,cu:0};md='endless'}mdNext=time+240;const r=startRunXD.call(this,md,clsKey,sv,slot);try{mdNext=240;if(EXP){banner='🧭 EXPEDITION – Stockwerk 1/5';bannerT=3}}catch(_){}return r};
+const EXPW=[['💰 Schatz','Eine Gold-Truhe und ein seltenes Ausrüstungsteil',()=>{queue.push('boss');loot.push({x:p.x+60,y:p.y,g:gRoll(null,2),exp:time+120})}],
+ ['☠ Elite','Nächstes Stockwerk: viel mehr Elite-Gegner – danach eine Ultra-Truhe',()=>{EXP.el=1}],
+ ['🔥 Rast','Volle Heilung, +2 Schild-Ladungen und 2 Heiltränke',()=>{p.hp=p.maxHp;S.shield+=2;shieldC=Math.min(S.shield,shieldC+2);for(let i=0;i<2;i++)addCons('heal')}],
+ ['💀 Fluch','Gegner +40% zäher auf dem nächsten Stockwerk – dafür ein mythisches Item',()=>{EXP.cu=1;loot.push({x:p.x+60,y:p.y,g:gRoll(null,3),exp:time+120})}]];
+function expChoose(after){paused=true;mouse.down=false;$('upT').textContent=`🧭 Stockwerk ${EXP.fl-1} geschafft – wähle deinen Weg`;const el=$('cards');el.innerHTML='';const opts=EXPW.slice().sort(()=>Math.random()-.5).slice(0,3);
+ opts.forEach((o,i)=>{const c=document.createElement('div');c.className='card noR';c.innerHTML=`<small>[${i+1}]</small><b style="font-size:20px">${o[0]}</b><p>${o[1]}</p>`;c.onclick=()=>{o[2]();closeOffer();after()};el.appendChild(c)});
+ $('reroll').style.display='none';$('up').style.display='flex'}
+const startEndlessXD=startEndless;startEndless=function(){if(!EXP||mode!=='endless')return startEndlessXD();const A=arena,w=A.wave+1;
+ if(w>20){if(EXP.done)return;EXP.done=1;const sl=choice(GSLOTS);const it=gMakeSet(choice(Object.keys(GSETS).filter(k=>gsSl(k).includes(sl))),sl,3);if(!gResAdd(it))loot.push({x:p.x,y:p.y+60,g:it,exp:time+600});
+  M.souls+=1500;saveMeta();bigMsg('🧭 EXPEDITION GESCHAFFT! +1500 Seelen, Set-Teil erhalten','#7f7',5);setTimeout(()=>{try{endRun(false,false)}catch(_){}},5000);return}
+ if(w>1&&(w-1)%4===0&&EXP.lastW!==w){if(paused||queue.length||$('up').style.display==='flex')return;EXP.lastW=w;EXP.fl++;if(EXP.el){chests.push({x:AX,y:AY,open:false,kind:'ultra'});EXP.el=0}EXP.cu=0;expChoose(()=>{banner=`🧭 Stockwerk ${EXP.fl}/5`;bannerT=3;A.waveT=1.5});return}
+ startEndlessXD();try{if(EXP.el)for(const e of enemies)if(!e.boss&&!e.elite&&Math.random()<.5)e.elite=1;if(EXP.cu)for(const e of enemies){e.hp*=1.4;e.max*=1.4}}catch(_){}};
+// --- HUD: großer Text, Pfeil zum Mini-Dungeon, Expedition ---
+const hudXD=hud;hud=function(){try{mdTick()}catch(_){}hudXD();try{if(state!=='play')return;ctx.save();
+ if(BIG.t&&time<BIG.end){const a=Math.min(1,(BIG.end-time)/.6);ctx.globalAlpha=a;ctx.font='900 34px system-ui';ctx.textAlign='center';ctx.lineWidth=7;ctx.strokeStyle='#000';ctx.strokeText(BIG.t,WW/2,H*.3);ctx.fillStyle=BIG.c;ctx.fillText(BIG.t,WW/2,H*.3);ctx.globalAlpha=1}
+ const md=!showMap&&portals.find(q=>q.mini);if(md){const dx=md.x-p.x,dy=md.y-p.y,d=Math.hypot(dx,dy);if(d>350){const a=Math.atan2(dy,dx),R=Math.min(WW,H)*.36,ax=WW/2+Math.cos(a)*R,ay=H/2+Math.sin(a)*R;ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ff9a3a';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-10,-12);ctx.lineTo(-5,0);ctx.lineTo(-10,12);ctx.closePath();ctx.stroke();ctx.fill();ctx.rotate(-a);
+   ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#000a';const lb=`Mini-Dungeon · ${Math.round(d/10)} m · ${Math.ceil(md.exp-time)} s`,lw=ctx.measureText(lb).width;ctx.fillRect(-lw/2-5,16,lw+10,18);ctx.fillStyle='#ffc890';ctx.fillText(lb,0,29)}}
+ ctx.restore();if(EXP&&mode==='endless'&&arena){ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#9cf';ctx.fillText(`🧭 Stockwerk ${Math.min(5,EXP.fl)}/5 · Welle ${((arena.wave-1)%4)+1}/4${EXP.el?' · ☠ Elite':''}${EXP.cu?' · 💀 Fluch':''}`,WW/2,26);ctx.restore()}}catch(_){}};
+// Mini-Dungeon auf der Karte markieren
+const drawMapXD=drawMap;drawMap=function(mx,my,Mm,big){drawMapXD(mx,my,Mm,big);try{const md=portals.find(q=>q.mini);if(!md)return;const s=Mm/WORLD;ctx.save();ctx.strokeStyle='#ff9a3a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx+md.x*s,my+md.y*s,(big?9:4)+2*Math.sin(time*6),0,TAU);ctx.stroke();ctx.restore()}catch(_){}};
+// --- Trophäen-Regal in der Chronik ---
+const renderMenuXD=renderMenu;renderMenu=function(){renderMenuXD();try{const st=$('t_stat');if(!st)return;let b=$('trBox');if(!b){b=document.createElement('div');b.id='trBox';b.className='item';b.style.cssText='width:100%;max-width:1100px';st.appendChild(b)}
+ const T=M.troph||{},ks=Object.keys(T);b.innerHTML=`<b>🏆 Trophäen (${ks.length}) · +${Math.min(20,ks.length*.5).toFixed(1)}% Seelen</b><br><small>Jeder besiegte Endboss, Ultra-Boss und Artefaktwächter wird hier ausgestellt (je neue Trophäe +0,5% Seelen, max 20%).</small><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:8px">${ks.map(k=>`<div style="background:#0006;border:1px solid #c9a24a66;border-radius:8px;padding:6px;font-size:12px">🏆 ${k}<br><small style="color:#fc6">× ${T[k]}</small></div>`).join('')||'<small>Noch keine – besiege einen großen Boss!</small>'}</div>`}catch(_){}};
 </script>
 </body>
 </html>
