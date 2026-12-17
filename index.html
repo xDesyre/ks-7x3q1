@@ -4050,6 +4050,92 @@ const invRenderUP=invRender;invRender=function(){invRenderUP();try{const r=$('in
 gSetHtml=function(){const c=gSetCount(),ks=Object.keys(c);if(!ks.length)return '';return '<h3>Sets</h3>'+ks.map(k=>{const S0=GSETS[k],n=c[k],act=S0.b.filter(b=>n>=b[0]).map(b=>b[1]);
  return `<details class="gsd"><summary><b style="color:${S0.col}">◆ ${S0.n} ${n}/5</b>${act.length?`<span class="gsa">✓ ${act.join(' · ')}</span>`:''}</summary>${gSetLines(k,n)}</details>`}).join('')};
 const gDescK=gDesc;gDesc=function(it){let h=gDescK(it);try{if(it&&it.set&&GSETS[it.set]){const n=gSetCount()[it.set]||0,L=gSetLines(it.set,n);if(L&&h.includes(L))h=h.replace(L,`<details class="gsd"><summary><small>Set-Boni anzeigen</small></summary>${L}</details>`)}}catch(_){}return h};
+{const st=document.createElement('style');st.textContent='#inv .upab{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}#inv .upab span{background:#1b140e;border:1px solid #6a4f2c;border-radius:6px;padding:2px 6px;font-size:12px}';document.head.appendChild(st)}
+const invRenderAB=invRender;invRender=function(){invRenderAB();try{const r=$('inv'),tab=r.querySelector('.ipan .itab');if(!tab)return;const ab=Object.keys(lv).filter(n=>BYN[n]&&BYN[n].c),stv=Object.keys(lv).filter(n=>BYN[n]&&BYN[n].stat);
+ const d=document.createElement('div');d.innerHTML=`<h3>Fähigkeiten ${ab.length}/${slotMax()}</h3><div class="upab">${ab.map(n=>`<span style="color:${RCOL[BYN[n].r]}">${n} ${lv[n]}</span>`).join('')||'<i style="opacity:.6">noch keine</i>'}</div>${stv.length?`<h3>Werte-Boni</h3><div class="upab">${stv.map(n=>`<span>${n} ${lv[n]}</span>`).join('')}</div>`:''}`;
+ tab.after(d);ttAnn(d)}catch(_){}};
+
+// ===== KLASSEN KOMPAKT · FUND-FENSTER 2 · ZERLEGEN-BONUS · GÖTTERBRECHER GEBUNDEN · KARTE + ZIELE =====
+{const st=document.createElement('style');st.textContent=`
+#classes .item.cls{width:262px;padding:10px 12px;box-sizing:border-box}
+#classes .item.cls>b{font-size:17px}#classes .item.cls>small{font-size:14px;line-height:1.35}
+#classes .item .sub{font-size:13.5px;margin-top:5px;line-height:1.35}
+#classes .item.cls>div:last-child{flex-wrap:nowrap!important;gap:4px!important}
+#classes .item.cls>div:last-child>div{width:auto!important;flex:1;padding:2px!important;font-size:10px!important;line-height:1.2}
+#classes .item.cls>div:last-child img{width:34px!important;height:34px!important}
+#classes .item.cls button{margin-top:6px}
+.gcmp{font-size:12.5px;line-height:1.4;margin-top:4px}.gcmp .up{color:#6f6}.gcmp .dn{color:#f66}
+.rsl{display:flex;align-items:center;gap:6px;margin:4px 0;padding:4px 6px;border:1px solid #5a4428;border-radius:6px;background:#0004;font-size:12px;text-align:left}
+.rsl .rsi{flex:0 0 32px}.rsl .rsi img{width:30px!important;height:30px!important}.rsl .rst{flex:1;line-height:1.25}.rsl button{font-size:11px;padding:3px 7px;margin:0}
+`;document.head.appendChild(st)}
+// --- Zerlegen: minimal besserer Bonus je Seltenheit ---
+function gSalvGain(it){const r=Math.min(4,it.u?4:(it.r||0)),l=it.lv||0;return{spl:(it.g===1?(r+1)*(1+l):r+1)+(r>=2?1:0),erz:r>=2?1+(r>=4?1:0):0,kri:r>=3?1:0}}
+gSalv=function(it){const g=gSalvGain(it);for(const k in g)GR.mat[k]=(GR.mat[k]||0)+g[k];banner='♻ Zerlegt: '+upCostTxt(g);bannerT=1.6};
+function gStatLine(it){if(!it)return '';try{return Object.keys(it.st||{}).map(k=>`${GST[k][0]} ${gFmt(k,gVal(it,k))}`).join(' · ')}catch(_){return ''}}
+// --- Fund-Fenster: Gesamtwerte vorher → nachher, Reserve ansehen + ersetzen ---
+offerGear=function(it){paused=true;mouse.down=false;const s=gSlotFor(it),cur0=getEq(s),pv=gPreview(s,it),el=$('cards');el.innerHTML='';
+ $('upT').textContent=`${gIco(it)} ${it.n} gefunden (${gRar(it).replace(/^[★◆] /,'')})`;
+ const cmp=SNN.map(([k,n,f])=>{const a=pv.a[k],b=pv.b[k],d=b-a;const c=Math.abs(d)<1e-6?'':d>0?'up':'dn';return `<div class="${c}">${n}: ${f(a)}${c?` → <span style="font-weight:700">${f(b)}</span> ${d>0?'▲':'▼'}`:''}</div>`}).join('');
+ const sg=gSalvGain(it),full=!GR.res.includes(null);
+ const equip=()=>{setEq(s,it);rebuild();if(cur0&&!gResAdd(cur0))gSalv(cur0);snd('equip');closeOffer()};
+ const toRes=()=>{if(gResAdd(it))closeOffer()};
+ const salv=()=>{gSalv(it);closeOffer()};
+ const mk=(i,lbl,html,f)=>{const c=document.createElement('div');c.className='card '+(RCL[it.r]||'');c.innerHTML=`<small>[${i}] ${lbl}</small>`+html;c.onclick=f;el.appendChild(c);return c};
+ mk(1,'Anlegen',`<b style="color:${gCol(it)}">${gIcoH(it)} ${gName(it)}</b>${gDesc(it)}<hr style="border-color:#444"><div class="gcmp"><span style="font-weight:700;color:#f3d9a4">Deine Werte (jetzt → danach):</span>${cmp}</div>`,equip);
+ const c2=mk(2,full?'Reserve voll – ersetzen?':'In die Reserve',`${cur0?`<div class="gcmp"><span style="font-weight:700;color:#f3d9a4">Getragen:</span> ${gIcoH(cur0)} <span style="color:${gCol(cur0)}">${gName(cur0)}</span><br><small>${gStatLine(cur0)}</small></div><hr style="border-color:#444">`:''}<div class="gcmp"><span style="font-weight:700;color:#f3d9a4">Reserve:</span></div>`+GR.res.map((r,i)=>r?`<div class="rsl"><span class="rsi">${gIcoH(r)}</span><span class="rst"><span style="color:${gCol(r)}">${gName(r)}</span><br><small>${gStatLine(r)||gRar(r)}</small></span>${full?`<button data-ri="${i}">Ersetzen</button>`:''}</div>`:`<div class="rsl" style="opacity:.5">Platz ${i+1} frei</div>`).join('')+(full?'<small style="opacity:.7">Das ersetzte Teil wird zerlegt.</small>':''),toRes);
+ c2.querySelectorAll('button[data-ri]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const i=+b.dataset.ri,old=GR.res[i];if(old)gSalv(old);GR.res[i]=it;closeOffer()});
+ mk(3,`Zerlegen (+${upCostTxt(sg)})`,`<div class="gcmp">Materialien für den Schmied am Händler.<br><small>Seltenere Teile geben mehr: ab Legendär auch Erz, ab Mythisch Seelenkristalle.</small></div>`,salv);
+ $('reroll').style.display='none';$('skip').style.display='none';cur=[equip,toRes,salv];$('up').style.display='flex'};
+// --- Götterbrecher bleibt gebunden, bis die versiegelten Endbosse besiegt sind ---
+function breakerLocked(){try{return !!(W&&(W.breaker&&W.noDrop)&&breakerReq()&&lairs.some(L=>L.idx<=4&&!L.dead))}catch(_){return false}}
+const BRKMSG='🔒 Der Götterbrecher ist gebunden, bis alle versiegelten Endbosse besiegt sind';
+const offerWeaponZ=offerWeapon;offerWeapon=function(w){offerWeaponZ(w);try{if(!breakerLocked()||!cur)return;const bs=[...$('cards').querySelectorAll('.wbtns button')].filter(b=>/Ausrüsten/.test(b.textContent));
+ bs.forEach(b=>{b.disabled=true;b.textContent='🔒 Ausrüsten (Götterbrecher gebunden)';b.title=BRKMSG});cur[1]=()=>{banner=BRKMSG;bannerT=2.5}}catch(_){}};
+const invActZ=invAct;invAct=function(a){try{if(a==='equip'&&breakerLocked()){const it=invItemAt(invSel);if(it&&(it.wpn||WPN.includes(it))){banner=BRKMSG;bannerT=2.5;return}}}catch(_){}return invActZ(a)};
+// --- Ziele + Wegpunkte ---
+function zNear(list){let b=null,bd=1e18;for(const o of list){const d=(o.x-p.x)**2+(o.y-p.y)**2;if(d<bd){bd=d;b=o}}return b}
+function curGoal(){if(area!=='world'||!FULL()||mode==='sandbox'||mode==='bossrush'||mode==='endless')return null;
+ const miniA=minis.filter(m=>!m.dead),artA=artDrops.filter(a=>!a.got);
+ if(gatesOn()&&gMax<6){const g=GATES[gMax+1],o={t:`${g.d} (öffnet ${ZN[gMax+1]})`};
+  if(gMax+1===3){const d=zNear(portals.filter(x=>x.type==='dungeon'));if(d){o.x=d.x;o.y=d.y;o.n='Dungeon'}}
+  else if(gMax+1>=4){const a=zNear(artA);const m=a||zNear(miniA);if(m){o.x=m.x;o.y=m.y;o.n=a?'Artefakt':MINI[m.idx].n.replace('⚜ ','')}}
+  return o}
+ if(breakerReq()&&!forged){const a=zNear(artA),m=a||zNear(miniA);return{t:`Sammle 3 Artefakte (${arts.filter(x=>x).length}/3) → Götterbrecher`,x:m&&m.x,y:m&&m.y,n:m?(a?'Artefakt':MINI[m.idx].n.replace('⚜ ','')):''}}
+ const sealed=lairs.filter(L=>L.idx<=4&&!L.dead);
+ if(breakerReq()&&forged&&sealed.length){const L=zNear(sealed.filter(L=>L.idx<4).length?sealed.filter(L=>L.idx<4):sealed);
+  return{t:W.breaker?`Brich die Kerne mit dem Götterbrecher und besiege die Endbosse (${sealed.length} übrig)`:'Rüste den Götterbrecher aus (Inventar), sonst sind die Endbosse immun',x:L.x,y:L.y,n:(L.def.name||'Endboss').replace(/[^A-Za-zÄÖÜäöüß ,]/g,'').trim().slice(0,28)}}
+ return null}
+let zgLast='',zgT=0;
+const hudZ=hud;hud=function(){hudZ();try{if(state!=='play'||showMap||M.zgOff)return;const g=curGoal();zgT-=1/60;if(!g){zgLast='';return}
+ if(g.t!==zgLast){zgLast=g.t;banner='📜 Ziel: '+g.t;bannerT=3}
+ ctx.save();ctx.font='bold 13px system-ui';ctx.textAlign='left';const tx='📜 '+g.t,w=ctx.measureText(tx).width;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(14,H-96,w+14,22);ctx.fillStyle='#ffe9a8';ctx.fillText(tx,21,H-80);
+ if(g.x!=null){const dx=g.x-p.x,dy=g.y-p.y,d=Math.hypot(dx,dy);if(d>420){const a=Math.atan2(dy,dx),R=Math.min(WW,H)*.4,ax=WW/2+Math.cos(a)*R,ay=H/2+Math.sin(a)*R,pu=1+.12*Math.sin(time*5);
+  ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ffd34a';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(18*pu,0);ctx.lineTo(-10,-11*pu);ctx.lineTo(-5,0);ctx.lineTo(-10,11*pu);ctx.closePath();ctx.stroke();ctx.fill();ctx.rotate(-a);
+  ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#000a';const lb=`${g.n||'Ziel'} · ${Math.round(d/10)} m`,lw=ctx.measureText(lb).width;ctx.fillRect(-lw/2-5,16,lw+10,18);ctx.fillStyle='#ffe9a8';ctx.fillText(lb,0,29)}}
+ ctx.restore()}catch(_){}};
+// --- Große Karte: Legende, Beschriftungen, Ziel ---
+const drawMapZ=drawMap;drawMap=function(mx,my,Mm,big){drawMapZ(mx,my,Mm,big);if(!big)return;try{const s=Mm/WORLD,k=2.2,fo=(x,y)=>!fogOn()||fogAt(x,y);
+ const lab=(x,y,t,c)=>{ctx.font='bold 11px system-ui';ctx.textAlign='left';const X=mx+x*s+9,Y=my+y*s+4;ctx.lineWidth=3;ctx.strokeStyle='#000c';ctx.strokeText(t,X,Y);ctx.fillStyle=c||'#fff';ctx.fillText(t,X,Y)};
+ ctx.save();ctx.beginPath();ctx.rect(mx,my,Mm,Mm);ctx.clip();
+ if(merchant){ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000c';ctx.strokeText('Händler & Schmied',mx+merchant.x*s,my+merchant.y*s-12);ctx.fillStyle='#9f6';ctx.fillText('Händler & Schmied',mx+merchant.x*s,my+merchant.y*s-12)}
+ if(temple&&fo(temple.x,temple.y))lab(temple.x,temple.y,'Tempel','#fe9');
+ for(const m of minis)if(!m.dead&&fo(m.x,m.y))lab(m.x,m.y,MINI[m.idx].n.replace('⚜ ','')+' (Artefakt)','#fb6');
+ for(const a of artDrops)if(!a.got)lab(a.x,a.y,'Artefakt liegt hier!','#fd5');
+ for(const L of lairs)if(!L.dead&&fo(L.x,L.y))lab(L.x,L.y,(L.def.name||'Endboss').replace(/[^A-Za-zÄÖÜäöüß ,]/g,'').trim().slice(0,26)+(L.idx<=4&&breakerReq()&&!W.breaker?' 🔒':''),'#f9f');
+ for(const po of portals)if(fo(po.x,po.y)&&(po.type==='dungeon'||po.type==='prison'))lab(po.x,po.y,po.type==='dungeon'?'Dungeon':'Gefängnis',po.type==='dungeon'?'#f8a':'#c9f');
+ if(FULL())for(const r of RLM)lab(r.x,r.y,r.n+(r.req&&!r.req()?' 🔒':''),r.c[2]);
+ const g=curGoal();if(g&&g.x!=null){const X=mx+g.x*s,Y=my+g.y*s,pr=10+4*Math.sin(time*5);ctx.strokeStyle='#ffd34a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,pr,0,TAU);ctx.stroke();
+  ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx+p.x*s,my+p.y*s);ctx.lineTo(X,Y);ctx.stroke();ctx.setLineDash([])}
+ ctx.restore();
+ // Legende links
+ const LG=[['■','#7f3','Händler / Schmied'],['■','#fc3','Gold-/Boss-Truhe'],['■','#ccd','Truhe'],['■','#555','verschlossene Truhe'],['■','hsl(280,90%,65%)','Ultra-Truhe'],['■','#f36','Dungeon-Portal'],['■','#a6f','Gefängnis-Portal'],
+  ['✦','#fa3','Artefaktwächter'],['●','#f0f','Endboss-Höhle (blinkt)'],['■','#cb9','Tempel'],['●','#fc3','Glücksrad'],['●','#e22','Pakt-Schrein'],['▪','#c6f','Schrein'],['★','#fd3','Kopfgeld-Ziel'],['◆','#6cf','Reich (Portal)'],['◯','#ffd34a','dein aktuelles Ziel']];
+ const lw=200,lx=Math.max(8,mx-lw-14),ly=my;if(mx-lw-14<8&&WW-mx-Mm<lw+14)return;const LX=mx-lw-14<8?mx+Mm+14:lx;
+ ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(LX,ly,lw,LG.length*19+30);ctx.strokeStyle='#8a6a3e';ctx.lineWidth=2;ctx.strokeRect(LX,ly,lw,LG.length*19+30);
+ ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.fillStyle='#f3d9a4';ctx.fillText('Legende',LX+10,ly+20);
+ LG.forEach((e,i)=>{const y=ly+42+i*19;ctx.font='bold 14px system-ui';ctx.fillStyle=e[1];ctx.fillText(e[0],LX+10,y);ctx.font='12px system-ui';ctx.fillStyle='#eee';ctx.fillText(e[2],LX+30,y)});
+ const g2=curGoal();if(g2){const y=ly+LG.length*19+44;ctx.font='bold 12px system-ui';ctx.fillStyle='#ffe9a8';const words=('📜 '+g2.t).split(' ');let line='',yy=y;for(const w2 of words){if(ctx.measureText(line+w2).width>lw-10){ctx.fillText(line,LX+4,yy);line='';yy+=15}line+=w2+' '}ctx.fillText(line,LX+4,yy)}
+}catch(_){}};
 </script>
 </body>
 </html>
