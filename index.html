@@ -3867,14 +3867,14 @@ if(!TOUCH){
  const apSt=document.createElement('style');apSt.textContent='#apB{position:fixed;z-index:6;display:none;width:46px;height:46px;box-sizing:border-box;border:2px solid #55483a;background:rgba(20,16,12,.75);color:#fff;cursor:pointer;padding:0;font:600 10px system-ui;line-height:1;text-align:center}#apB span{display:block;font-size:20px;margin-top:3px}#apB i{position:absolute;right:3px;top:2px;font-style:normal;font-size:10px;color:#c9a46a}#apB.on{border-color:#6fe04a;box-shadow:0 0 10px #6fe04a88;background:rgba(30,60,20,.8)}#apB:hover{border-color:#c9a46a}';document.head.appendChild(apSt);
  const apEl=document.createElement('button');apEl.id='apB';apEl.title='Auto-Angriff an/aus (F)';apEl.innerHTML='<span>🎯</span><b>Aus</b><i>F</i>';document.body.appendChild(apEl);
  apEl.addEventListener('mousedown',e=>{e.stopPropagation()});apEl.addEventListener('click',e=>{e.stopPropagation();M.apAuto=apOn()?0:1;try{saveMeta()}catch(_){}apBtnSync(1);apEl.blur()});
- let apLast='';function apBtnSync(f){const show=state==='play'&&!!GR;if(!show){if(apEl.style.display!=='none')apEl.style.display='none';return}
+ let apLast='';function apBtnSync(f){const show=state==='play'&&!!GR&&!paused&&!userPause&&!(typeof invOpen!=='undefined'&&invOpen);if(!show){if(apEl.style.display!=='none')apEl.style.display='none';apLast='';return}
   const r=beltRect(),Z=typeof ZOOMZ!=='undefined'?ZOOMZ:1,x=(r.x0+r.n*(r.sz+r.g)+r.g*2)*Z,y=r.y0*Z,s=r.sz*Z,k=x+'|'+y+'|'+s+'|'+apOn();if(!f&&k===apLast)return;apLast=k;
   apEl.style.display='block';apEl.style.left=x+'px';apEl.style.top=y+'px';apEl.style.width=apEl.style.height=s+'px';apEl.classList.toggle('on',apOn());apEl.querySelector('b').textContent=apOn()?'An':'Aus'}
 
  const spSt=document.createElement('style');spSt.textContent='#spB{position:fixed;z-index:6;display:none;box-sizing:border-box;border:2px solid #c9a46a;background:rgba(20,16,12,.75);color:#ffe066;cursor:pointer;padding:0;font:600 10px system-ui;line-height:1;text-align:center;overflow:hidden}#spB span{display:block;font-size:20px;margin-top:3px;position:relative}#spB b{position:relative}#spB i{position:absolute;right:3px;top:2px;font-style:normal;font-size:10px;color:#c9a46a}#spB u{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);text-decoration:none}#spB.rdy{box-shadow:0 0 10px #ffe06688;border-color:#ffe066}';document.head.appendChild(spSt);
  const spEl=document.createElement('button');spEl.id='spB';spEl.title='Himmelszorn (E)';spEl.innerHTML='<u></u><span>⚡</span><b>Zorn</b><i>E</i>';document.body.appendChild(spEl);
  spEl.addEventListener('mousedown',e=>{e.stopPropagation()});spEl.addEventListener('click',e=>{e.stopPropagation();try{special()}catch(_){}spEl.blur()});
- let spLast='';function spSync(){const show=state==='play'&&!!GR;if(!show){if(spEl.style.display!=='none')spEl.style.display='none';return}
+ let spLast='';function spSync(){const show=state==='play'&&!!GR&&!paused&&!userPause&&!(typeof invOpen!=='undefined'&&invOpen);if(!show){if(spEl.style.display!=='none')spEl.style.display='none';spLast='';return}
   const r=beltRect(),Z=typeof ZOOMZ!=='undefined'?ZOOMZ:1,s=r.sz*Z,x=(r.x0+r.n*(r.sz+r.g)+r.g*2)*Z+s+r.g*Z,y=r.y0*Z,cd=Math.max(0,specCd||0),k=x+'|'+y+'|'+s+'|'+Math.ceil(cd);if(k===spLast)return;spLast=k;
   spEl.style.display='block';spEl.style.left=x+'px';spEl.style.top=y+'px';spEl.style.width=spEl.style.height=s+'px';spEl.classList.toggle('rdy',cd<=0);
   spEl.querySelector('u').style.height=Math.min(100,cd/20*100)+'%';spEl.querySelector('b').textContent=cd>0?Math.ceil(cd)+' s':'Zorn'}
@@ -3907,6 +3907,35 @@ const renderMenuRS=renderMenu;renderMenu=function(){renderMenuRS();try{const sh=
  b.innerHTML=`<b>♻ Werte zurücksetzen</b><br><small>Setzt Seelen-Shop, Elite-Upgrades und alle Klassen-Talente zurück. Du bekommst 50 % zurück: <b>${back} 👻</b> (von ${t} ausgegeben).</small><br>`;
  const btn=mkBtn(rsArm?'Wirklich? Nochmal klicken':'Zurücksetzen',()=>{if(!rsArm){rsArm=1;renderMenu();setTimeout(()=>{if(rsArm){rsArm=0;renderMenu()}},4000)}else rsDo()},!t);
  if(rsArm)btn.style.background='#a33';b.appendChild(btn);if(b.parentNode!==sh.parentNode||b.nextSibling!==sh)sh.parentNode.insertBefore(b,sh)}catch(_){}};
+
+// ===== TOOLTIPS (Maus + Antippen) + GÜRTEL SORTIEREN =====
+const STIP={hp:'Maximale Lebenspunkte.',regen:'So viele Lebenspunkte bekommst du pro Sekunde zurück.',spd:'Dein Lauftempo.',dmg:'Grundschaden pro Treffer deines Angriffs.',atk:'So oft greifst du pro Sekunde an.',crit:'Chance, dass ein Treffer kritisch trifft.',critD:'Ein kritischer Treffer macht so viel mal Schaden.',xp:'Faktor für die Erfahrung, die du sammelst.',armor:'So viel weniger Schaden bekommst du.'};
+const ttEl=document.createElement('div');ttEl.id='ttip';document.body.appendChild(ttEl);
+{const st=document.createElement('style');st.textContent='#ttip{position:fixed;z-index:9999;display:none;max-width:260px;padding:8px 10px;background:rgba(18,13,10,.96);border:2px solid #c9a46a;border-radius:6px;color:#f3e6cf;font:13px/1.35 system-ui;pointer-events:none;box-shadow:0 4px 14px #000a}#ttip b{color:#ffd76a}[data-tip]{cursor:help}.upab span[data-tip],.itab tr[data-tip]{cursor:help}.bsel{outline:2px solid #ffd76a!important;box-shadow:0 0 10px #ffd76a}.islot.bdrop{outline:2px dashed #6fe04a}';document.head.appendChild(st)}
+function ttShow(t,x,y){ttEl.innerHTML=t;ttEl.style.display='block';const w=ttEl.offsetWidth,h=ttEl.offsetHeight;ttEl.style.left=Math.max(4,Math.min(innerWidth-w-4,x+14))+'px';ttEl.style.top=Math.max(4,Math.min(innerHeight-h-4,y+16))+'px'}
+function ttHide(){ttEl.style.display='none'}
+function ttAbil(n){const u=BYN[n];if(!u)return '';const l=lv[n]||0;return `<b>${n}</b> <small>Stufe ${l}/${u.max||'∞'}</small><br>${u.d||''}${u.stat?'':'<br><small style="opacity:.7">Wirkung pro Stufe</small>'}`}
+function ttAnn(root){if(!root)return;
+ root.querySelectorAll('.itab tr').forEach(tr=>{const td=tr.firstElementChild;if(!td)return;const s=SNN.find(x=>x[1]===td.textContent.trim());if(s&&STIP[s[0]])tr.dataset.tip=`<b>${s[1]}</b><br>${STIP[s[0]]}`});
+ root.querySelectorAll('.upab span').forEach(sp=>{const n=sp.textContent.trim().replace(/\s+\d+$/,'');const t=ttAbil(n);if(t)sp.dataset.tip=t});
+ root.querySelectorAll('[title]').forEach(e=>{const t=e.getAttribute('title');if(t){e.dataset.tip=t.replace(/ – /,'<br>').replace(/^([^<]+)/,'<b>$1</b>');e.removeAttribute('title')}})}
+let ttT=null;
+document.addEventListener('mouseover',e=>{if(TOUCH)return;const t=e.target.closest&&e.target.closest('[data-tip]');if(t)ttShow(t.dataset.tip,e.clientX,e.clientY);else ttHide()});
+document.addEventListener('mousemove',e=>{if(TOUCH||ttEl.style.display==='none')return;const t=e.target.closest&&e.target.closest('[data-tip]');if(t)ttShow(t.dataset.tip,e.clientX,e.clientY)});
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&!TOUCH)return;const t=e.target.closest&&e.target.closest('[data-tip]');clearTimeout(ttT);if(t){ttShow(t.dataset.tip,e.clientX,e.clientY-60);ttT=setTimeout(ttHide,3500)}else ttHide()},true);
+// Gürtel umsortieren: Ziehen (PC) oder antippen + antippen (Handy/PC)
+let beltSel=-1;
+function beltSwap(a,b){if(a===b||!GR)return;const t=GR.belt[a];GR.belt[a]=GR.belt[b];GR.belt[b]=t;beltSel=-1;try{snd('pick')}catch(_){}invRender()}
+function beltWire(root){if(!root||!GR)return;const h=[...root.querySelectorAll('h3')].find(x=>x.textContent.startsWith('Gürtel'));if(!h)return;const row=h.nextElementSibling;if(!row)return;
+ h.innerHTML='Gürtel (Tasten 1–6) <small style="opacity:.6;font-weight:normal">· ziehen oder antippen zum Tauschen</small>';
+ [...row.children].forEach((sl,i)=>{sl.style.cursor='pointer';if(i===beltSel)sl.classList.add('bsel');
+  sl.onclick=()=>{if(beltSel<0){if(!GR.belt[i])return;beltSel=i;invRender()}else if(beltSel===i){beltSel=-1;invRender()}else beltSwap(beltSel,i)};
+  if(!TOUCH){sl.draggable=!!GR.belt[i];sl.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',''+i);ev.dataTransfer.effectAllowed='move';ttHide()};
+   sl.ondragover=ev=>{ev.preventDefault();sl.classList.add('bdrop')};sl.ondragleave=()=>sl.classList.remove('bdrop');
+   sl.ondrop=ev=>{ev.preventDefault();sl.classList.remove('bdrop');const a=+ev.dataTransfer.getData('text/plain');if(!isNaN(a))beltSwap(a,i)}}})}
+const invRenderTT=invRender;invRender=function(){invRenderTT();try{const r=$('inv');ttAnn(r);beltWire(r)}catch(_){}};
+const upDecorTT=upDecor;upDecor=function(off,pv){upDecorTT(off,pv);try{ttAnn($('upL'))}catch(_){}};
+const invCloseTT=invClose;invClose=function(){beltSel=-1;ttHide();return invCloseTT.apply(this,arguments)};
 </script>
 </body>
 </html>
