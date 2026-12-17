@@ -3990,6 +3990,38 @@ const invRenderDS=invRender;invRender=function(){if(invSel!==dsLastInv&&invSel){
  if(matSel){const m=MATS.find(x=>x[0]===matSel);det.innerHTML=`<b style="font-size:17px">${matIco(m)} ${m[1]} ×${GR.mat[matSel]||0}</b><div class="istat">${MTIP[matSel]||''}</div><div class="ibtns">${B('m1','1 wegwerfen',1)}${B('mA','Alle wegwerfen',1)}${B('x','Abbrechen')}</div>`}
  else if(beltSel>=0&&GR.belt[beltSel]){const b=GR.belt[beltSel],C=BELTI[b.k];det.innerHTML=`<b style="font-size:17px">${pxImg('p_'+b.k,C.i)} ${C.n} ×${b.n}${typeof BMAX!=='undefined'&&BMAX[b.k]?'/'+BMAX[b.k]:''}</b><div class="istat">${C.d} · Abklingzeit ${C.cd} s<br><small style="opacity:.7">Tippe einen anderen Gürtelplatz an, um zu tauschen.</small></div><div class="ibtns">${B('b1','1 wegwerfen',1)}${B('bA','Alle wegwerfen',1)}${B('x','Abbrechen')}</div>`}
  else if(invSel&&invSel.src==='res'&&GR.res[invSel.i]){const bt=det.querySelector('.ibtns');if(bt)bt.insertAdjacentHTML('beforeend',B('r','Wegwerfen',1))}}catch(_){}};
+
+// ===== SCHMIED 2: alles verbessern (Waffe, Brust, Ausrüstung), Kosten je Seltenheit, Vorschau + Gürtel-Mülleimer =====
+const UPMI={spl:'🔹',erz:'🪨',kri:'💠',fell:'🟫',tro:'🏅'},UPMAX=5;
+function upKind(it){return !it?null:(it.wpn||WPN.includes(it))?'w':ARM.includes(it)?'a':'g'}
+function upLv(it){const k=upKind(it);return k==='w'?((it.aff&&it.aff._lv)||0):k==='a'?((GR&&GR.arUp&&GR.arUp.i===ARM.indexOf(it)&&it===AR)?GR.arUp.lv:0):(it.lv||0)}
+upCost=function(it){const l=upLv(it),r=it.u?4:Math.min(4,it.r||0),c={spl:2+2*l,erz:0,kri:0};
+ if(r>=1){c.spl=3+2*l;c.erz=Math.floor((l+1)/2)}if(r>=2){c.spl=4+3*l;c.erz=1+l;c.kri=l>=3?1:0}if(r>=3){c.spl=5+3*l;c.kri=1+Math.floor(l/2)}if(r>=4){c.spl=6+4*l;c.erz=2+l;c.fell=2;c.tro=1}return c};
+canPay=function(c){for(const k in c)if((GR.mat[k]||0)<c[k])return false;return true};
+function upCostTxt(c){return Object.keys(c).filter(k=>c[k]>0).map(k=>c[k]+UPMI[k]).join(' ')}
+function upPrevHtml(it){const k=upKind(it),l=upLv(it);if(l>=UPMAX)return `<div class="upx">⚒ Maximal verbessert (+${UPMAX}).</div>`;
+ let t='';if(k==='g')t=Object.keys(it.st).map(s=>`${GST[s][0]} ${gFmt(s,it.st[s]*(1+.12*l))} → <b style="color:#6f6">${gFmt(s,it.st[s]*(1+.12*(l+1)))}</b>`).join('<br>');
+ else if(k==='w')t=`⚔ Waffenschaden +${l*8}% → <b style="color:#6f6">+${(l+1)*8}%</b>`;else t=`🛡 Weniger Schaden +${(l*2.5).toFixed(1)}% → <b style="color:#6f6">+${((l+1)*2.5).toFixed(1)}%</b>`;
+ return `<div class="upx"><b>⚒ Verbessern +${l} → +${l+1}</b><br>${t}<br><small>Kosten: ${upCostTxt(upCost(it))} · je seltener, desto mehr und vielfältigere Materialien</small></div>`}
+function upDo(){const it=invItemAt(invSel);if(!it||!nearSmith())return;const k=upKind(it),l=upLv(it);if(l>=UPMAX)return;if(k==='a'&&!(invSel.src==='eq'&&invSel.s==='chest'))return;const c=upCost(it);if(!canPay(c))return;
+ for(const m in c)GR.mat[m]-=c[m];
+ if(k==='g')it.lv=l+1;else if(k==='w'){let w=it;if(!w.wpn){w=wMk(it,{...(it.aff||{})});if(invSel.src==='eq')W=w;else GR.res[invSel.i]=w}w.aff=w.aff||{};w.aff._lv=l+1}else GR.arUp={i:ARM.indexOf(AR),lv:l+1};
+ rebuild();try{snd('forge')}catch(_){}banner=`⚒ Verbessert auf +${l+1}`;bannerT=1.4;invRender()}
+const wAffTxtUP=wAffTxt;wAffTxt=function(w){if(w&&w.aff&&'_lv' in w.aff){const a={...w.aff};delete a._lv;return wAffTxtUP({...w,aff:a})}return wAffTxtUP(w)};
+const gNameUP=gName;gName=function(it){if(!it)return '';const k=upKind(it);if(k==='g')return gNameUP(it);const l=upLv(it);return it.n+(l?' +'+l:'')};
+const applyGearUP=applyGear;applyGear=function(){applyGearUP();try{if(W&&W.aff&&W.aff._lv)S.dmg*=1+.08*W.aff._lv;if(GR&&GR.arUp&&AR&&GR.arUp.i===ARM.indexOf(AR))S.dr+=.025*GR.arUp.lv}catch(_){}};
+{const st=document.createElement('style');st.textContent='.upx{margin:8px 0 4px;padding:7px 9px;border:1px solid #6a5a40;border-radius:6px;background:rgba(0,0,0,.25);font-size:13px;line-height:1.45}.btrash{border-style:dashed!important;opacity:.85}.btrash span{font-size:22px}';document.head.appendChild(st)}
+const invRenderUP=invRender;invRender=function(){invRenderUP();try{const r=$('inv'),det=r.querySelector('.idet'),it=invItemAt(invSel);
+ if(det&&it&&!matSel&&!(beltSel>=0&&GR.belt[beltSel])){const bt=det.querySelector('.ibtns');if(bt){[...bt.querySelectorAll('button')].forEach(b=>{if(b.textContent.includes('Verbessern'))b.remove()});
+  const k=upKind(it),l=upLv(it),ok=!(k==='a'&&!(invSel.src==='eq'&&invSel.s==='chest')),ns=nearSmith(),c=upCost(it);
+  if(ok){const b=document.createElement('button');b.textContent=l>=UPMAX?'⚒ Maximal':`⚒ Verbessern (${upCostTxt(c)})`;b.disabled=!(ns&&canPay(c)&&l<UPMAX);b.onclick=upDo;bt.insertBefore(b,bt.firstChild?bt.firstChild.nextSibling:null);
+   bt.insertAdjacentHTML('beforebegin',upPrevHtml(it)+(ns?'':'<div class="ihint">Verbessern geht beim Schmied am Händler.</div>'))}
+  det.querySelectorAll('.ihint').forEach(h=>{if(h.textContent.startsWith('Verbessern geht beim Händler'))h.remove()})}}
+ // Gürtel-Mülleimer
+ const hb=[...r.querySelectorAll('h3')].find(x=>x.textContent.startsWith('Gürtel'));const row=hb&&hb.nextElementSibling;if(row&&!row.querySelector('.btrash')){const t=document.createElement('div');t.className='islot sm btrash';
+  t.innerHTML='<span class="iico">🗑</span><small>Weg</small>';t.dataset.tip='<b>🗑 Wegwerfen</b><br>Gürtel-Gegenstand hierher ziehen, oder erst den Gegenstand antippen und dann hier.';
+  t.onclick=()=>{if(beltSel>=0&&GR.belt[beltSel]){dsAct('bA')}else{banner='🗑 Erst einen Gürtel-Gegenstand antippen';bannerT=1.5}};
+  t.ondragover=ev=>{ev.preventDefault();t.classList.add('bdrop')};t.ondragleave=()=>t.classList.remove('bdrop');t.ondrop=ev=>{ev.preventDefault();const a=+ev.dataTransfer.getData('text/plain');if(!isNaN(a)&&GR.belt[a]){GR.belt[a]=null;beltSel=-1;try{snd('pick')}catch(_){}invRender()}};row.appendChild(t)}}catch(e){console.warn(e)}};
 </script>
 </body>
 </html>
