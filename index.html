@@ -4623,13 +4623,11 @@ function pdWeapon(x,y,r,f,a,b){if(!W)return;const im=pdImg(pxWName(W))||pdImg('w
  const bo=Math.sin(time*PD.bS)*r*PD.bA,oa=a+sw,cy=y+r*.95-b-r*3*PD.oC+bo,g=PD.gr[W.g]||PD,ex=(g.ex||0)+ro;
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(x+Math.cos(oa)*r*(PD.oX+ex)*rc,cy+Math.sin(oa)*r*(PD.oY+ex)*rc);ctx.rotate(oa+PD.wAng+(on?0:Math.sin(time*PD.bS*.77)*PD.bR));
  ctx.drawImage(im,0,0,im.width||32,im.height||32,-s*g.gx,-s*g.gy,s,s);ctx.restore()}
-// Ring unter den Füßen in Seltenheitsfarbe der Brust-Rüstung (ab Selten), Aura bei vollständigem Set (höchste Set-Stufe)
-// rgA Deckkraft Ring, rgW Linienbreite (×r), auA Deckkraft Aura, auR Aura-Radius (×r)
-const PDV={rgA:.75,rgW:.09,auA:.5,auR:1.9};
+// Ring unter den Füßen in Seltenheitsfarbe der Brust-Rüstung (ab Selten). Die Set-Aura macht seit Update 76 das AURA-System.
+// rgA Deckkraft Ring, rgW Linienbreite (×r)
+const PDV={rgA:.75,rgW:.09};
 function pdMode(){return M.pdW??0}// 0 = Alles, 1 = Nur Waffe, 2 = Aus
-function pdFullSet(){if(typeof gSetA==='undefined'||!gSetA||typeof GSETS==='undefined')return null;for(const k in gSetA){const St=GSETS[k];if(!St||!St.b||!St.b.length)continue;if(gSetA[k]>=St.b[St.b.length-1][0])return St.col||'#fd6'}return null}
 function pdUnder(x,y,r){const fy=y+r*.9,pl=.85+Math.sin(time*2.4)*.15;
- const sc=fxLvl<2?pdFullSet():null;if(sc){const cy=y-r*.45,g=ctx.createRadialGradient(x,cy,r*.3,x,cy,r*PDV.auR);g.addColorStop(0,sc);g.addColorStop(1,'rgba(0,0,0,0)');ctx.save();ctx.globalAlpha=PDV.auA*pl;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,cy,r*PDV.auR,0,TAU);ctx.fill();ctx.restore()}
  if(AR&&AR.r>=1&&WCOL[AR.r]){ctx.save();ctx.globalAlpha=PDV.rgA*pl;ctx.strokeStyle=WCOL[AR.r];ctx.lineWidth=Math.max(1.5,r*PDV.rgW);ctx.beginPath();ctx.ellipse(x,fy,r*.95,r*.32,0,0,TAU);ctx.stroke();ctx.restore()}}
 const pxHeroPD=pxHero;pxHero=function(x,y,r,f,a,mv){const md=pdMode();if(md===2)return pxHeroPD(x,y,r,f,a,mv);const b=mv>.3?Math.abs(Math.sin(HW))*r*.12:0,back=Math.sin(a)<-.2;
  if(md===0)try{pdUnder(x,y,r)}catch(_){}
@@ -4637,10 +4635,165 @@ const pxHeroPD=pxHero;pxHero=function(x,y,r,f,a,mv){const md=pdMode();if(md===2)
  pxHeroPD(x,y,r,f,a,mv);
  if(!back)try{pdWeapon(x,y,r,f,a,b)}catch(_){}};
 // Schalter in den Optionen (Reiter Anzeige)
-const renderSettingsPD=renderSettings;renderSettings=function(se,inP){renderSettingsPD(se,inP);try{const d=document.createElement('div');d.className='item cls';d.innerHTML='<b>⚔ Ausrüstung an der Figur<br><small>Pixel-Art: schwebende Waffe, Seltenheitsring, Set-Aura</small></b>';
+const renderSettingsPD=renderSettings;renderSettings=function(se,inP){renderSettingsPD(se,inP);try{const d=document.createElement('div');d.className='item cls';d.innerHTML='<b>⚔ Ausrüstung an der Figur<br><small>Pixel-Art: schwebende Waffe, Seltenheitsring</small></b>';
  d.appendChild(mkBtn(['Alles','Nur Waffe','Aus'][pdMode()],()=>{M.pdW=(pdMode()+1)%3;saveMeta();inP?renderSettings(se,1):renderMenu()}));se.appendChild(d);
  if(!inP){const cur=(M.sub&&M.sub.opt)||'ton';d.style.display=cur==='bild'?'':'none'}}catch(_){}};
 const attackPD=attack;attack=function(){if(time-PDT>=PD.swT||time<PDT)PDT=time;return attackPD.apply(this,arguments)};
+// ===== AURA (Update 76): Helden-Auren – Automatik, Garderobe, Boni =====
+// Stile: glow = Schein, rise = aufsteigende Funken, rune = drehender Runenring am Boden, flame = Flammenkranz, mist = Nebel
+// cat: set|cls|boss|evt|item|star|shop · bt/bk/bv: Bonus (wirkt nur, wenn die Aura in der Garderobe gewählt ist) · only: Bonus nur mit dieser Klasse · pr: Preis (Shop)
+const AURA=[
+ {id:'s_blut',n:'Blutfürst',cat:'set',set:'blut',st:'rise',bk:'ls',bv:.02,bt:'+2% Lebensraub'},
+ {id:'s_drache',n:'Drachenjäger',cat:'set',set:'drache',st:'flame',bk:'boss',bv:.04,bt:'+4% Schaden gegen Bosse'},
+ {id:'s_sturm',n:'Sturmrufer',cat:'set',set:'sturm',st:'rune',bk:'atk',bv:.03,bt:'+3% Angriffstempo'},
+ {id:'s_frost',n:'Frostwächter',cat:'set',set:'frost',st:'mist',bk:'dr',bv:.02,bt:'−2% erlittener Schaden'},
+ {id:'s_flamme',n:'Flammenherz',cat:'set',set:'flamme',st:'flame',bk:'dmg',bv:.03,bt:'+3% Schaden'},
+ {id:'s_schatten',n:'Schattenpirscher',cat:'set',set:'schatten',st:'mist',bk:'crit',bv:.02,bt:'+2% Krit-Chance'},
+ {id:'s_hain',n:'Hüter des Hains',cat:'set',set:'hain',st:'rise',bk:'regen',bv:.5,bt:'+0,5 HP/s'},
+ {id:'s_koloss',n:'Koloss',cat:'set',set:'koloss',st:'rune',bk:'hp',bv:.04,bt:'+4% Max-HP'},
+ {id:'s_phoenix2',n:'Phönixglut',cat:'set',set:'phoenix2',st:'flame',bk:'regen',bv:.4,bt:'+0,4 HP/s'},
+ {id:'s_toten',n:'Totenbeschwörer',cat:'set',set:'toten',st:'mist',bk:'ally',bv:.06,bt:'+6% Verbündeten-Schaden'},
+ {id:'s_waldgeist',n:'Waldgeist',cat:'set',set:'waldgeist',st:'rise',bk:'spd',bv:.03,bt:'+3% Tempo'},
+ {id:'s_erzmagier',n:'Erzmagier',cat:'set',set:'erzmagier',st:'rune',bk:'ult',bv:.05,bt:'Ulti lädt 5% schneller'},
+ {id:'s_kriegsherr',n:'Kriegsherr',cat:'set',set:'kriegsherr',st:'glow',bk:'critMul',bv:.1,bt:'+10% Krit-Schaden'},
+ {id:'s_licht',n:'Lichtbringer',cat:'set',set:'licht',st:'glow',bk:'dr',bv:.02,bt:'−2% erlittener Schaden'},
+ {id:'s_wut',n:'Berserkerwut',cat:'set',set:'wut',st:'flame',bk:'atk',bv:.03,bt:'+3% Angriffstempo'},
+ {id:'c_krieger',n:'Klingenmeister',cat:'cls',cls:'krieger',st:'rune',bk:'dmg',bv:.05,only:'krieger',bt:'+5% Schaden (als Krieger)'},
+ {id:'c_magier',n:'Arkaner Zirkel',cat:'cls',cls:'magier',st:'rune',bk:'dmg',bv:.05,only:'magier',bt:'+5% Schaden (als Magier)'},
+ {id:'c_assassine',n:'Schattenschleier',cat:'cls',cls:'assassine',st:'mist',bk:'dmg',bv:.05,only:'assassine',bt:'+5% Schaden (als Assassine)'},
+ {id:'c_paladin',n:'Heiliger Schein',cat:'cls',cls:'paladin',st:'glow',bk:'dmg',bv:.05,only:'paladin',bt:'+5% Schaden (als Paladin)'},
+ {id:'c_nekro',n:'Grabesnebel',cat:'cls',cls:'nekro',st:'mist',bk:'dmg',bv:.05,only:'nekro',bt:'+5% Schaden (als Nekromant)'},
+ {id:'c_berserk',n:'Kriegsfeuer',cat:'cls',cls:'berserk',st:'flame',bk:'dmg',bv:.05,only:'berserk',bt:'+5% Schaden (als Berserker)'},
+ {id:'c_waldlaeufer',n:'Waldfunken',cat:'cls',cls:'waldlaeufer',st:'rise',bk:'dmg',bv:.05,only:'waldlaeufer',bt:'+5% Schaden (als Waldläufer)'},
+ {id:'c_blutmagier',n:'Blutstrom',cat:'cls',cls:'blutmagier',st:'rise',bk:'dmg',bv:.05,only:'blutmagier',bt:'+5% Schaden (als Blutmagier)'},
+ {id:'c_ewiger',n:'Ewiges Licht',cat:'cls',cls:'ewiger',st:'glow',bk:'dmg',bv:.05,only:'ewiger',bt:'+5% Schaden (als Ewiger)'},
+ {id:'b_welt',n:'Weltenhunger',cat:'boss',boss:0,col:'#b060ff',st:'mist',bk:'boss',bv:.04,bt:'+4% Schaden gegen Bosse'},
+ {id:'b_sonne',n:'Sonnenkrone',cat:'boss',boss:1,col:'#ffb030',st:'flame',bk:'boss',bv:.04,bt:'+4% Schaden gegen Bosse'},
+ {id:'b_frost',n:'Frostkrone',cat:'boss',boss:2,col:'#9ef0ff',st:'mist',bk:'boss',bv:.04,bt:'+4% Schaden gegen Bosse'},
+ {id:'b_schatten',n:'Schattenkrone',cat:'boss',boss:3,col:'#6a3cc0',st:'rise',bk:'boss',bv:.04,bt:'+4% Schaden gegen Bosse'},
+ {id:'b_ende',n:'Das Ende',cat:'boss',boss:'ende',col:'#e8e8e8',st:'rune',bk:'boss',bv:.06,bt:'+6% Schaden gegen Bosse'},
+ {id:'e_blut',n:'Blutmond',cat:'evt',ev:'blut',col:'#ff5050',st:'rise',bk:'hp',bv:.03,bt:'+3% Max-HP'},
+ {id:'e_gold',n:'Goldregen',cat:'evt',ev:'gold',col:'#ffd34a',st:'rise',bk:'soul',bv:.04,bt:'+4% Seelen'},
+ {id:'i_myth',n:'Mythischer Glanz',cat:'item',col:'#f8e',st:'glow',bk:'crit',bv:.03,bt:'+3% Krit-Chance'},
+ {id:'i_unik',n:'Unikat-Siegel',cat:'item',col:'#ffb347',st:'rune',bk:'critMul',bv:.1,bt:'+10% Krit-Schaden'},
+ {id:'p_10',n:'Sternenträger',cat:'star',need:10,col:'#9cf',st:'rune',bk:'soul',bv:.02,bt:'+2% Seelen'},
+ {id:'p_25',n:'Sternenfürst',cat:'star',need:25,col:'#fff',st:'rise',bk:'soul',bv:.04,bt:'+4% Seelen'},
+ {id:'x_staub',n:'Sternenstaub',cat:'shop',pr:300,col:'#cfe8ff',st:'rise'},
+ {id:'x_smaragd',n:'Smaragdrunen',cat:'shop',pr:500,col:'#2f8',st:'rune'},
+ {id:'x_leere',n:'Leere',cat:'shop',pr:800,col:'#5a5a8a',st:'mist'},
+ {id:'x_regen',n:'Regenbogen',cat:'shop',pr:1200,col:'rainbow',st:'glow'}];
+// Optik: N Funken (rise), Rang der Automatik (höher = Haupt-Aura), Deckkraft, Größen (×r)
+const AUV={N:16,prio:{god:100,evt:80,set:60,item:50,cls:30},glowA:.45,glowR:2.1,runeR:1.35,mistA:.22,flameH:.55,sparks:3,maxSec:2};
+const AUID={};AURA.forEach(a=>{AUID[a.id]=a;if(a.set&&!a.col)a.col=(GSETS[a.set]&&GSETS[a.set].col)||'#fff';if(a.cls&&!a.col){const c=CLS.find(c=>c.k===a.cls);a.col=c?c.col:'#fff'}});
+function auHash(i){const s=Math.sin(i*12.9898)*43758.5453;return s-Math.floor(s)}
+function auCol(c,al){if(c==='rainbow')return `hsla(${(time*70)%360},90%,65%,${al})`;let h=c.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h.slice(0,6),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${al})`}
+// aktive Quellen im Run (Automatik), sortiert nach Rang
+function auActive(){const L=[];try{
+ if(B&&B.god>0)L.push({col:'#ffd84a',st:'glow',p:AUV.prio.god});
+ if(typeof WE!=='undefined'&&WE.k){const a=AUID['e_'+WE.k];if(a)L.push({...a,p:AUV.prio.evt})}
+ if(typeof gSetA!=='undefined'&&gSetA)for(const k in gSetA){const St=GSETS[k];if(St&&St.b&&St.b.length&&gSetA[k]>=St.b[St.b.length-1][0]&&AUID['s_'+k])L.push({...AUID['s_'+k],p:AUV.prio.set})}
+ if(W&&W.r>=3)L.push({...AUID.i_myth,p:AUV.prio.item});
+ if(GR&&Object.values(GR.eq).some(it=>it&&it.u))L.push({...AUID.i_unik,p:AUV.prio.item-1});
+ if(CL&&((M.cstar||{})[CL.k]||0)>=5&&AUID['c_'+CL.k])L.push({...AUID['c_'+CL.k],p:AUV.prio.cls});
+ }catch(_){}return L.sort((a,b)=>b.p-a.p)}
+// Haupt-Aura + Nebenquellen: Garderobe (M.aura = id) legt die Haupt-Aura fest, 'off' = keine, sonst Automatik
+function auPick(){const L=auActive(),sel=M.aura;if(sel==='off')return null;
+ if(sel&&AUID[sel]&&(M.auraOwn||{})[sel]){const main=AUID[sel];return {main,sec:L.filter(a=>a.id!==sel).slice(0,AUV.maxSec)}}
+ if(!L.length)return null;return {main:L[0],sec:L.slice(1,1+AUV.maxSec)}}
+// Zeichnen: layer 0 = hinter der Figur, 1 = davor
+function auStyle(a,x,y,r,layer,k){const fy=y+r*.9,cy=y-r*.4,c=a.col,st=fxLvl>=2?'glow':a.st,q=fxLvl>=1?.5:1;ctx.save();ctx.globalCompositeOperation='lighter';
+ if(st==='glow'&&layer===0){const pl=.85+Math.sin(time*2.3)*.15,R=r*AUV.glowR,g=ctx.createRadialGradient(x,cy,r*.2,x,cy,R);g.addColorStop(0,auCol(c,AUV.glowA*k*pl));g.addColorStop(.55,auCol(c,AUV.glowA*.35*k*pl));g.addColorStop(1,auCol(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,cy,R,0,TAU);ctx.fill()}
+ else if(st==='rune'&&layer===0){ctx.translate(x,fy);ctx.scale(1,.36);const R=r*AUV.runeR;ctx.strokeStyle=auCol(c,.7*k);ctx.lineWidth=Math.max(1.5,r*.08);ctx.beginPath();ctx.arc(0,0,R,0,TAU);ctx.stroke();
+  ctx.setLineDash([r*.25,r*.18]);ctx.lineDashOffset=-time*r*.8;ctx.strokeStyle=auCol(c,.45*k);ctx.beginPath();ctx.arc(0,0,R*.8,0,TAU);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=auCol(c,.85*k);for(let i=0;i<6;i++){const an=time*.7+i*TAU/6,rx=Math.cos(an)*R*.9,ry=Math.sin(an)*R*.9,s=r*.13;ctx.beginPath();ctx.moveTo(rx,ry-s*1.6);ctx.lineTo(rx+s,ry);ctx.lineTo(rx,ry+s*1.6);ctx.lineTo(rx-s,ry);ctx.closePath();ctx.fill()}
+  const g=ctx.createRadialGradient(0,0,0,0,0,R);g.addColorStop(0,auCol(c,.18*k));g.addColorStop(1,auCol(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R,0,TAU);ctx.fill()}
+ else if(st==='mist'){for(let i=0;i<6;i++){const an=time*.35+i*TAU/6,sy=Math.sin(an);if((sy>0)!==(layer===1))continue;const mx=x+Math.cos(an)*r*1.15,my=fy-r*.25+sy*r*.42,R=r*(.65+.15*Math.sin(time*1.3+i));const g=ctx.createRadialGradient(mx,my,0,mx,my,R);g.addColorStop(0,auCol(c,AUV.mistA*k));g.addColorStop(1,auCol(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(mx,my,R,0,TAU);ctx.fill()}}
+ else if(st==='rise'){if(layer===0){const g=ctx.createRadialGradient(x,fy,0,x,fy,r*1.2);g.addColorStop(0,auCol(c,.25*k));g.addColorStop(1,auCol(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,fy,r*1.2,r*.45,0,0,TAU);ctx.fill()}
+  const n=Math.round(AUV.N*k*q);for(let i=0;i<n;i++){if((i%2===0)!==(layer===1))continue;const ph=(time*.45+auHash(i+1))%1,side=auHash(i+7)-.5,px=x+side*r*2.4+Math.sin(time*2+i)*r*.1,py=fy-ph*r*3,s=Math.max(3,r*.18*(1-ph*.4)),al=Math.sqrt(Math.sin(ph*Math.PI))*k;
+   ctx.fillStyle=auCol(c,.95*al);ctx.fillRect(px-s/2,py-s/2,s,s);ctx.fillStyle=auCol('#fff',.55*al);ctx.fillRect(px-s/4,py-s/4,s/2,s/2)}}
+ else if(st==='flame'){if(layer===0){const g=ctx.createRadialGradient(x,fy,0,x,fy,r*1.3);g.addColorStop(0,auCol(c,.3*k));g.addColorStop(1,auCol(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,fy,r*1.3,r*.5,0,0,TAU);ctx.fill()}
+  const nf=q<1?6:10;for(let i=0;i<nf;i++){const an=i*TAU/nf+time*.4,sy=Math.sin(an);if((sy>0)!==(layer===1))continue;const bx=x+Math.cos(an)*r*1.05,by=fy+sy*r*.35,h=r*(AUV.flameH+.25*Math.sin(time*9+i*1.7)),w=r*.2;
+   ctx.fillStyle=auCol(c,.55*k);ctx.beginPath();ctx.moveTo(bx-w,by);ctx.quadraticCurveTo(bx-w*.6,by-h*.6,bx+Math.sin(time*6+i)*w*.5,by-h);ctx.quadraticCurveTo(bx+w*.6,by-h*.6,bx+w,by);ctx.closePath();ctx.fill();
+   ctx.fillStyle=auCol('#fff',.25*k);ctx.beginPath();ctx.ellipse(bx,by-h*.25,w*.35,h*.22,0,0,TAU);ctx.fill()}}
+ ctx.restore()}
+function auSparks(sec,x,y,r,layer){const cy=y-r*.4;ctx.save();ctx.globalCompositeOperation='lighter';sec.forEach((a,j)=>{for(let i=0;i<AUV.sparks;i++){const an=time*1.6*(j%2?-1:1)+i*TAU/AUV.sparks+j*1.1,sy=Math.sin(an);if((sy>0)!==(layer===1))continue;const sx=x+Math.cos(an)*r*1.45,syy=cy+sy*r*.6,s=r*.12;
+ const g=ctx.createRadialGradient(sx,syy,0,sx,syy,s*2.5);g.addColorStop(0,auCol(a.col,.9));g.addColorStop(1,auCol(a.col,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx,syy,s*2.5,0,TAU);ctx.fill()}});ctx.restore()}
+// Effekt-Stufe: Voll = alles, Reduziert (Standard) = halbe Partikel, Minimal = nur Schein ohne Funken
+function auDraw(P,x,y,r,layer){if(!P)return;auStyle(P.main,x,y,r,layer,1);if(fxLvl<2&&P.sec.length)auSparks(P.sec,x,y,r,layer)}
+const drawHeroAU=drawHero;drawHero=function(x,y){let P=null;try{P=auPick()}catch(_){}if(!P)return drawHeroAU(x,y);const r=p.r*1.2;
+ try{auDraw(P,x,y,r,0)}catch(_){}drawHeroAU(x,y);try{auDraw(P,x,y,r,1)}catch(_){}};
+// --- Auren freischalten (M.auraOwn = {id:1}, M.auraNew = {id:1} für „Neu“ in der Garderobe) ---
+// Bedingungen: rq = Text für die Garderobe
+const AURQ={set:a=>`${a.n}-Set vollständig tragen`,cls:a=>`${(CLS.find(c=>c.k===a.cls)||{n:a.cls}).n} auf ⭐5 bringen`,boss:a=>a.boss==='ende'?'DAS ENDE besiegen':`${ENDB[a.boss].name.replace(/[^\wÄÖÜäöüß ,]/g,'').trim()} besiegen`,
+ evt:a=>a.ev==='blut'?'Einen Blutmond bis zum Ende überleben':'Einen Goldregen bis zum Ende überleben',item:a=>a.id==='i_myth'?'Eine mythische oder göttliche Waffe anlegen':'Ein Unikat anlegen',star:a=>`Insgesamt ${a.need} Klassen-Sterne sammeln`,shop:a=>`Im Shop für ${a.pr} 👻`};
+function auRq(a){try{return AURQ[a.cat](a)}catch(_){return ''}}
+const AUQ=[];let AUQT=0;// Warteschlange für Banner, damit Boss-Banner nicht überschrieben werden
+function auUnlock(id,quiet){if(!AUID[id])return;M.auraOwn=M.auraOwn||{};if(M.auraOwn[id])return;M.auraOwn[id]=1;M.auraNew=M.auraNew||{};M.auraNew[id]=1;saveMeta();if(!quiet&&state==='play')AUQ.push(id)}
+// laufende Prüfung (Ausrüstung, Sterne); quiet = ohne Banner (z. B. alte Spielstände beim ersten Laden)
+function auCheck(quiet){try{if(typeof mode!=='undefined'&&mode==='sandbox'&&state==='play')return;
+ const cs=M.cstar||{};let tot=0;for(const k in cs){tot+=cs[k]||0;if(cs[k]>=5)auUnlock('c_'+k,quiet)}if(tot>=10)auUnlock('p_10',quiet);if(tot>=25)auUnlock('p_25',quiet);
+ if(state==='play'){if(typeof gSetA!=='undefined'&&gSetA)for(const k in gSetA){const St=GSETS[k];if(St&&St.b&&St.b.length&&gSetA[k]>=St.b[St.b.length-1][0])auUnlock('s_'+k,quiet)}
+  if(W&&W.r>=3)auUnlock('i_myth',quiet);if(GR&&Object.values(GR.eq).some(it=>it&&it.u))auUnlock('i_unik',quiet)}}catch(_){}}
+let AUCT=0;function auTick(){if(state!=='play')return;if(time>AUCT||time<AUCT-3){AUCT=time+2;auCheck()}if(!AUQ.length)return;if((time<AUQT&&AUQT-time<10)||bannerT>0)return;const id=AUQ.shift(),a=AUID[id];banner=`✨ NEUE AURA: ${a.n} – in der Garderobe auswählbar`;bannerT=4;AUQT=time+4.5;try{snd('evo')}catch(_){}}
+const applyGearAU=applyGear;applyGear=function(){const r=applyGearAU.apply(this,arguments);auCheck();return r};
+const weTickAU=weTick;weTick=function(dt){const k0=WE.k;weTickAU(dt);try{if(k0&&!WE.k&&WE.t<=0&&state==='play'&&p.hp>0)auUnlock('e_'+k0)}catch(_){}};
+const killAU=kill;kill=function(e){const L=e&&e.end&&e.lair&&!e.lair.dead?e.lair:null;const r=killAU.apply(this,arguments);
+ try{if(L&&L.dead&&mode!=='sandbox'){const id=L.idx===4?'b_ende':['b_welt','b_sonne','b_frost','b_schatten'][L.idx];if(id){if(time>=AUQT)AUQT=time+5.5;auUnlock(id)}}}catch(_){}return r};
+const hudAU=hud;hud=function(){hudAU();try{auTick()}catch(_){}};
+const renderMenuAU=renderMenu;renderMenu=function(){auCheck(true);return renderMenuAU.apply(this,arguments)};
+auCheck(true);
+// --- Aura-Boni: nur die in der Garderobe gewählte Aura, festgelegt beim Run-Start (AURUN); Wechsel im Run ändert nur das Aussehen ---
+let AURUN=null;
+function auBonusOk(a){return a&&a.bk&&(M.auraOwn||{})[a.id]&&(!a.only||(CL&&CL.k===a.only))}
+const AUBK={ls:(v)=>{S.ls+=v},boss:(v)=>{S.bossDmg*=1+v},atk:(v)=>{S.atk/=1+v},dr:(v)=>{S.dr+=v},dmg:(v)=>{S.dmg*=1+v},crit:(v)=>{S.crit+=v},critMul:(v)=>{S.critMul+=v},
+ regen:(v)=>{S.regen+=v},hp:(v)=>{p.maxHp=Math.round(p.maxHp*(1+v))},ally:(v)=>{S.allyDmg*=1+v},spd:(v)=>{S.spd*=1+v},ult:(v)=>{S.ultGain*=1+v},soul:()=>{}};
+const applyGearAB=applyGear;applyGear=function(){const r=applyGearAB.apply(this,arguments);try{const a=AUID[AURUN];if(auBonusOk(a)&&AUBK[a.bk])AUBK[a.bk](a.bv)}catch(_){}return r};
+const startRunAU=startRun;startRun=function(){AURUN=M.aura&&M.aura!=='off'?M.aura:null;return startRunAU.apply(this,arguments)};
+const endRunAU=endRun;endRun=function(){const s0=M.souls;const r=endRunAU.apply(this,arguments);try{const a=AUID[AURUN];if(auBonusOk(a)&&a.bk==='soul'&&M.souls>s0&&mode!=='sandbox'){const g=Math.round((M.souls-s0)*a.bv);if(g>0){M.souls+=g;saveMeta()}}}catch(_){}return r};
+// --- Garderobe (Menü → Klassen → ✨ Auren) ---
+const AUCAT=[['set','🛡 Set-Auren'],['cls','🧙 Klassen-Auren'],['boss','👁 Endboss-Auren'],['evt','🌕 Ereignisse'],['item','💎 Ausrüstung'],['star','⭐ Sterne'],['shop','🛒 Shop']];
+const AUSTN={glow:'Schein',rise:'Funken',rune:'Runenring',flame:'Flammen',mist:'Nebel'};
+{const cs=document.createElement('style');cs.textContent=`#auraBox{width:100%;max-width:1200px;margin:0 auto}#auTop{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+#auPrev{background:radial-gradient(#2a3a2a,#141a14);border:1px solid #6a4f2c;border-radius:12px}#auInfo{min-width:260px;max-width:420px;text-align:left;background:#0006;border:1px solid #6a4f2c;border-radius:10px;padding:10px 12px;font-size:13px}
+#auInfo button{margin:6px 6px 0 0}.auGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 12px}
+.auC{position:relative;cursor:pointer;background:#0006;border:2px solid #433;border-radius:9px;padding:7px 6px;font-size:11px;text-align:center}.auC.own{border-color:#776}.auC.sel{border-color:#fc3;box-shadow:0 0 10px #fc36}
+.auC.lock{opacity:.55}.auC i{display:block;width:30px;height:30px;border-radius:50%;margin:0 auto 4px}.auC .nw{position:absolute;top:3px;right:5px;color:#ff6;font-weight:bold;font-size:10px}.auH{text-align:left;margin:6px 0 2px;color:#fc6}
+@media (max-height:500px){#auPrev{width:130px;height:136px}#auInfo{font-size:12px;padding:6px 8px}.auGrid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}}`;document.head.appendChild(cs)}
+let AUPV=null,AUPR=0;// Vorschau: gezeigte Aura (Hover), Animations-Handle
+function auSel(){return M.aura==='off'?'off':(M.aura&&(M.auraOwn||{})[M.aura]?M.aura:null)}
+function auSw(a){return a.col==='rainbow'?'conic-gradient(red,orange,yellow,lime,cyan,blue,violet,red)':`radial-gradient(circle,#fff8,${a.col} 45%,${a.col}33 80%)`}
+function auName(a,own){return (!own&&a.cat==='cls'&&CLS.find(c=>c.k===a.cls&&c.secret)&&!M.origin)?'???':a.n}
+function auInfoHtml(id){const own=M.auraOwn||{};if(id==='off')return '<b>Aus</b><br><small>Keine Aura anzeigen, kein Bonus.</small>';
+ if(!id)return '<b>✨ Automatik</b><br><small>Zeigt, was gerade aktiv ist (Ereignis, volles Set, mythische Waffe, Klasse ⭐5). Kein Bonus – Boni gibt nur eine fest gewählte Aura.</small>';
+ const a=AUID[id],o=!!own[id];return `<b style="color:${a.col==='rainbow'?'#fff':a.col}">${auName(a,o)}</b> <small>· ${AUSTN[a.st]}</small><br><small>Bonus: ${a.bt?a.bt:'nur Aussehen'}</small><br><small style="color:${o?'#6f6':'#aaa'}">${o?'✔ freigeschaltet':'🔒 '+auRq(a)}</small>`}
+function auPrevDraw(){const cv=$('auPrev');if(!cv||!cv.offsetParent){AUPR=0;return}const g=cv.getContext('2d'),o=ctx,t0=time,f0=fxLvl,c0=CL;
+ try{ctx=g;time=performance.now()/1000;fxLvl=0;CL=CLS.find(c=>c.k===M.cls)||CLS[0];g.clearRect(0,0,cv.width,cv.height);const id=AUPV!=null?AUPV:auSel(),r=30,x=cv.width/2,y=cv.height*.68;
+  let P=null;if(id&&id!=='off'){P={main:AUID[id],sec:[]}}else if(!id){const sc=Object.keys(M.auraOwn||{}).filter(k=>AUID[k]);P=sc.length?{main:AUID[sc[Math.floor(time/2.5)%sc.length]],sec:[]}:null}
+  if(P)auDraw(P,x,y,r,0);if(pixOn())pxHero(x,y,r,1,.3,0);else{const d=gearLook((HERO[CL.k]||HERO.krieger)(CL.col));hum(x,y,r,{...d,f:1,a:.3,w:0,ic:W?W.col:'#ccc'})}if(P)auDraw(P,x,y,r,1)}catch(e){}
+ ctx=o;time=t0;fxLvl=f0;CL=c0;AUPR=requestAnimationFrame(auPrevDraw)}
+function auBuy(a){if(M.souls<a.pr)return false;M.souls-=a.pr;auUnlock(a.id,true);delete M.auraNew[a.id];M.aura=a.id;saveMeta();return true}
+function auMenu(){const tc=$('t_cls');if(!tc)return;M.sub=M.sub||{};const cur=M.sub.cls||'cls',own=M.auraOwn||{},nn=Object.keys(M.auraNew||{}).filter(k=>own[k]).length;
+ let bar=$('clsBar');if(!bar){bar=document.createElement('div');bar.id='clsBar';bar.className='subbar2';tc.insertBefore(bar,tc.firstChild)}bar.innerHTML='';
+ for(const[k,n]of [['cls','🧙 Klassen'],['aura','✨ Auren'+(nn?` (${nn} neu)`:'')]]){const b=document.createElement('button');b.className='subt'+(cur===k?' on':'');b.textContent=n;b.onclick=()=>{M.sub.cls=k;saveMeta();renderMenu()};bar.appendChild(b)}
+ let box=$('auraBox');if(!box){box=document.createElement('div');box.id='auraBox';tc.appendChild(box)}
+ for(const ch of tc.children)if(ch!==bar&&ch!==box){if(cur==='cls')ch.style.removeProperty('display');else ch.style.setProperty('display','none','important')}box.style.display=cur==='aura'?'':'none';if(cur!=='aura')return;
+ const sel=auSel(),cnt=AURA.filter(a=>own[a.id]).length;AUPV=null;
+ box.innerHTML=`<div id="auTop"><canvas id="auPrev" width="220" height="230"></canvas><div id="auInfo"><div id="auTxt"></div><div style="margin-top:6px"><small>Freigeschaltet: ${cnt}/${AURA.length} · Gewählt: ${sel==='off'?'Aus':sel?AUID[sel].n:'Automatik'}</small><br><small style="color:#aaa">Der Bonus der gewählten Aura gilt ab dem nächsten Run. Klassen-Auren geben ihren Bonus nur mit ihrer Klasse.</small></div></div></div>`;
+ const info=box.querySelector('#auInfo'),txt=box.querySelector('#auTxt'),showI=id=>{txt.innerHTML=auInfoHtml(id)};showI(sel);
+ const btns=document.createElement('div');info.appendChild(btns);
+ btns.appendChild(mkBtn((sel==null?'✔ ':'')+'✨ Automatik',()=>{M.aura=null;saveMeta();renderMenu()}));btns.appendChild(mkBtn((sel==='off'?'✔ ':'')+'🚫 Aus',()=>{M.aura='off';saveMeta();renderMenu()}));
+ for(const[c,cn]of AUCAT){const L=AURA.filter(a=>a.cat===c);const h=document.createElement('div');h.className='auH';h.innerHTML=`<b>${cn}</b> <small style="color:#aaa">${L.filter(a=>own[a.id]).length}/${L.length}</small>`;box.appendChild(h);
+  const gr=document.createElement('div');gr.className='auGrid';box.appendChild(gr);
+  for(const a of L){const o=!!own[a.id],d=document.createElement('div');d.className='auC'+(o?' own':' lock')+(sel===a.id?' sel':'');
+   d.innerHTML=`${o&&M.auraNew&&M.auraNew[a.id]?'<span class="nw">NEU</span>':''}<i style="background:${auSw(a)}"></i><b>${auName(a,o)}</b><br><small>${a.bt||'nur Aussehen'}</small><br><small style="color:${o?'#6f6':'#c99'}">${o?(sel===a.id?'✔ gewählt':'auswählen'):a.cat==='shop'?`🛒 ${a.pr} 👻`:'🔒 gesperrt'}</small>`;
+   d.onmouseenter=()=>{AUPV=a.id;showI(a.id)};d.onmouseleave=()=>{AUPV=null;showI(sel)};
+   d.onclick=()=>{if(o){M.aura=a.id;if(M.auraNew)delete M.auraNew[a.id];saveMeta();renderMenu()}else if(a.cat==='shop'){if(M.souls>=a.pr){auBuy(a);renderMenu()}else{d.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:200})}}else{AUPV=a.id;showI(a.id)}};gr.appendChild(d)}}
+ if(!AUPR)AUPR=requestAnimationFrame(auPrevDraw)}
+const renderMenuGW=renderMenu;renderMenu=function(){const r=renderMenuGW.apply(this,arguments);try{auMenu()}catch(e){console.error(e)}return r};
+// --- Pause-Menü: Aura-Aussehen wechseln (Bonus erst ab dem nächsten Run) ---
+const renderSettingsAU=renderSettings;renderSettings=function(se,inP){renderSettingsAU(se,inP);if(!inP)return;try{const own=AURA.filter(a=>(M.auraOwn||{})[a.id]);const d=document.createElement('div');d.className='item cls';
+ d.innerHTML='<b>✨ Aura<br><small>Nur Aussehen – Bonus gilt ab dem nächsten Run</small></b>';const s=document.createElement('select');s.style.cssText='background:#1a1410;color:#eee;border:1px solid #6a4f2c;border-radius:6px;padding:4px';
+ s.innerHTML=`<option value="">✨ Automatik</option><option value="off">🚫 Aus</option>`+own.map(a=>`<option value="${a.id}">${a.n}</option>`).join('');s.value=auSel()||'';s.onchange=()=>{M.aura=s.value||null;saveMeta()};d.appendChild(s);se.appendChild(d)}catch(_){}};
 </script>
 </body>
 </html>
