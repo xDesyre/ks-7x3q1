@@ -1759,7 +1759,7 @@ function offer(kind){paused=true;mouse.down=false;mouse.r=false;const used=new S
  if(kind==='lvl'){const st=UP[0].filter(u=>u.stat&&okUp(u)&&!used.has(u));if(st.length&&!arr.some(c=>c.u&&c.u.stat)){const u=choice(st);used.add(u);arr[2]={u}}
   const own=Object.keys(lv).map(n=>BYN[n]).filter(u=>u&&u.c&&(lv[u.n]||0)<u.max&&!used.has(u)&&!banned(u)&&!banRun.has(u.n));if(own.length&&!arr.some(c=>c.u&&c.u.c&&lv[c.u.n])){const u=choice(own);used.add(u);arr[1]={u,upg:true}}}
  const ev=EVO.filter(x=>!lv[x.n]&&x.req());if(ev.length&&Math.random()<.5)arr[0]={u:choice(ev)};
- const ua=URALT.filter(x=>!lv[x.n]&&!banned(x));
+ const ua=URALT.filter(x=>!lv[x.n]&&!banned(x)&&URALT.filter(y=>lv[y.n]).length<3);
  if(kind==='relic'){for(let i=0;i<3&&ua.length;i++)arr[i]={u:ua.splice(Math.floor(Math.random()*ua.length),1)[0]}}
  else if(ua.length&&Math.random()<(UC[kind]||0)*(1+Math.min(3,S.uraLuck)))arr[1]={u:choice(ua)};
  {const pp=PRIM.filter(x=>!lv[x.n]);if(pp.length&&Math.random()<(PRC[kind]||0)*(1+S.luck*.3)){arr[1]={u:pp[0]};setTimeout(()=>snd('bossdie'),100)}}
@@ -4494,7 +4494,7 @@ function tTick(){if(!GR||!GR.tN||state!=='play')return;if(hiddenFound>(GR.tF||0)
   setTimeout(()=>{banner=`💎 SCHATZ ${GR.tF}/${GR.tN}: +${Math.round(b*100)}% Schaden für diesen Run${GR.tN===1?' und ein zweites Leben!':''}`;bannerT=5},1500)}}
 // --- Weltereignisse: Blutmond, Goldregen ---
 const WE={k:null,t:0,next:300};
-function weTick(dt){if(state!=='play'||paused||userPause||area!=='world'||!FULL()||mode==='sandbox')return;if(WE.k){WE.t-=dt;if(WE.t<=0){WE.k=null;WE.next=time+rnd(220,340)}}
+function weTick(dt){if(state!=='play'||paused||userPause||!((area==='world'&&FULL())||mode==='endless')||mode==='sandbox')return;if(WE.k){WE.t-=dt;if(WE.t<=0){WE.k=null;WE.next=time+rnd(220,340)}}
  else if(time>WE.next){WE.k=Math.random()<.5?'blut':'gold';WE.t=WE.k==='blut'?60:40;banner=WE.k==='blut'?'🌕 BLUTMOND – Gegner sind stärker, aber jeder Kill gibt doppelte XP':'💰 GOLDREGEN – jeder Kill bringt Seelen!';bannerT=5;shake=Math.max(shake,.4);try{snd('roar')}catch(_){}}}
 const hurtC=hurt;hurt=function(e,base){try{if(WE.k==='blut'&&e&&!e.ally)base*=.85}catch(_){}return hurtC.apply(this,[e,base,...[].slice.call(arguments,2)])};
 const killC=kill;kill=function(e){const was=e&&e.killed;const r=killC.apply(this,arguments);try{if(!was&&e&&!e.ally&&state==='play'){
@@ -4586,6 +4586,23 @@ const drawMapXD=drawMap;drawMap=function(mx,my,Mm,big){drawMapXD(mx,my,Mm,big);t
 // --- Trophäen-Regal in der Chronik ---
 const renderMenuXD=renderMenu;renderMenu=function(){renderMenuXD();try{const st=$('t_stat');if(!st)return;let b=$('trBox');if(!b){b=document.createElement('div');b.id='trBox';b.className='item';b.style.cssText='width:100%;max-width:1100px';st.appendChild(b)}
  const T=M.troph||{},ks=Object.keys(T);b.innerHTML=`<b>🏆 Trophäen (${ks.length}) · +${Math.min(20,ks.length*.5).toFixed(1)}% Seelen</b><br><small>Jeder besiegte Endboss, Ultra-Boss und Artefaktwächter wird hier ausgestellt (je neue Trophäe +0,5% Seelen, max 20%).</small><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:8px">${ks.map(k=>`<div style="background:#0006;border:1px solid #c9a24a66;border-radius:8px;padding:6px;font-size:12px">🏆 ${k}<br><small style="color:#fc6">× ${T[k]}</small></div>`).join('')||'<small>Noch keine – besiege einen großen Boss!</small>'}</div>`}catch(_){}};
+
+// ===== UPDATE E: Relikt-Grenze, Modus-Feintuning, Spezialhändler, Rivale 2, Wochen-Bestenliste =====
+// Rivale kopiert deine Ausrüstung und lässt ein Teil davon fallen
+const spawnRivalE=spawnRival;spawnRival=function(){const r=spawnRivalE.apply(this,arguments);try{const e=enemies.find(x=>x.rival&&!x.dead);if(e&&GR){const n=Object.values(GR.eq).filter(Boolean).length;e.hp*=1+.08*n;e.max=e.hp;e.dmg*=1+.04*n;e.copy=Object.keys(GR.eq).filter(k=>GR.eq[k]);banner='👤 DEIN SCHATTEN trägt eine Kopie deiner Ausrüstung – besiege ihn und hol dir ein Teil!';bannerT=5}}catch(_){}return r};
+const killE=kill;kill=function(e){const was=e&&e.killed;const r=killE.apply(this,arguments);try{if(!was&&e&&e.rival&&GR&&e.copy&&e.copy.length){const s=choice(e.copy),src=GR.eq[s];if(src){const it=JSON.parse(JSON.stringify(src));it.lv=Math.min(5,(it.lv||0)+1);delete it.cu;delete it.cuR;delete it.cuB;it.n='Schatten-'+it.n.replace(/^(Perfekt|Edel|Rissig) /,'');loot.push({x:e.x,y:e.y+60,g:it,exp:time+300});setTimeout(()=>{banner=`👤 Der Schatten ließ fallen: ${it.n} (+1 verbessert)`;bannerT=4},2600)}}}catch(_){}return r};
+// Spezialhändler: nach 3 besiegten Eckbossen seltene Ware
+const merRollE=merRoll;merRoll=function(){merRollE.apply(this,arguments);try{if(FULL()&&lairs.filter(L=>L.idx<4&&L.dead).length>=3&&GR){merStock.push({n:'◆ Set-Teil',d:'Ein zufälliges mythisches Set-Teil',c:900,f:()=>{const sl=choice(GSLOTS);queue.push({gear:gMakeSet(choice(Object.keys(GSETS).filter(k=>gsSl(k).includes(sl))),sl,3)})}},{n:'✦ Mythisches Item',d:'Mythisch, mit Spezialeffekt',c:700,f:()=>{let it;for(let i=0;i<20;i++){it=gRoll(null,3);if(it.fx!=null)break}queue.push({gear:it})}});merStock.splice(0,0,...merStock.splice(-2))}}catch(_){}};
+// Modus-Feintuning
+const gRollE=gRoll;gRoll=function(s,r,z){const it=gRollE(s,r,z);try{if(mode==='bossrush'&&it&&!it.set&&!it.u&&GSLOTS.includes(it.t)){const ks=Object.keys(GSETS).filter(k=>gsSl(k).includes(it.t));return gMakeSet(choice(ks),it.t,Math.max(3,it.r),z)}}catch(_){}return it};
+const startRunE=startRun;startRun=function(md,clsKey,sv,slot){const r=startRunE.apply(this,arguments);try{if(!sv&&mode==='daily'&&GR){GR.eq.head=gRoll('head',2,1);GR.eq.amulet=gRoll('amulet',2,1);rebuild();setTimeout(()=>{banner='📅 Feste Start-Ausrüstung für alle: Helm + Amulett';bannerT=3},2500)}}catch(_){}return r};
+// Wochen-Bestenliste pro Modus
+const endRunE=endRun;endRun=function(win,vic,dly,orig){try{if(state==='play'&&mode!=='sandbox'){const wk=wSeed();if(!M.wlb||M.wlb.wk!==wk)M.wlb={wk,m:{}};const md=typeof EXP!=='undefined'&&EXP?'expedition':mode;const L=M.wlb.m[md]=M.wlb.m[md]||[];
+ L.push({s:dScore(),c:CL.k,lv:p.lvl,tm:Math.round(time),d:new Date().toLocaleDateString('de-DE')});L.sort((a,b)=>b.s-a.s);L.splice(5)}}catch(_){}return endRunE.apply(this,arguments)};
+const renderMenuE=renderMenu;renderMenu=function(){renderMenuE();try{const st=$('t_stat');if(!st)return;let b=$('wlbBox');if(!b){b=document.createElement('div');b.id='wlbBox';b.className='item';b.style.cssText='width:100%;max-width:1100px';const tr=$('trBox');tr?st.insertBefore(b,tr):st.appendChild(b)}
+ const W0=(M.wlb&&M.wlb.wk===wSeed())?M.wlb.m:{},ks=Object.keys(W0);b.innerHTML=`<b>📅 Wochen-Bestenliste</b> <small>(setzt sich jeden Montag zurück)</small><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:8px">${ks.map(k=>`<div style="background:#0006;border:1px solid #6a4f2c;border-radius:8px;padding:6px 8px;font-size:12px;text-align:left"><b>${(MODES[k]||{n:k}).n}</b>${W0[k].map((e,i)=>`<div>${['🥇','🥈','🥉','4.','5.'][i]} ${fmt(e.s)} · ${(CLS.find(c=>c.k===e.c)||{n:e.c}).n} · Lv ${e.lv} · ${Math.floor(e.tm/60)}:${String(e.tm%60).padStart(2,'0')}</div>`).join('')}</div>`).join('')||'<small>Diese Woche noch keine Runs.</small>'}</div>`}catch(_){}};
+// Relikte: Anzeige im HUD
+const hudE=hud;hud=function(){hudE();try{if(state!=='play'||showMap||typeof URALT==='undefined')return;const n=URALT.filter(x=>lv[x.n]).length;if(!n)return;ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='left';ctx.fillStyle='#7ff';ctx.fillText(`🗿 Relikte ${n}/3`,21,H-(typeof WE!=='undefined'&&WE.k?158:140));ctx.restore()}catch(_){}};
 </script>
 </body>
 </html>
