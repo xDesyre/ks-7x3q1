@@ -4603,6 +4603,44 @@ const renderMenuE=renderMenu;renderMenu=function(){renderMenuE();try{const st=$(
  const W0=(M.wlb&&M.wlb.wk===wSeed())?M.wlb.m:{},ks=Object.keys(W0);b.innerHTML=`<b>📅 Wochen-Bestenliste</b> <small>(setzt sich jeden Montag zurück)</small><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:8px">${ks.map(k=>`<div style="background:#0006;border:1px solid #6a4f2c;border-radius:8px;padding:6px 8px;font-size:12px;text-align:left"><b>${(MODES[k]||{n:k}).n}</b>${W0[k].map((e,i)=>`<div>${['🥇','🥈','🥉','4.','5.'][i]} ${fmt(e.s)} · ${(CLS.find(c=>c.k===e.c)||{n:e.c}).n} · Lv ${e.lv} · ${Math.floor(e.tm/60)}:${String(e.tm%60).padStart(2,'0')}</div>`).join('')}</div>`).join('')||'<small>Diese Woche noch keine Runs.</small>'}</div>`}catch(_){}};
 // Relikte: Anzeige im HUD
 const hudE=hud;hud=function(){hudE();try{if(state!=='play'||showMap||typeof URALT==='undefined')return;const n=URALT.filter(x=>lv[x.n]).length;if(!n)return;ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='left';ctx.fillStyle='#7ff';ctx.fillText(`🗿 Relikte ${n}/3`,21,H-(typeof WE!=='undefined'&&WE.k?158:140));ctx.restore()}catch(_){}};
+// ===== PAPER-DOLL (Update 75): sichtbare Ausrüstung an der Pixel-Figur =====
+// Optik-Werte: wS Waffengröße (Anteil Figurhöhe), wAng Grundwinkel des Waffen-Sprites, gx/gy Griffpunkt im Sprite (0–1), swT Schwungdauer (s), swA Schwungwinkel (rad)
+// oX/oY Umlaufbahn um die Figur (Vielfaches von r, Oval), oC Höhe der Körpermitte über den Füßen (Anteil Figurhöhe)
+// still: Waffengruppen ohne Schwung (Fernkampf, nur kurzer Rückstoß um rk)
+// Hieb: swA = halbe Breite des Hieb-Bogens (wie der Klingenwellen-Bogen ±1.15), swR = zusätzlicher Abstand während des Hiebs (×r), swW = Anteil Ausholen, swH = Ende des Hiebs (Rest = Zurückgleiten)
+// Schweben: bA Höhe (×r), bS Tempo, bR Kippen (rad)
+const PD={wS:.6,wAng:Math.PI*.75,gx:.8,gy:.8,swT:.3,swA:1.15,swR:.35,swW:.12,swH:.5,oX:1.15,oY:1.55,oC:.45,bA:.09,bS:2.2,bR:.07,still:['stab','bogen','armbrust','wurf'],rk:.18,
+ gr:{armbrust:{gx:.5,gy:.5,ex:.6},bogen:{gx:.5,gy:.5,ex:.4},peitsche:{gx:.5,gy:.5,ex:.55},klauen:{gx:.5,gy:.5,ex:.5}}}; // gr: eigener Griffpunkt je Gruppe (mittige Sprites), ex = zusätzlicher Abstand (×r)
+let PDT=-9;const PDIC={};
+function pdImg(n){if(!n)return null;if(PXI[n]!=null)return pxC(n,'');let im=PDIC[n];if(!im&&typeof PXU!=='undefined'&&PXU[n]&&PXU[n].startsWith('data:')){im=new Image();im.src=PXU[n];PDIC[n]=im}return im&&im.complete&&im.naturalWidth?im:null}
+function pdWeapon(x,y,r,f,a,b){if(!W)return;const im=pdImg(pxWName(W))||pdImg('w_'+(W.g||'schwert'))||pdImg('w_schwert');if(!im)return;
+ const s=r*3*PD.wS,t=(time-PDT)/PD.swT,on=t>=0&&t<1,st=PD.still.includes(W.g),ez=u=>u*u*(3-2*u);
+ // Hieb: von +swA nach -swA über den Bogen fegen, dann zurück zur Ruhe; Fernkampf: kurzer Rückstoß
+ let sw=0,ro=0,rc=1;if(on&&!st){const w0=PD.swW,h=PD.swH,bk=1-ez(Math.max(0,t-h)/(1-h));
+  if(t<w0)sw=PD.swA*f*ez(t/w0);else if(t<h)sw=PD.swA*f*(1-2*ez((t-w0)/(h-w0)));else sw=-PD.swA*f*bk;
+  ro=PD.swR*(t<h?ez(Math.min(1,t/w0)):bk)}
+ else if(on&&st)rc=1-Math.sin(t*Math.PI)*PD.rk;
+ const bo=Math.sin(time*PD.bS)*r*PD.bA,oa=a+sw,cy=y+r*.95-b-r*3*PD.oC+bo,g=PD.gr[W.g]||PD,ex=(g.ex||0)+ro;
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(x+Math.cos(oa)*r*(PD.oX+ex)*rc,cy+Math.sin(oa)*r*(PD.oY+ex)*rc);ctx.rotate(oa+PD.wAng+(on?0:Math.sin(time*PD.bS*.77)*PD.bR));
+ ctx.drawImage(im,0,0,im.width||32,im.height||32,-s*g.gx,-s*g.gy,s,s);ctx.restore()}
+// Ring unter den Füßen in Seltenheitsfarbe der Brust-Rüstung (ab Selten), Aura bei vollständigem Set (höchste Set-Stufe)
+// rgA Deckkraft Ring, rgW Linienbreite (×r), auA Deckkraft Aura, auR Aura-Radius (×r)
+const PDV={rgA:.75,rgW:.09,auA:.5,auR:1.9};
+function pdMode(){return M.pdW??0}// 0 = Alles, 1 = Nur Waffe, 2 = Aus
+function pdFullSet(){if(typeof gSetA==='undefined'||!gSetA||typeof GSETS==='undefined')return null;for(const k in gSetA){const St=GSETS[k];if(!St||!St.b||!St.b.length)continue;if(gSetA[k]>=St.b[St.b.length-1][0])return St.col||'#fd6'}return null}
+function pdUnder(x,y,r){const fy=y+r*.9,pl=.85+Math.sin(time*2.4)*.15;
+ const sc=fxLvl<2?pdFullSet():null;if(sc){const cy=y-r*.45,g=ctx.createRadialGradient(x,cy,r*.3,x,cy,r*PDV.auR);g.addColorStop(0,sc);g.addColorStop(1,'rgba(0,0,0,0)');ctx.save();ctx.globalAlpha=PDV.auA*pl;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,cy,r*PDV.auR,0,TAU);ctx.fill();ctx.restore()}
+ if(AR&&AR.r>=1&&WCOL[AR.r]){ctx.save();ctx.globalAlpha=PDV.rgA*pl;ctx.strokeStyle=WCOL[AR.r];ctx.lineWidth=Math.max(1.5,r*PDV.rgW);ctx.beginPath();ctx.ellipse(x,fy,r*.95,r*.32,0,0,TAU);ctx.stroke();ctx.restore()}}
+const pxHeroPD=pxHero;pxHero=function(x,y,r,f,a,mv){const md=pdMode();if(md===2)return pxHeroPD(x,y,r,f,a,mv);const b=mv>.3?Math.abs(Math.sin(HW))*r*.12:0,back=Math.sin(a)<-.2;
+ if(md===0)try{pdUnder(x,y,r)}catch(_){}
+ if(back)try{pdWeapon(x,y,r,f,a,b)}catch(_){}
+ pxHeroPD(x,y,r,f,a,mv);
+ if(!back)try{pdWeapon(x,y,r,f,a,b)}catch(_){}};
+// Schalter in den Optionen (Reiter Anzeige)
+const renderSettingsPD=renderSettings;renderSettings=function(se,inP){renderSettingsPD(se,inP);try{const d=document.createElement('div');d.className='item cls';d.innerHTML='<b>⚔ Ausrüstung an der Figur<br><small>Pixel-Art: schwebende Waffe, Seltenheitsring, Set-Aura</small></b>';
+ d.appendChild(mkBtn(['Alles','Nur Waffe','Aus'][pdMode()],()=>{M.pdW=(pdMode()+1)%3;saveMeta();inP?renderSettings(se,1):renderMenu()}));se.appendChild(d);
+ if(!inP){const cur=(M.sub&&M.sub.opt)||'ton';d.style.display=cur==='bild'?'':'none'}}catch(_){}};
+const attackPD=attack;attack=function(){if(time-PDT>=PD.swT||time<PDT)PDT=time;return attackPD.apply(this,arguments)};
 </script>
 </body>
 </html>
