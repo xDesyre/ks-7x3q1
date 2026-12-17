@@ -3852,6 +3852,27 @@ function icxFix(it){if(!it||typeof it!=='object')return;if(it.u&&ICXU[it.u])it.i
 const itTintX=itTint;itTint=function(it){if(it&&it.n&&!it.set){if(ICXNT.has(it.n))return '';for(const n of ICXNT)if(it.n.startsWith(n+' '))return ''}return itTintX(it)};
 const gIcoHX=gIcoH;gIcoH=function(it){icxFix(it);return gIcoHX(it)};
 const pxDX=pxD;pxD=function(n,x,y,h,f,fl){const im=n&&ICXI[n];if(im&&im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.save();ctx.translate(x,y);if(f<0)ctx.scale(-1,1);if(fl)ctx.filter=fl;ctx.drawImage(im,-h/2,-h,h,h);ctx.restore();return true}return pxDX(n,x,y,h,f,fl)};
+
+// ===== AUTO-ANGRIFF AM PC (Taste F, Option) =====
+if(!TOUCH){
+ let apM={x:0,y:0,set:false},apBtn=false,apWas=false;
+ const apOn=()=>M.apAuto===1;
+ cv.addEventListener('mousemove',e=>{apM.x=mouse.x;apM.y=mouse.y;apM.set=true});
+ cv.addEventListener('mousedown',e=>{if(e.button===0)apBtn=true});
+ addEventListener('mouseup',e=>{if(e.button===0)apBtn=false});
+ addEventListener('blur',()=>{apBtn=false});
+ addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey)return;const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;
+  if(e.key.toLowerCase()==='f'&&state==='play'){M.apAuto=apOn()?0:1;try{saveMeta()}catch(_){}banner=apOn()?'🎯 Auto-Angriff AN (F)':'🎯 Auto-Angriff AUS (F)';bannerT=1.4;snd('pick')}});
+ function apTick(){requestAnimationFrame(apTick);
+  const play=state==='play'&&!paused;
+  if(!play||!apOn()||!p){if(apWas){apWas=false;mouse.down=apBtn;if(apM.set){mouse.x=apM.x;mouse.y=apM.y}}return}
+  if(apBtn){apWas=false;if(apM.set){mouse.x=apM.x;mouse.y=apM.y}mouse.down=true;return}
+  let best=null,bd=640*640;for(const e of enemies){if(e.dead||e.under||e.hp<=0||e.ally)continue;const dx=e.x-p.x,dy=e.y-p.y,d=dx*dx+dy*dy,w=e.boss?d*.6:d;if(w<bd){bd=w;best=e}}
+  if(best){const a=Math.atan2(best.y-p.y,best.x-p.x);mouse.x=WW/2+Math.cos(a)*220;mouse.y=H/2+Math.sin(a)*220;mouse.down=true;apWas=true}
+  else{if(apWas){mouse.down=false;if(apM.set){mouse.x=apM.x;mouse.y=apM.y}}apWas=false}}
+ requestAnimationFrame(apTick);
+ const rsAP=renderSettings;renderSettings=function(se,inP){rsAP(se,inP);try{const d=document.createElement('div');d.className='item cls';d.innerHTML='<b>🎯 Auto-Angriff (F)<br><small>Zielt und schlägt automatisch, Linksklick = selbst zielen</small></b>';d.appendChild(mkBtn(apOn()?'An':'Aus',()=>{M.apAuto=apOn()?0:1;saveMeta();renderSettings(se,inP)}));se.insertBefore(d,se.children[2]||null)}catch(_){}};
+}
 </script>
 </body>
 </html>
