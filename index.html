@@ -281,10 +281,10 @@ const questsOn=()=>FULL()||mode==='impossible'||mode==='daily';
 const META=[{k:'hp',n:'Vitalität',d:'+10 Start-HP'},{k:'dmg',n:'Stärke',d:'+8% Schaden'},{k:'spd',n:'Ausdauer',d:'+4% Lauftempo'},
  {k:'xp',n:'Weisheit',d:'+8% XP'},{k:'luck',n:'Glück',d:'Seltene Booster öfter'},{k:'reroll',n:'Schicksal',d:'+1× Neu würfeln pro Run'},{k:'soul',n:'Seelenfänger',d:'+10% Seelen pro Run'},{k:'anvil',n:'⚒ Amboss',d:'+2% Krit-Chance, +10% Krit-Schaden'}];
 let M,fxLvl=1,showList=false,showDmg=true;
-function loadMeta(){M={souls:0,cls:'krieger',mode:'normal',ach:{},achOn:{},cons:{},clsBest:{},will:0,tab:'play',bst:{},allyOwn:{},allyStart:'',sfx:70,mus:50,mute:false};try{M=Object.assign(M,JSON.parse(localStorage.getItem('klingensturm_meta')||'{}'))}catch(e){}
+function loadMeta(){M={souls:0,cls:'krieger',mode:'normal',ach:{},achOn:{},cons:{},clsBest:{},will:0,tab:'play',bst:{},allyOwn:{},allyStart:'',sfx:70,mus:50,mute:false};try{M=Object.assign(M,(()=>{let o=null;try{o=JSON.parse(localStorage.getItem('klingensturm_meta')||'null')}catch(e){}if(!o||typeof o!=='object'){try{o=JSON.parse(localStorage.getItem('klingensturm_meta_bak')||'{}')}catch(e){o={}}}return o||{}})())}catch(e){}
  M.ach=M.ach||{};M.achOn=M.achOn||{};M.cons=M.cons||{};M.clsBest=M.clsBest||{};M.will=M.will||0;M.tab=M.tab||'play';M.bst=M.bst||{};M.allyOwn=M.allyOwn||{};if(M.sfx==null)M.sfx=70;if(M.mus==null)M.mus=50;fxLvl=M.fx!=null?M.fx:1;showList=!!M.list;showDmg=M.dmg!==false}
 loadMeta();
-function saveMeta(){try{localStorage.setItem('klingensturm_meta',JSON.stringify(M))}catch(e){}}
+function saveMeta(){try{const j=JSON.stringify(M);localStorage.setItem('klingensturm_meta',j);localStorage.setItem('klingensturm_meta_bak',j)}catch(e){}}
 const mlv=k=>M[k]||0,mcost=k=>10+mlv(k)*8;
 const ELITE=[
  {k:'e_rev',n:'Zweites Leben',d:'Start mit 1 Wiederbelebung (nicht im Hardcore)',c:[4000]},
@@ -3022,7 +3022,7 @@ function hud(){
   for(const k in lv){const mx=BYN[k].max;ctx.fillStyle='#000a';ctx.fillRect(12+col*200,y-13,192,17);ctx.fillStyle=RCOL[lvR[k]];
    ctx.fillText(`${BYN[k].c?CATN[BYN[k].c].split(' ')[0]+' ':''}${k} ${lv[k]}/${mx===Infinity?'∞':mx}`,18+col*200,y);y-=19;if(y<H*.55){y=H-40;col++}}}
  ctx.textAlign='left';ctx.font='bold 13px system-ui';ctx.fillStyle='#000a';if(!TOUCH)ctx.fillRect(10,H-28,880,22);ctx.fillStyle='#ddd';
- if(!TOUCH)ctx.fillText(`TAB: Booster ${showList?'ausblenden':`zeigen (${Object.keys(lv).length})`} · V: Effekte ${['Voll','Reduziert','Minimal'][fxLvl]} · N: Zahlen ${showDmg?'an':'aus'} · P: Pause/Speichern · M: Karte · L: Ton ${M.mute?'aus':'an'}${mode==='sandbox'?' · B: Sandbox':''} · I: Ausrüstung · 1–6: Gürtel`,16,H-12);drawBeltHUD();
+ if(!TOUCH)ctx.fillText(`TAB: Booster ${showList?'ausblenden':`zeigen (${Object.keys(lv).length})`} · V: Effekte ${['Voll','Reduziert','Minimal'][fxLvl]} · N: Zahlen ${showDmg?'an':'aus'} · P: Pause/Speichern · M: Karte · L: Ton ${M.mute?'aus':'an'}${mode==='sandbox'?' · B: Sandbox':''} · I: Ausrüstung · 1–6: Gürtel · E: Himmelszorn · F: Auto`,16,H-12);drawBeltHUD();
  if(!HAS('blind')){if(g25()){if(HC)drawRadar(WW-152,12,138);else drawRadar(WW-218,18,196)}else if(mode!=='endless'){if(HC)drawMap(WW-150,10,140,false);else drawMap(WW-212,12,200,false)}}
  if(quests.length&&!HC){const qx=WW-332,qy=mode!=='endless'||g25()?230:12;ctx.fillStyle='#000a';ctx.fillRect(qx,qy,320,22+quests.length*36);
   ctx.textAlign='left';ctx.font='bold 13px system-ui';ctx.fillStyle='#fc6';ctx.fillText(`📜 Quests (${questsDone} erfüllt)`,qx+8,qy+16);
@@ -3391,14 +3391,14 @@ function evExtra(ev){if(ev==='wander'&&merchant){if(!merHome)merHome={x:merchant
  else if(ev==='fass'){for(let i=0;i<8;i++){const a=rnd(0,TAU),r=rnd(120,260);barrels.push({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,hp:1,red:i<3})}banner='🛢 Ein Vorratslager! Zerschlag die Fässer (rote explodieren)'}}
 function special(){if(state!=='play'||paused||specCd>0)return;specCd=20;const L=enemies.filter(e=>!e.dead&&!e.under&&Math.abs(e.x-p.x)<WW/2&&Math.abs(e.y-p.y)<H/2).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,10);
  const pt=dTag;dTag='Himmelszorn';L.forEach((e,i)=>setTimeout(()=>{if(e.dead||state!=='play')return;addStrike(e.x,e.y,1.2);hurt(e,D()*6);try{vfx('xlight',e.x,e.y,1.2)}catch(_){}snd('thunder')},i*90));setTimeout(()=>{dTag=pt},1000);banner='⚡ HIMMELSZORN!';bannerT=1.2;shake=Math.max(shake,.3)}
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='r'&&state==='play')special();
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((k==='e'||k==='r')&&state==='play')special();
  if(k==='k'&&state==='play'&&!invOpen&&!sbxOpen){if(!photo&&!paused){photo=true;paused=true}else if(photo){photo=false;paused=false}}
  if(photo&&k==='enter'){try{const a=document.createElement('a');a.download='klingensturm_foto.png';a.href=cv.toDataURL('image/png');a.click()}catch(_){}}});
 const hud1=hud;hud=function(){
  if(nightOn&&area==='world'&&fxLvl<2){const ppx=WW/2,ppy=H/2,g=ctx.createRadialGradient(ppx,ppy,110,ppx,ppy,Math.max(WW,H)*.55);g.addColorStop(0,'rgba(8,12,40,.08)');g.addColorStop(1,'rgba(8,12,40,.8)');ctx.fillStyle=g;ctx.fillRect(0,0,WW,H)}
  if(photo){ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#000a';ctx.fillRect(WW/2-210,H-40,420,28);ctx.fillStyle='#fff';ctx.fillText('📷 Fotomodus · Enter = Bild speichern · K = zurück',WW/2,H-21);return}
  hud1();try{if(combo>=5&&comboT>0){ctx.fillStyle='#0008';const cb=HUDC()?H-144:218;ctx.fillRect(WW/2-90,cb,180,6);ctx.fillStyle='#fa3';ctx.fillRect(WW/2-90,cb,180*Math.min(1,comboT/2.5),6)}
- if(!HUDC()){ctx.font='bold 12px system-ui';ctx.textAlign='left';ctx.fillStyle=specCd>0?'#999':'#ffe066';ctx.fillText(specCd>0?`⚡ Himmelszorn (R) ${Math.ceil(specCd)} s`:'⚡ Himmelszorn bereit (R)',20,H-48)}}catch(_){}};
+ if(!HUDC()){ctx.font='bold 12px system-ui';ctx.textAlign='left';ctx.fillStyle=specCd>0?'#999':'#ffe066';ctx.fillText(specCd>0?`⚡ Himmelszorn (E) ${Math.ceil(specCd)} s`:'⚡ Himmelszorn bereit (E)',20,H-48)}}catch(_){}};
 const txt0=txt;txt=function(x,y,s,c,z){const st=M.dnS||0;if(st===2&&/^\d+$/.test(String(s))&&(z||14)<17)return;if(st===1)z=(z||14)*1.3;txt0(x,y,s,c,z)};
 const applyGear3=applyGear;applyGear=function(){applyGear3();if(M.pet&&PETS[M.pet]&&mode!=='daily')PETS[M.pet].f()};
 const renderMenu1=renderMenu;renderMenu=function(){renderMenu1();try{const al=$('t_ally');if(al){let d=$('petBox');if(!d){d=document.createElement('div');d.id='petBox';d.className='item';d.style.width='100%';al.appendChild(d)}d.innerHTML='<b>🐾 Haustier</b> <small>(begleitet dich, kleiner Bonus · eins aktiv)</small><br>';
@@ -3870,8 +3870,16 @@ if(!TOUCH){
  let apLast='';function apBtnSync(f){const show=state==='play'&&!!GR;if(!show){if(apEl.style.display!=='none')apEl.style.display='none';return}
   const r=beltRect(),Z=typeof ZOOMZ!=='undefined'?ZOOMZ:1,x=(r.x0+r.n*(r.sz+r.g)+r.g*2)*Z,y=r.y0*Z,s=r.sz*Z,k=x+'|'+y+'|'+s+'|'+apOn();if(!f&&k===apLast)return;apLast=k;
   apEl.style.display='block';apEl.style.left=x+'px';apEl.style.top=y+'px';apEl.style.width=apEl.style.height=s+'px';apEl.classList.toggle('on',apOn());apEl.querySelector('b').textContent=apOn()?'An':'Aus'}
+
+ const spSt=document.createElement('style');spSt.textContent='#spB{position:fixed;z-index:6;display:none;box-sizing:border-box;border:2px solid #c9a46a;background:rgba(20,16,12,.75);color:#ffe066;cursor:pointer;padding:0;font:600 10px system-ui;line-height:1;text-align:center;overflow:hidden}#spB span{display:block;font-size:20px;margin-top:3px;position:relative}#spB b{position:relative}#spB i{position:absolute;right:3px;top:2px;font-style:normal;font-size:10px;color:#c9a46a}#spB u{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);text-decoration:none}#spB.rdy{box-shadow:0 0 10px #ffe06688;border-color:#ffe066}';document.head.appendChild(spSt);
+ const spEl=document.createElement('button');spEl.id='spB';spEl.title='Himmelszorn (E)';spEl.innerHTML='<u></u><span>⚡</span><b>Zorn</b><i>E</i>';document.body.appendChild(spEl);
+ spEl.addEventListener('mousedown',e=>{e.stopPropagation()});spEl.addEventListener('click',e=>{e.stopPropagation();try{special()}catch(_){}spEl.blur()});
+ let spLast='';function spSync(){const show=state==='play'&&!!GR;if(!show){if(spEl.style.display!=='none')spEl.style.display='none';return}
+  const r=beltRect(),Z=typeof ZOOMZ!=='undefined'?ZOOMZ:1,s=r.sz*Z,x=(r.x0+r.n*(r.sz+r.g)+r.g*2)*Z+s+r.g*Z,y=r.y0*Z,cd=Math.max(0,specCd||0),k=x+'|'+y+'|'+s+'|'+Math.ceil(cd);if(k===spLast)return;spLast=k;
+  spEl.style.display='block';spEl.style.left=x+'px';spEl.style.top=y+'px';spEl.style.width=spEl.style.height=s+'px';spEl.classList.toggle('rdy',cd<=0);
+  spEl.querySelector('u').style.height=Math.min(100,cd/20*100)+'%';spEl.querySelector('b').textContent=cd>0?Math.ceil(cd)+' s':'Zorn'}
  function apTick(){requestAnimationFrame(apTick);
-  const play=state==='play'&&!paused&&!userPause;apBtnSync();
+  const play=state==='play'&&!paused&&!userPause;apBtnSync();spSync();
   if(!play||!apOn()||!p){if(apWas){apWas=false;mouse.down=apBtn;if(apM.set){mouse.x=apM.x;mouse.y=apM.y}}return}
   if(apBtn){apWas=false;if(apM.set){mouse.x=apM.x;mouse.y=apM.y}mouse.down=true;return}
   let best=null,bd=640*640;for(const e of enemies){if(e.dead||e.under||e.hp<=0||e.ally)continue;const dx=e.x-p.x,dy=e.y-p.y,d=dx*dx+dy*dy,w=e.boss?d*.6:d;if(w<bd){bd=w;best=e}}
@@ -3880,6 +3888,25 @@ if(!TOUCH){
  requestAnimationFrame(apTick);
  const rsAP=renderSettings;renderSettings=function(se,inP){rsAP(se,inP);try{const d=document.createElement('div');d.className='item cls';d.innerHTML='<b>🎯 Auto-Angriff (F)<br><small>Zielt und schlägt automatisch, Linksklick = selbst zielen</small></b>';d.appendChild(mkBtn(apOn()?'An':'Aus',()=>{M.apAuto=apOn()?0:1;saveMeta();renderSettings(se,inP)}));se.insertBefore(d,se.children[2]||null)}catch(_){}};
 }
+
+// ===== SPIELSTAND-SICHERUNG + ZURÜCKSETZEN (50 % Seelen zurück) =====
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
+function rsCalc(){let t=0;
+ for(const it of META){const l=mlv(it.k);for(let i=0;i<l;i++)t+=10+i*8}
+ for(const it of ELITE){const l=mlv(it.k);for(let i=0;i<l&&i<it.c.length;i++)t+=it.c[i]}
+ const T=M.tal||{};for(const k in T)for(const i in T[k])for(let j=0;j<(T[k][i]||0)&&j<TALCOST.length;j++)t+=TALCOST[j];
+ return t}
+let rsArm=0;
+function rsDo(){const t=rsCalc(),back=Math.floor(t*.5);if(!t)return;
+ for(const it of META)M[it.k]=0;for(const it of ELITE)M[it.k]=0;M.tal={};
+ M.souls+=back;saveMeta();rsArm=0;banner='';try{snd('pick')}catch(_){}renderMenu();
+ const b=document.getElementById('rsBox');if(b){b.querySelector('small').textContent=`✔ Zurückgesetzt: ${back} 👻 erstattet`}}
+const renderMenuRS=renderMenu;renderMenu=function(){renderMenuRS();try{const sh=$('shop');if(!sh||!sh.parentNode)return;let b=document.getElementById('rsBox');
+ if(!b){b=document.createElement('div');b.id='rsBox';b.className='item';b.style.cssText='margin:8px 0;border-color:#c96;max-width:560px'}
+ const t=rsCalc(),back=Math.floor(t*.5);
+ b.innerHTML=`<b>♻ Werte zurücksetzen</b><br><small>Setzt Seelen-Shop, Elite-Upgrades und alle Klassen-Talente zurück. Du bekommst 50 % zurück: <b>${back} 👻</b> (von ${t} ausgegeben).</small><br>`;
+ const btn=mkBtn(rsArm?'Wirklich? Nochmal klicken':'Zurücksetzen',()=>{if(!rsArm){rsArm=1;renderMenu();setTimeout(()=>{if(rsArm){rsArm=0;renderMenu()}},4000)}else rsDo()},!t);
+ if(rsArm)btn.style.background='#a33';b.appendChild(btn);if(b.parentNode!==sh.parentNode||b.nextSibling!==sh)sh.parentNode.insertBefore(b,sh)}catch(_){}};
 </script>
 </body>
 </html>
