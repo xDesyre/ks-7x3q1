@@ -4156,6 +4156,8 @@ const drawVfxKR=drawVfx;drawVfx=function(cx,cy){drawVfxKR(cx,cy);try{ctx.save();
   ctx.lineWidth=2;ctx.strokeStyle=`rgba(0,255,255,${.4+.5*pu})`;ctx.beginPath();ctx.arc(x,y,r*2+pu*6,0,TAU);ctx.stroke();
   const w=44,f=Math.max(0,c.hp/c.max);ctx.fillStyle='#000c';ctx.fillRect(x-w/2-1,y-r*1.5-12,w+2,7);ctx.fillStyle='#0ff';ctx.fillRect(x-w/2,y-r*1.5-11,w*f,5)}
  ctx.restore()}catch(_){ctx.restore()}};
+// ===== Holzrahmen wieder an (einmalig zurücksetzen) =====
+try{if(!M.wfFix){M.wf=1;M.wfFix=1;saveMeta()}document.body.classList.toggle('wf',M.wf!==0)}catch(_){}
 </script>
 </body>
 </html>
