@@ -3962,6 +3962,34 @@ if(TOUCH)addEventListener('touchstart',e=>{if(state!=='play'||!GR||GR.belt.lengt
 const beltWireB2=beltWire;beltWire=function(root){beltWireB2(root);try{const h=[...root.querySelectorAll('h3')].find(x=>x.textContent.startsWith('Gürtel'));if(!h)return;const row=h.nextElementSibling;
  h.innerHTML=`Gürtel ${GR.belt.length}/12 <small style="opacity:.6;font-weight:normal">· 1–6${GR.belt.length>6?(TOUCH?'':', Shift+1–6'):''} · ziehen oder antippen zum Tauschen</small>`;
  [...row.children].forEach((sl,i)=>{const sm=sl.querySelector('small');if(sm&&i>=6)sm.textContent=TOUCH?String(i+1):'⇧'+(i-5);const b=GR.belt[i];if(b&&BMAX[b.k]){const ii=sl.querySelector('i');if(ii)ii.textContent='×'+b.n+'/'+BMAX[b.k]}})}catch(_){}};
+
+// ===== MATERIAL-INFOS + WEGWERFEN IM INVENTAR =====
+const MTIP={spl:'Zum Verbessern und Verzaubern von Ausrüstung beim Schmied (am Händler). Bekommst du beim Zerlegen von Ausrüstung.',
+ erz:'Für höhere Verbesserungsstufen, Verzaubern und Runen beim Schmied (am Händler). Aus dem Zerlegen von Ausrüstung.',
+ kri:'Für Verbesserungen ab Stufe 4 und zum Einsetzen von Runen beim Schmied (am Händler).',
+ kt:'Öffnet eine Schlosstruhe in der Welt (Truhe mit Schloss). Von Elite-Gegnern oder beim Jäger für 4 Trophäen.',
+ kb:'Öffnet eine Boss-Schatzkammer (Ultra-Truhe). Lassen Bosse fallen, oder beim Jäger für 8 Trophäen.',
+ kg:'Öffnet eine Zelle im Gefängnis, dahinter wartet eine Ultra-Truhe. Findest du im Gefängnis.',
+ fell:'Tauschware beim Jäger am Startlager: Heiltränke, Bomben, Magnet und Kisten. Von Tieren.',
+ feder:'Tauschware beim Jäger am Startlager: Bomben, Wut-Elixier, Magnet und Kisten. Von Vögeln.',
+ tro:'Beim Jäger gegen Schlüssel, Trophäenkisten oder Seelen tauschen. Von Elite-Gegnern, Bossen und gefährlichen Tieren.'};
+let matSel=null,dsLastInv=null;
+function dsAct(a){if(!GR)return;
+ if(a==='m1'&&matSel){GR.mat[matSel]=Math.max(0,(GR.mat[matSel]||0)-1);if(!GR.mat[matSel])matSel=null}
+ else if(a==='mA'&&matSel){GR.mat[matSel]=0;matSel=null}
+ else if((a==='b1'||a==='bA')&&beltSel>=0){const b=GR.belt[beltSel];if(b){if(a==='b1')b.n--;else b.n=0;if(b.n<=0){GR.belt[beltSel]=null;beltSel=-1}}}
+ else if(a==='r'&&invSel&&invSel.src==='res'){GR.res[invSel.i]=null;invSel=null}
+ else if(a==='x'){matSel=null;beltSel=-1}
+ try{snd('pick')}catch(_){}invRender()}
+const invRenderDS=invRender;invRender=function(){if(invSel!==dsLastInv&&invSel){matSel=null;beltSel=-1}dsLastInv=invSel;invRenderDS();try{const r=$('inv');
+ const hm=[...r.querySelectorAll('h3')].find(x=>x.textContent.startsWith('Material'));const mrow=hm&&hm.nextElementSibling;
+ if(mrow)[...mrow.children].forEach((sl,i)=>{const m=MATS[i];if(!m)return;sl.dataset.tip=`<b>${m[1]}</b> <small>(${GR.mat[m[0]]||0})</small><br>${MTIP[m[0]]||''}`;sl.style.cursor='pointer';if(matSel===m[0])sl.classList.add('bsel');
+  sl.onclick=()=>{matSel=matSel===m[0]?null:(GR.mat[m[0]]?m[0]:null);beltSel=-1;invSel=null;dsLastInv=null;invRender()}});
+ const hb=[...r.querySelectorAll('h3')].find(x=>x.textContent.startsWith('Gürtel'));if(hb&&hb.nextElementSibling)[...hb.nextElementSibling.children].forEach(sl=>{const o=sl.onclick;if(o)sl.onclick=ev=>{matSel=null;o(ev)}});
+ const det=r.querySelector('.idet');if(!det)return;const B=(a,t,red)=>`<button onclick="dsAct('${a}')"${red?' style="border-color:#a55"':''}>${t}</button>`;
+ if(matSel){const m=MATS.find(x=>x[0]===matSel);det.innerHTML=`<b style="font-size:17px">${matIco(m)} ${m[1]} ×${GR.mat[matSel]||0}</b><div class="istat">${MTIP[matSel]||''}</div><div class="ibtns">${B('m1','1 wegwerfen',1)}${B('mA','Alle wegwerfen',1)}${B('x','Abbrechen')}</div>`}
+ else if(beltSel>=0&&GR.belt[beltSel]){const b=GR.belt[beltSel],C=BELTI[b.k];det.innerHTML=`<b style="font-size:17px">${pxImg('p_'+b.k,C.i)} ${C.n} ×${b.n}${typeof BMAX!=='undefined'&&BMAX[b.k]?'/'+BMAX[b.k]:''}</b><div class="istat">${C.d} · Abklingzeit ${C.cd} s<br><small style="opacity:.7">Tippe einen anderen Gürtelplatz an, um zu tauschen.</small></div><div class="ibtns">${B('b1','1 wegwerfen',1)}${B('bA','Alle wegwerfen',1)}${B('x','Abbrechen')}</div>`}
+ else if(invSel&&invSel.src==='res'&&GR.res[invSel.i]){const bt=det.querySelector('.ibtns');if(bt)bt.insertAdjacentHTML('beforeend',B('r','Wegwerfen',1))}}catch(_){}};
 </script>
 </body>
 </html>
