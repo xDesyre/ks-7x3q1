@@ -1,6 +1,6 @@
 // Klingensturm Service Worker
 // Bei jedem Update VERSION hochzählen, dann laden Handys die neue Version.
-const VERSION = 7;
+const VERSION = 8;
 const CORE = 'ks-core-v' + VERSION;
 const MUSIK = 'ks-musik-v1'; // Musik bleibt über Updates gespeichert (nur ändern, wenn sich Musik ändert)
 const CORE_FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
