@@ -2396,7 +2396,7 @@ function gDrop(e){if(!GR||mode==='sandbox')return;const l=1+S.luck,el=e.elite||0
  if(Math.random()<[.012,.12,.3][el]*l)loot.push({x:e.x+rnd(-30,30),y:e.y-30,c:choice(Object.keys(BELTI)),exp:time+30});
  if(el&&Math.random()<.35)GR.mat.spl+=el}
 function gBossDrop(e){if(!GR||mode==='sandbox')return;const n=e.ultra?3:e.end?5:1+(Math.random()<.5?1:0);GR.mat.erz+=n;if(e.ultra||e.end)GR.mat.kri+=1;if(Math.random()<.5)loot.push({x:e.x-60,y:e.y+60,g:gRoll(null,gR(2+(e.ultra?1:0))),exp:time+60});banner=`🪨 +${n} Erz${e.ultra||e.end?' · 💠 +1 Seelenkristall':''}`;bannerT=2}
-function addCons(k){const b=GR.belt;let i=b.findIndex(x=>x&&x.k===k&&x.n<3);if(i<0)i=b.indexOf(null);if(i<0){banner='🎒 Gürtel voll!';bannerT=1;return false}if(b[i])b[i].n++;else b[i]={k,n:1};return true}
+function addCons(k){const b=GR.belt;let i=b.findIndex(x=>x&&x.k===k&&x.n<((typeof BMAX!=='undefined'&&BMAX[k])||3));if(i<0)i=b.indexOf(null);if(i<0){banner='🎒 Gürtel voll!';bannerT=1;return false}if(b[i])b[i].n++;else b[i]={k,n:1};return true}
 function useBelt(i){const s=GR&&GR.belt[i];if(!s)return;const C=BELTI[s.k];if((GR.cd[s.k]||0)>time)return;
  if(s.k==='heal')p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.4);
  else if(s.k==='shield')p.inv=Math.max(p.inv,3);
@@ -3022,7 +3022,7 @@ function hud(){
   for(const k in lv){const mx=BYN[k].max;ctx.fillStyle='#000a';ctx.fillRect(12+col*200,y-13,192,17);ctx.fillStyle=RCOL[lvR[k]];
    ctx.fillText(`${BYN[k].c?CATN[BYN[k].c].split(' ')[0]+' ':''}${k} ${lv[k]}/${mx===Infinity?'∞':mx}`,18+col*200,y);y-=19;if(y<H*.55){y=H-40;col++}}}
  ctx.textAlign='left';ctx.font='bold 13px system-ui';ctx.fillStyle='#000a';if(!TOUCH)ctx.fillRect(10,H-28,880,22);ctx.fillStyle='#ddd';
- if(!TOUCH)ctx.fillText(`TAB: Booster ${showList?'ausblenden':`zeigen (${Object.keys(lv).length})`} · V: Effekte ${['Voll','Reduziert','Minimal'][fxLvl]} · N: Zahlen ${showDmg?'an':'aus'} · P: Pause/Speichern · M: Karte · L: Ton ${M.mute?'aus':'an'}${mode==='sandbox'?' · B: Sandbox':''} · I: Ausrüstung · 1–6: Gürtel · E: Himmelszorn · F: Auto`,16,H-12);drawBeltHUD();
+ if(!TOUCH)ctx.fillText(`TAB: Booster ${showList?'ausblenden':`zeigen (${Object.keys(lv).length})`} · V: Effekte ${['Voll','Reduziert','Minimal'][fxLvl]} · N: Zahlen ${showDmg?'an':'aus'} · P: Pause/Speichern · M: Karte · L: Ton ${M.mute?'aus':'an'}${mode==='sandbox'?' · B: Sandbox':''} · I: Ausrüstung · 1–6 / ⇧1–6: Gürtel · E: Himmelszorn · F: Auto`,16,H-12);drawBeltHUD();
  if(!HAS('blind')){if(g25()){if(HC)drawRadar(WW-152,12,138);else drawRadar(WW-218,18,196)}else if(mode!=='endless'){if(HC)drawMap(WW-150,10,140,false);else drawMap(WW-212,12,200,false)}}
  if(quests.length&&!HC){const qx=WW-332,qy=mode!=='endless'||g25()?230:12;ctx.fillStyle='#000a';ctx.fillRect(qx,qy,320,22+quests.length*36);
   ctx.textAlign='left';ctx.font='bold 13px system-ui';ctx.fillStyle='#fc6';ctx.fillText(`📜 Quests (${questsDone} erfüllt)`,qx+8,qy+16);
@@ -3936,6 +3936,32 @@ function beltWire(root){if(!root||!GR)return;const h=[...root.querySelectorAll('
 const invRenderTT=invRender;invRender=function(){invRenderTT();try{const r=$('inv');ttAnn(r);beltWire(r)}catch(_){}};
 const upDecorTT=upDecor;upDecor=function(off,pv){upDecorTT(off,pv);try{ttAnn($('upL'))}catch(_){}};
 const invCloseTT=invClose;invClose=function(){beltSel=-1;ttHide();return invCloseTT.apply(this,arguments)};
+
+// ===== GÜRTEL 2: Stapel-Limits, bis 12 Plätze (Gürteltaschen + Rucksack), Shift+1–6 =====
+const BMAX={heal:5,shield:5,rage:5,bomb:4,magnet:3,tele:3};
+ELITE.push({k:'btasche',n:'🎒 Gürteltaschen',d:'+2 Gürtelplätze pro Stufe (6 → 12). Plätze 7–12: Shift + 1–6',c:[400,1200,3000]});
+function beltSize(){return Math.min(12,6+2*mlv('btasche')+((GR&&GR.bx)||0))}
+function beltFit(){if(!GR)return;const n=beltSize();while(GR.belt.length<n)GR.belt.push(null)}
+function addRucksack(src){if(!GR)return false;if(beltSize()>=12){banner='🎒 Rucksack gefunden – Gürtel ist schon voll ausgebaut';bannerT=2;return false}GR.bx=(GR.bx||0)+2;beltFit();banner=`🎒 RUCKSACK! +2 Gürtelplätze (jetzt ${beltSize()})`;bannerT=2.5;try{snd('pick')}catch(_){}return true}
+const startRunB2=startRun;startRun=function(){const r=startRunB2.apply(this,arguments);try{beltFit()}catch(_){}return r};
+const gLoadB2=gLoad;gLoad=function(o){const g=gLoadB2(o);try{g.bx=(o&&o.bx)||0;const ob=(o&&o.belt)||[];for(let i=6;i<ob.length&&i<12;i++)g.belt[i]=ob[i]&&BELTI[ob[i].k]?ob[i]:null;const n=Math.min(12,6+2*mlv('btasche')+g.bx);while(g.belt.length<n)g.belt.push(null)}catch(_){}return g};
+const addConsB2=addCons;addCons=function(k){beltFit();return addConsB2(k)};
+const killB2=kill;kill=function(e){const was=e&&e.killed;const r=killB2.apply(this,arguments);try{if(!was&&e&&e.boss&&!e.clone&&!e.ally&&state==='play'&&mode!=='sandbox'&&Math.random()<.35)addRucksack()}catch(_){}return r};
+const merRollB2=merRoll;merRoll=function(){merRollB2();try{if(GR&&beltSize()<12&&Math.random()<.45)merStock.push({n:'🎒 Rucksack',d:'+2 Gürtelplätze für diesen Run (max 12)',c:120,f:()=>{addRucksack()},sold:false})}catch(_){}};
+addEventListener('keydown',e=>{if(!e.shiftKey||state!=='play'||paused||userPause||(typeof invOpen!=='undefined'&&invOpen))return;const m=/^Digit([1-6])$/.exec(e.code);if(m){e.preventDefault();useBelt(5+ +m[1])}});
+function belt2Rect(){const r=beltRect();return{...r,y1:r.y0-r.sz-r.g}}
+const drawBeltHUDB2=drawBeltHUD;drawBeltHUD=function(){drawBeltHUDB2();if(!GR||state!=='play')return;const n=GR.belt.length;if(n<=6)return;const{sz,g,x0,y1}=belt2Rect();ctx.textAlign='center';
+ for(let i=6;i<n;i++){const x=x0+(i-6)*(sz+g),s=GR.belt[i],y0=y1;ctx.fillStyle='rgba(20,16,12,.75)';ctx.fillRect(x,y0,sz,sz);ctx.strokeStyle=s?'#c9a46a':'#55483a';ctx.lineWidth=2;ctx.strokeRect(x,y0,sz,sz);
+  if(s){if(pixOn())pxD('p_'+s.k,x+sz/2,y0+sz-3,40,1);else{ctx.font='26px system-ui';ctx.fillStyle='#fff';ctx.fillText(BELTI[s.k].i,x+sz/2,y0+sz/2+9)}const cdl=(GR.cd[s.k]||0)-time;if(cdl>0){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x,y0+sz*(1-cdl/BELTI[s.k].cd),sz,sz*cdl/BELTI[s.k].cd)}
+   ctx.font='bold 12px system-ui';ctx.fillStyle='#fff';ctx.textAlign='right';ctx.fillText('×'+s.n,x+sz-3,y0+sz-4);ctx.textAlign='center'}
+  ctx.font='bold 10px system-ui';ctx.fillStyle='#fc6';ctx.textAlign='left';ctx.fillText(TOUCH?String(i+1):'⇧'+(i-5),x+3,y0+12);ctx.textAlign='center'}};
+// Handy: zweite Reihe antippen
+if(TOUCH)addEventListener('touchstart',e=>{if(state!=='play'||!GR||GR.belt.length<=6||paused||userPause)return;const Z=typeof ZOOMZ!=='undefined'?ZOOMZ:1;const r=belt2Rect();
+ for(const t of e.changedTouches){const vx=t.clientX/Z,vy=t.clientY/Z;if(vy>=r.y1-4&&vy<=r.y1+r.sz+2&&vx>=r.x0-4&&vx<=r.x0+6*(r.sz+r.g)){const i=6+Math.floor((vx-r.x0)/(r.sz+r.g));if(i>=6&&i<GR.belt.length){useBelt(i);e.stopPropagation();e.preventDefault();return}}}},{capture:true,passive:false});
+// Inventar: Platznummern + Kopfzeile
+const beltWireB2=beltWire;beltWire=function(root){beltWireB2(root);try{const h=[...root.querySelectorAll('h3')].find(x=>x.textContent.startsWith('Gürtel'));if(!h)return;const row=h.nextElementSibling;
+ h.innerHTML=`Gürtel ${GR.belt.length}/12 <small style="opacity:.6;font-weight:normal">· 1–6${GR.belt.length>6?(TOUCH?'':', Shift+1–6'):''} · ziehen oder antippen zum Tauschen</small>`;
+ [...row.children].forEach((sl,i)=>{const sm=sl.querySelector('small');if(sm&&i>=6)sm.textContent=TOUCH?String(i+1):'⇧'+(i-5);const b=GR.belt[i];if(b&&BMAX[b.k]){const ii=sl.querySelector('i');if(ii)ii.textContent='×'+b.n+'/'+BMAX[b.k]}})}catch(_){}};
 </script>
 </body>
 </html>
