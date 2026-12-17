@@ -3040,7 +3040,7 @@ function hud(){
  if(bannerT>0&&banner&&banner!==lastBan){lastBan=banner;const imp=ntImp(banner),nw=performance.now()/1000,du=Math.min(9,bannerT+1)*(M.ntD||1),old=toasts.find(x=>x.txt===banner&&x.end>nw);if(old)old.end=Math.max(old.end,nw+du);else if(imp>=(M.ntF||0))toasts.push({txt:banner,end:nw+du,imp,born:nw});if(toasts.length>5)toasts.shift()}
  if(bannerT<=0)lastBan='';
  drawToasts(WW/2,H/2)
- if(showMap&&mode!=='endless'){const S2=Math.min(WW,H)-140;ctx.fillStyle='#000d';ctx.fillRect(0,0,WW,H);drawMap((WW-S2)/2,(H-S2)/2+14,S2,true);
+ if(showMap&&mode!=='endless'){const S2=Math.min(WW,H)-140;ctx.fillStyle='#000d';ctx.fillRect(0,0,WW,H);mapBig((WW-S2)/2,(H-S2)/2+14,S2);
   ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.fillText('🗺 Weltkarte – M zum Schließen',WW/2,(H-S2)/2-4)}
 }
 function drawMap(mx,my,Mm,big){const s=Mm/WORLD,k=big?2.2:1,fo=(x,y)=>!fogOn()||fogAt(x,y);
@@ -4131,7 +4131,7 @@ const drawMapZ=drawMap;drawMap=function(mx,my,Mm,big){drawMapZ(mx,my,Mm,big);if(
  // Legende links
  const LG=[['■','#7f3','Händler / Schmied'],['■','#fc3','Gold-/Boss-Truhe'],['■','#ccd','Truhe'],['■','#555','verschlossene Truhe'],['■','hsl(280,90%,65%)','Ultra-Truhe'],['■','#f36','Dungeon-Portal'],['■','#a6f','Gefängnis-Portal'],
   ['✦','#fa3','Artefaktwächter'],['●','#f0f','Endboss-Höhle (blinkt)'],['■','#cb9','Tempel'],['●','#fc3','Glücksrad'],['●','#e22','Pakt-Schrein'],['▪','#c6f','Schrein'],['★','#fd3','Kopfgeld-Ziel'],['◆','#6cf','Reich (Portal)'],['◯','#ffd34a','dein aktuelles Ziel']];
- const lw=200,lx=Math.max(8,mx-lw-14),ly=my;if(mx-lw-14<8&&WW-mx-Mm<lw+14)return;const LX=mx-lw-14<8?mx+Mm+14:lx;
+ const V0=MAPV||{mx,my,Mm},lw=200,lx=Math.max(8,V0.mx-lw-14),ly=V0.my;if(V0.mx-lw-14<8&&WW-V0.mx-V0.Mm<lw+14)return;const LX=V0.mx-lw-14<8?V0.mx+V0.Mm+14:lx;
  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(LX,ly,lw,LG.length*19+30);ctx.strokeStyle='#8a6a3e';ctx.lineWidth=2;ctx.strokeRect(LX,ly,lw,LG.length*19+30);
  ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.fillStyle='#f3d9a4';ctx.fillText('Legende',LX+10,ly+20);
  LG.forEach((e,i)=>{const y=ly+42+i*19;ctx.font='bold 14px system-ui';ctx.fillStyle=e[1];ctx.fillText(e[0],LX+10,y);ctx.font='12px system-ui';ctx.fillStyle='#eee';ctx.fillText(e[2],LX+30,y)});
@@ -4193,7 +4193,7 @@ function gsTick(){if(state!=='play'||paused||userPause||bkLv()<4||time-gsT<8)ret
 const curGoalB=curGoal;curGoal=function(){const g=curGoalB();try{if(area==='world'&&FULL()&&mode!=='sandbox'&&lairs&&lairs.length){const cs=lairs.filter(L=>L.idx<4);const dn=cs.filter(L=>L.dead).length;
   if(g&&breakerReq()&&forged&&dn<4&&/^(Brich|Rüste)/.test(g.t)){g.steps=cs.map(L=>({t:(L.def.name||'Endboss').replace(/[^A-Za-zÄÖÜäöüß ,]/g,'').trim().slice(0,32),d:L.dead}));g.steps.push({t:'Siegel des Endes öffnen ('+dn+'/4)',d:false})}
   if(g&&W&&W.breaker&&breakerReq())g.sub='✦ Götterbrecher '+bkLv()+'/4'}}catch(_){}return g};
-function sealOn(){try{return area==='world'&&FULL()&&breakerReq()&&lairs.length&&!lairs.some(L=>L.idx===4)&&lairs.filter(L=>L.idx<4&&L.dead).length<4}catch(_){return false}}
+function sealOn(){try{return area==='world'&&FULL()&&breakerReq()&&lairs.length&&!lairs.some(L=>L.idx===4)&&lairs.filter(L=>L.idx<4&&L.dead).length<4&&forged}catch(_){return false}}
 // Welt: ! über dem Ziel, Lichtsäule, Siegel, Götterschlag
 const drawVfxZ=drawVfx;drawVfx=function(cx,cy){drawVfxZ(cx,cy);try{if(state!=='play')return;ctx.save();
  if(sealOn()){const X=C-cx,Y=C-cy,n=lairs.filter(L=>L.idx<4&&L.dead).length;ctx.strokeStyle='rgba(255,80,200,.7)';ctx.lineWidth=4;for(let i=0;i<2;i++){ctx.beginPath();ctx.arc(X,Y,150-i*30,time*(i?-.6:.4),time*(i?-.6:.4)+TAU*.85);ctx.stroke()}
@@ -4205,7 +4205,7 @@ const drawVfxZ=drawVfx;drawVfx=function(cx,cy){drawVfxZ(cx,cy);try{if(state!=='p
  ctx.restore()}catch(_){}};
 // Minikarte + große Karte: Ziel und Siegel
 const drawMapB=drawMap;drawMap=function(mx,my,Mm,big){drawMapB(mx,my,Mm,big);try{const s=Mm/WORLD;ctx.save();ctx.beginPath();ctx.rect(mx,my,Mm,Mm);ctx.clip();
- if(sealOn()){const n=lairs.filter(L=>L.idx<4&&L.dead).length;ctx.strokeStyle='#f6c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx+C*s,my+C*s,big?9:4,0,TAU);ctx.stroke();if(big){ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000c';ctx.strokeText('Siegel des Endes '+n+'/4',mx+C*s,my+C*s+22);ctx.fillStyle='#f9f';ctx.fillText('Siegel des Endes '+n+'/4',mx+C*s,my+C*s+22)}}
+ if(sealOn()){const n=lairs.filter(L=>L.idx<4&&L.dead).length;ctx.strokeStyle='#f6c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx+C*s,my+C*s,big?9:4,0,TAU);ctx.stroke();if(big){ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000c';ctx.strokeText('Siegel des Endes '+n+'/4',mx+C*s,my+C*s+36);ctx.fillStyle='#f9f';ctx.fillText('Siegel des Endes '+n+'/4',mx+C*s,my+C*s+36)}}
  if(!big&&!M.zgOff){const g=curGoal();if(g&&g.x!=null){const X=mx+g.x*s,Y=my+g.y*s;ctx.strokeStyle='#ffd34a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,5+2*Math.sin(time*5),0,TAU);ctx.stroke();ctx.font='900 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffd34a';ctx.fillText('!',X,Y-7)}}
  ctx.restore()}catch(_){}};
 // Hauptquest-Tracker (rechts, über den Quests)
@@ -4300,6 +4300,236 @@ const renderMenuSH=renderMenu;renderMenu=function(){renderMenuSH();try{const s=$
   b.innerHTML=`<span class="ri">♻</span><div class="rt"><b>Neu verteilen</b><small class="rp">Setzt Dauerhafte Werte, Elite-Upgrades, Klassen-Talente und Spezialtraining zurück. Du bekommst die Hälfte deiner Seelen zurück und kannst neu planen.</small><div class="rc"><span>Ausgegeben: <b>${fmt(t)} 👻</b></span><span class="g">Du bekommst: <b>${fmt(back)} 👻</b></span></div></div>`;
   const btn=mkBtn(rsArm?'⚠ Wirklich? Nochmal klicken':'♻ Zurücksetzen',()=>{if(!rsArm){rsArm=1;renderMenu();setTimeout(()=>{if(rsArm){rsArm=0;renderMenu()}},4000)}else rsDo()},!t);if(rsArm)btn.classList.add('arm');b.appendChild(btn);
   if(s.nextSibling!==b)s.parentNode.insertBefore(b,s.nextSibling)}}catch(_){}};
+
+// ===== MENÜS 2 (Update A) =====
+{const st=document.createElement('style');st.textContent=`
+#menu #souls{position:sticky;top:0;z-index:30;background:linear-gradient(#0b0912ee,#0b0912cc);padding:6px 16px;border-radius:0 0 12px 12px;box-shadow:0 4px 14px #0008}
+#menu .item{border-radius:12px;box-sizing:border-box}
+#classes{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:100%;max-width:1400px}
+#classes .item.cls{width:auto!important;margin:0!important;font-size:13px}
+#allyshop{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;width:100%;max-width:1200px}
+#allyshop .item{width:auto!important;margin:0!important}#allyshop .atr{margin-top:6px;padding:6px;border-radius:8px;background:#0006;font-size:12px}
+#allyshop .atr .mp{display:flex;gap:3px;margin:4px 0}#allyshop .atr .mp i{flex:1;height:6px;border-radius:3px;background:#2c2620}#allyshop .atr .mp i.on{background:linear-gradient(90deg,#ffd34a,#ff9a1f)}
+#petBox{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-width:1200px}#petBox>b,#petBox>small:first-of-type{grid-column:1/-1}
+#petBox .pet{background:#0006;border:1px solid #6a4f2c;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;font-size:12px}#petBox .pet button{margin:0}
+.subbar2{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;width:100%;margin:0 0 8px}
+#settings{display:flex!important;flex-direction:column;align-items:stretch;gap:6px;width:100%;max-width:760px;margin:0 auto}
+#settings .item{width:100%!important;margin:0!important;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;text-align:left;flex-wrap:wrap}
+#settings .item br{display:none}#settings .item>b{flex:1;min-width:200px}#settings .item button{margin:0}#settings .item input[type=range]{width:180px}
+.rsBtn{margin-left:12px;font-size:13px!important;padding:4px 10px!important;vertical-align:middle}
+#rsModal{position:fixed;inset:0;background:#000b;z-index:200;display:flex;align-items:center;justify-content:center}
+#rsModal .box{background:linear-gradient(135deg,#2b1b0c,#3b1515);border:2px solid #c96;border-radius:14px;padding:18px 22px;max-width:460px;text-align:center;box-shadow:0 0 30px #000}
+#rsModal .rc{display:flex;gap:8px;justify-content:center;margin:10px 0}#rsModal .rc span{background:#0008;border:1px solid #6a4f2c;border-radius:8px;padding:5px 10px}#rsModal .rc .g{border-color:#7f7;color:#9f9}
+#rsBox{display:none!important}
+.prK{width:100%;max-width:980px;display:flex;gap:18px;align-items:center;padding:16px 20px!important}
+.prK .fig{width:110px;height:130px;image-rendering:pixelated;flex:none;filter:drop-shadow(0 0 10px #fc6a)}
+.prK .stars{font-size:30px;letter-spacing:2px;line-height:1.1}.prK .stars .off{opacity:.22;filter:grayscale(1)}
+.prBar{height:10px;border-radius:5px;background:#2c2620;overflow:hidden;margin:6px 0}.prBar i{display:block;height:100%;background:linear-gradient(90deg,#ffd34a,#ff9a1f)}
+.prReq{font-size:13px;margin:2px 0}.prReq.ok{color:#7f7}.prReq.no{color:#f99}
+#prest .pcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;width:100%;max-width:1200px}
+#prest .pcl .item{width:auto!important;margin:0!important;text-align:center}#prest .pcl img{width:56px;height:64px;image-rendering:pixelated}#prest .pcl .st{font-size:20px}
+body.touch #tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0b0912f2;border-top:2px solid #6a4f2c;display:flex;justify-content:space-around;padding:4px 2px;margin:0;border-radius:0}
+body.touch #tabs button{flex:1;margin:0 2px;padding:6px 2px;font-size:12px;line-height:1.15;min-width:0;white-space:normal}
+body.touch #menu{padding-bottom:90px}
+body.touch #classes{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.touch #shop.shop2,body.touch #allyshop,body.touch #prest .pcl,body.touch #petBox{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.touch #menu .row:not(#classes):not(#slots):not(#modes)>.item{width:calc(50% - 12px)}
+@media (max-width:1100px){#classes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+`;document.head.appendChild(st)}
+// Neu verteilen: kleiner Knopf + Fenster
+function rsOpen(){const t=rsCalc(),back=Math.floor(t*.5);let m=$('rsModal');if(m)m.remove();m=document.createElement('div');m.id='rsModal';
+ m.innerHTML=`<div class="box"><div style="font-size:40px">♻</div><b style="font-size:19px;color:#fc6">Neu verteilen?</b><p style="font-size:13px;opacity:.85">Dauerhafte Werte, Elite-Upgrades, Klassen-Talente und Spezialtraining werden zurückgesetzt. Du bekommst die Hälfte zurück.</p><div class="rc"><span>Ausgegeben: <b>${fmt(t)} 👻</b></span><span class="g">Zurück: <b>${fmt(back)} 👻</b></span></div></div>`;
+ const bx=m.querySelector('.box'),r=document.createElement('div');r.className='row';r.appendChild(mkBtn('Abbrechen',()=>m.remove()));const ok=mkBtn('♻ Ja, zurücksetzen',()=>{m.remove();rsDo()},!t);ok.style.borderColor='#f66';r.appendChild(ok);bx.appendChild(r);
+ m.onclick=e=>{if(e.target===m)m.remove()};document.body.appendChild(m)}
+// Optionen: Unterreiter
+const OPTG=[['ton','🔊 Ton'],['bild','🖥 Anzeige'],['msg','🔔 Meldungen'],['spiel','🎮 Spiel']];
+function optGrp(t){if(/🔔/.test(t))return 'msg';if(/🔊|🎵|🎶|🔇|Stimme|Sound|Musik|Klänge/i.test(t))return 'ton';if(/✨|🔍|🧍|Pixel|FPS|Auflösung|Rahmen|Zahlen|🔢|Effekte|Zoom|Figur|Kamera|2\.5D|Schatten|Licht/i.test(t))return 'bild';return 'spiel'}
+const renderSettingsM=renderSettings;renderSettings=function(se,inP){renderSettingsM(se,inP);if(inP)return;try{M.sub=M.sub||{};const cur=M.sub.opt||'ton';
+ const so=$('t_set');if(so){const dn=$('dnBox');if(dn&&dn.parentNode!==se)se.appendChild(dn)}
+ let bar=$('optBar');if(!bar){bar=document.createElement('div');bar.id='optBar';bar.className='subbar2';se.parentNode.insertBefore(bar,se)}bar.innerHTML='';
+ for(const[k,n]of OPTG){const b=document.createElement('button');b.className='subt'+(cur===k?' on':'');b.textContent=n;b.onclick=()=>{M.sub.opt=k;saveMeta();renderMenu()};bar.appendChild(b)}
+ for(const it of se.children){const b=it.querySelector('b');const g=optGrp((b?b.textContent:it.textContent)||'');it.style.display=g===cur?'':'none'}}catch(_){}};
+const renderMenuA=renderMenu;renderMenu=function(){renderMenuA();try{
+ // Shop: Knopf statt Box
+ const ph=document.querySelector('#t_shop .ss[data-s="perm"] h3');if(ph&&!ph.querySelector('.rsBtn')){const b=mkBtn('♻ Neu verteilen',rsOpen);b.className='rsBtn';ph.appendChild(b)}
+ // Optionen nachsortieren (dnBox wird nach renderSettings angehängt)
+ {const se=$('settings'),dn=$('dnBox');if(se&&dn&&dn.parentNode!==se){se.appendChild(dn);const cur=(M.sub&&M.sub.opt)||'ton';dn.style.display=cur==='bild'?'':'none'}}
+ // Begleiter: Training in die Karten
+ {const as=$('allyshop');if(as){const ks=Object.keys(ALLY);M.atr=M.atr||{};[...as.children].slice(0,ks.length).forEach((d,i)=>{const k=ks[i];if(!d||k==='drache'||d.querySelector('.atr'))return;const own=(M.allyOwn||{})[k],l=M.atr[k]||0,c=ATRC[l];
+   const w=document.createElement('div');w.className='atr';w.innerHTML=`🏋 Spezialtraining ${l}/5 · +${l*20}% Schaden<div class="mp">${Array.from({length:5},(_,j)=>`<i class="${j<l?'on':''}"></i>`).join('')}</div>`;
+   w.appendChild(mkBtn(!own?'erst freischalten':l>=5?'✔ MAX':`Trainieren: ${fmt(c)} 👻`,()=>buy(c,()=>{M.atr[k]=l+1}),!own||l>=5||M.souls<c));d.appendChild(w)});const ab=$('atrBox');if(ab)ab.remove()}}
+ // Haustiere als kleine Karten
+ {const pb=$('petBox');if(pb&&!pb.dataset.v2){pb.dataset.v2=1;const kids=[...pb.childNodes];const btns=kids.filter(n=>n.tagName==='BUTTON');btns.forEach(b=>{const s=b.nextSibling;const c=document.createElement('div');c.className='pet';pb.insertBefore(c,b);c.appendChild(b);if(s&&s.tagName==='SMALL')c.appendChild(s)});pb.querySelectorAll(':scope>br').forEach(x=>x.remove())}}
+ // Prestige schöner
+ prRender()}catch(e){console.error(e)}};
+function heroImg(k){try{return pxURL('h_'+k)}catch(_){return ''}}
+function prRender(){const pr=$('prest');if(!pr)return;const k0=pr.querySelector('.item.leg');if(k0&&!k0.classList.contains('prK')){const st=M.stars||0,tot=META.length*10,have=META.reduce((a,it)=>a+Math.min(10,mlv(it.k)),0),all=have>=tot,win=(M.wins_norm||0)>0,btn=k0.querySelector('button');
+  k0.classList.add('prK');k0.innerHTML=`<img class="fig" src="${heroImg(M.cls)}" alt=""><div style="flex:1;text-align:left"><b style="font-size:18px;color:#fc6">⭐ Konto-Prestige</b><div class="stars">${Array.from({length:10},(_,i)=>`<span class="${i<st?'':'off'}">⭐</span>`).join('')}</div>
+   <small>Jeder Stern: dauerhaft +5% Schaden, +5% HP, +5% Seelen. Setzt die Dauerhaften Werte auf 0 (alles andere bleibt).</small>
+   <div class="prBar"><i style="width:${have/tot*100}%"></i></div><div class="prReq ${all?'ok':'no'}">${all?'✔':'✖'} Dauerhafte Werte ${have}/${tot}</div><div class="prReq ${win?'ok':'no'}">${win?'✔':'✖'} DAS ENDE einmal siegreich beendet</div></div>`;if(btn){btn.style.minWidth='170px';k0.appendChild(btn)}}
+ const h=[...pr.querySelectorAll('h3')].find(x=>/Klassen-Prestige/.test(x.textContent));if(h&&!pr.querySelector('.pcl')){const hp=h.nextElementSibling;if(hp&&hp.classList.contains('help'))hp.innerHTML+='<br>Pro Stern mit dieser Klasse: +5% Schaden, +5% HP, Ulti lädt 10% schneller · ⭐3: Start mit legendärer Fähigkeit · ⭐5: +1 Fähigkeiten-Slot und Klassen-Aura';
+  const g=document.createElement('div');g.className='pcl';const cards=[...pr.querySelectorAll('.item.cls')];cards.forEach(d=>{const b=d.querySelector('b'),bt=d.querySelector('button'),c=CLS.find(c=>b&&c.n===b.textContent);if(!c){g.appendChild(d);return}const s=(M.cstar||{})[c.k]||0,ms=MST(c.k);
+   d.innerHTML=`<img src="${heroImg(c.k)}" alt=""><br><b style="color:${c.col}">${c.n}</b><div class="st">${'⭐'.repeat(s)}<span style="opacity:.25">${'⭐'.repeat(5-s)}</span></div><div class="prBar"><i style="width:${ms*10}%"></i></div><small>Meisterschaft ${ms}/10</small>`;if(bt)d.appendChild(bt);g.appendChild(d)});pr.appendChild(g)}}
+// Große Karte: ziehen, zoomen, ⌖
+const MZ={z:1,cx:null,cy:null,drag:null,f:null,pin:null};var MAPV=null;
+function mapBig(mx,my,S){const z=mode==='sandbox'?1:MZ.z;MAPV={mx,my,Mm:S};if(z<=1.001){MZ.cx=MZ.cy=null;drawMap(mx,my,S,true)}else{if(MZ.cx==null){MZ.cx=p.x;MZ.cy=p.y}const half=WORLD/z/2;MZ.cx=clamp(MZ.cx,half,WORLD-half);MZ.cy=clamp(MZ.cy,half,WORLD-half);
+  const Sz=S*z,s=Sz/WORLD;ctx.save();ctx.beginPath();ctx.rect(mx,my,S,S);ctx.clip();drawMap(mx+S/2-MZ.cx*s,my+S/2-MZ.cy*s,Sz,true);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(0,0,WW,H);ctx.rect(mx,my,S,S);ctx.clip('evenodd');drawMap(mx,my,S,true);ctx.restore()}
+ ctx.save();ctx.strokeStyle='#c9a24a';ctx.lineWidth=2;ctx.strokeRect(mx,my,S,S);const bx=mx+S-44,by=my+8;MZ.f={mx,my,S,bx,by};
+ ctx.fillStyle='#000b';ctx.fillRect(bx,by,36,36);ctx.strokeRect(bx,by,36,36);ctx.fillStyle='#ffd34a';ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillText('⌖',bx+18,by+26);
+ ctx.font='12px system-ui';ctx.fillStyle='#ccc';ctx.fillText(`Zoom ×${(mode==='sandbox'?1:MZ.z).toFixed(1)} · Mausrad/Finger zum Zoomen, ziehen zum Verschieben`,mx+S/2,my+S+16);ctx.restore();MAPV=null}
+function mzPt(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*(WW/r.width),(e.clientY-r.top)*(H/r.height)]}
+function mzZoom(f,px,py){const F=MZ.f;if(!F)return;const z0=MZ.z,z1=clamp(z0*f,1,6);if(z1===z0)return;if(MZ.cx==null){MZ.cx=z0<=1.001?WORLD/2:p.x;MZ.cy=z0<=1.001?WORLD/2:p.y}
+ const wx=MZ.cx+(px-(F.mx+F.S/2))/(F.S*z0)*WORLD,wy=MZ.cy+(py-(F.my+F.S/2))/(F.S*z0)*WORLD;MZ.cx=wx-(px-(F.mx+F.S/2))/(F.S*z1)*WORLD;MZ.cy=wy-(py-(F.my+F.S/2))/(F.S*z1)*WORLD;MZ.z=z1}
+addEventListener('wheel',e=>{if(!(state==='play'&&showMap)||mode==='sandbox')return;e.stopImmediatePropagation();const[x,y]=mzPt(e);mzZoom(e.deltaY<0?1.25:.8,x,y)},{capture:true,passive:true});
+const mzP=new Map();
+addEventListener('pointerdown',e=>{if(!(state==='play'&&showMap)||e.target.closest&&e.target.closest('button'))return;const[x,y]=mzPt(e),F=MZ.f;if(!F)return;
+ if(x>=F.bx&&x<=F.bx+36&&y>=F.by&&y<=F.by+36){MZ.cx=p.x;MZ.cy=p.y;if(MZ.z<1.5)MZ.z=2.5;e.stopImmediatePropagation();return}
+ if(mode==='sandbox')return;if(x<F.mx||x>F.mx+F.S||y<F.my||y>F.my+F.S)return;mzP.set(e.pointerId,[x,y]);if(MZ.cx==null){MZ.cx=MZ.z<=1.001?WORLD/2:p.x;MZ.cy=MZ.z<=1.001?WORLD/2:p.y}e.stopImmediatePropagation()},{capture:true});
+addEventListener('pointermove',e=>{if(!mzP.has(e.pointerId)||!showMap)return;const[x,y]=mzPt(e),o=mzP.get(e.pointerId),F=MZ.f;
+ if(mzP.size>=2){const ids=[...mzP.keys()],oth=mzP.get(ids.find(i=>i!==e.pointerId)),d0=Math.hypot(o[0]-oth[0],o[1]-oth[1]),d1=Math.hypot(x-oth[0],y-oth[1]);if(d0>10)mzZoom(d1/d0,(x+oth[0])/2,(y+oth[1])/2)}
+ else if(MZ.z>1.001){MZ.cx-=(x-o[0])/(F.S*MZ.z)*WORLD;MZ.cy-=(y-o[1])/(F.S*MZ.z)*WORLD}mzP.set(e.pointerId,[x,y]);e.stopImmediatePropagation()},{capture:true});
+const mzUp=e=>{mzP.delete(e.pointerId)};addEventListener('pointerup',mzUp,{capture:true});addEventListener('pointercancel',mzUp,{capture:true});
+
+// ===== ITEM-SYSTEM 2 (Update B) =====
+// neue Sets (Teile 3-5, Klassen-Synergie)
+Object.assign(GSETS,{
+ koloss:{n:'Koloss',col:'#c9a66b',sl:['head','legs','feet','belt'],fit:'Krieger, Paladin',b:[[2,'+80 Max-HP',()=>{p.maxHp+=80}],[4,'−12% erlittener Schaden, Dornen',()=>{S.dr+=.12;S.thorns+=1.5}]]},
+ phoenix2:{n:'Phönixglut',col:'#ff7b2e',sl:['head','amulet','belt'],fit:'Magier, Blutmagier',b:[[2,'+1,5 HP/s, +8% Schaden',()=>{S.regen+=1.5;S.dmg*=1.08}],[3,'+1 Wiederbelebung (nicht Hardcore)',()=>{if(mode!=='hardcore')S.revive+=1}]]},
+ toten:{n:'Totenbeschwörer',col:'#7dff9a',sl:['head','legs','belt','amulet'],fit:'Nekromant',b:[[2,'+25% Verbündeten-Schaden',()=>{S.allyDmg*=1.25}],[4,'Kills heilen 1%, +25% Verbündeten-Schaden',()=>{S.killHeal+=.01;S.allyDmg*=1.25}]]},
+ waldgeist:{n:'Waldgeist',col:'#9be36b',sl:['legs','feet','amulet'],fit:'Waldläufer',b:[[2,'+10% Tempo, +8% Angriffstempo',()=>{S.spd*=1.1;S.atk/=1.08}],[3,'+15% Krit-Chance',()=>{S.crit+=.15}]]},
+ erzmagier:{n:'Erzmagier',col:'#8a7dff',sl:['head','belt','feet','amulet'],fit:'Magier, Ewiger',b:[[2,'Ulti lädt 20% schneller',()=>{S.ultGain*=1.2}],[4,'+1 Feuerball, +1 Kettenblitz',()=>{S.fire+=1;S.bolt+=1}]]},
+ kriegsherr:{n:'Kriegsherr',col:'#e05a3a',sl:['head','legs','feet'],fit:'Krieger, Berserker',b:[[2,'+12% Schaden',()=>{S.dmg*=1.12}],[3,'+40% Krit-Schaden, +5% Lebensraub',()=>{S.critMul+=.4;S.ls+=.05}]]},
+ licht:{n:'Lichtbringer',col:'#fff0a0',sl:['head','amulet','belt'],fit:'Paladin',b:[[2,'+2 HP/s',()=>{S.regen+=2}],[3,'−10% erlittener Schaden, +20% Schaden gegen Bosse',()=>{S.dr+=.1;S.bossDmg*=1.2}]]},
+ wut:{n:'Berserkerwut',col:'#ff3a3a',sl:['legs','feet','belt'],fit:'Berserker',b:[[2,'+10% Angriffstempo',()=>{S.atk/=1.1}],[3,'+20% Schaden, +3% Lebensraub',()=>{S.dmg*=1.2;S.ls+=.03}]]}});
+const GSCLS={blut:['berserk','blutmagier'],drache:['krieger','paladin'],sturm:['magier'],frost:['paladin','ewiger'],flamme:['magier'],schatten:['assassine'],hain:['waldlaeufer','nekro'],koloss:['krieger','paladin'],phoenix2:['magier','blutmagier'],toten:['nekro'],waldgeist:['waldlaeufer'],erzmagier:['magier','ewiger'],kriegsherr:['krieger','berserk'],licht:['paladin'],wut:['berserk']};
+const gsSl=k=>GSETS[k].sl||GSLOTS,gsN=k=>gsSl(k).length;
+const gMakeSetB=gMakeSet;gMakeSet=function(k,s,r,z){if(!gsSl(k).includes(s)){const ok=Object.keys(GSETS).filter(x=>gsSl(x).includes(s));k=choice(ok)}return gMakeSetB(k,s,r,z)};
+gSetHtml=function(){const c=gSetCount(),ks=Object.keys(c);if(!ks.length)return '';return '<h3>Sets</h3>'+ks.map(k=>{const S0=GSETS[k],n=c[k],syn=(GSCLS[k]||[]).includes(CL&&CL.k);
+ return `<details class="gsd"><summary><b style="color:${S0.col}">◆ ${S0.n} ${n}/${gsN(k)}</b>${syn?' <span style="color:#7f7">★ Klasse</span>':''}</summary>${gSetLines(k,n)}${syn?'<div style="color:#7f7">★ Passt zu deiner Klasse: +3% Schaden pro Teil</div>':''}</details>`}).join('')};
+// Qualität, Werte-Spanne, iLvl, Plus/Minus, Mythisch-Effekte, Flüche
+const GQN=q=>q>=95?'Perfekt':q>=75?'Edel':q<20?'Rissig':'';
+const ilNow=()=>Math.min(10,1+Math.floor(((p&&p.lvl)||1)/10));
+const GFX=[['Blutdurst','+30% Schaden, −15% Max-HP',()=>{S.dmg*=1.3;p.maxHp*=.85}],['Glaskanone','+60% Krit-Schaden, −8% Rüstung',()=>{S.critMul+=.6;S.dr-=.08}],['Sturmlauf','+20% Tempo, +10% Angriffstempo, −1 HP/s',()=>{S.spd*=1.2;S.atk/=1.1;S.regen-=1}],
+ ['Seelenhunger','Kills heilen 1,5%, −10% Schaden',()=>{S.killHeal+=.015;S.dmg*=.9}],['Bollwerk','−15% erlittener Schaden, −10% Tempo',()=>{S.dr+=.15;S.spd*=.9}],['Jäger','+25% Schaden gegen Bosse, −5% Krit',()=>{S.bossDmg*=1.25;S.crit-=.05}],['Funkenflug','+1 Kettenblitz, −5% Schaden',()=>{S.bolt+=1;S.dmg*=.95}],['Vampir','+5% Lebensraub, −1,5 HP/s',()=>{S.ls+=.05;S.regen-=1.5}]];
+const GCUR=[['Fluch des Blutes','×2 Schaden, aber keine Regeneration und kein Lebensraub','Segen des Blutes','×1,4 Schaden'],['Fluch der Glut','Gegner explodieren beim Tod – auch du bekommst etwas ab','Segen der Glut','Gegner explodieren beim Tod, nur sie nehmen Schaden'],
+ ['Fluch des Glases','+80% Krit-Schaden, +25% erlittener Schaden','Segen des Glases','+80% Krit-Schaden'],['Fluch der Gier','+60% XP, −30% Max-HP','Segen der Gier','+60% XP']];
+function gQual(it,z){try{if(!it||it.q!=null)return it;const zz=z==null?gZone():z;
+ it.q=Math.round(Math.pow(Math.random(),.9)*100);const f=.85+.3*it.q/100;for(const k in it.st)it.st[k]*=f;
+ it.il=ilNow();const im=1+.06*(it.il-1);for(const k in it.st)it.st[k]*=im;
+ if(!it.u&&Math.random()<.05+zz*.03)it.lv=Math.min(5,1+Math.floor(Math.random()*(1+zz*.6)));
+ if(it.r>=2&&!it.u&&Math.random()<.5){const ks=Object.keys(it.st),up=choice(ks);it.st[up]*=1.6;const dn=choice(Object.keys(GST).filter(k=>!(k in it.st)));it.st[dn]=-GST[dn][1]*(1+zz*.35)*.6}
+ if(it.r>=3&&!it.u&&Math.random()<.6)it.fx=Math.floor(Math.random()*GFX.length);
+ if(it.r>=1&&!it.u&&!it.set&&Math.random()<.04){it.cu=Math.floor(Math.random()*GCUR.length);it.cuK=0}
+ const qn=GQN(it.q);if(qn)it.n=qn+' '+it.n}catch(_){}return it}
+const gRollB=gRoll;gRoll=function(s,r,z){return gQual(gRollB(s,r,z),z)};
+const gMakeSetQ=gMakeSet;gMakeSet=function(k,s,r,z){return gQual(gMakeSetQ(k,s,r,z),z)};
+gFmt=function(k,v){const d=GST[k][2],sg=v<0?'−':'+',a=Math.abs(v);return d===2?sg+Math.round(a*100)+'%':d===1?sg+a.toFixed(1)+'/s':sg+Math.round(a)};
+const gCurKnown=it=>it.cu!=null&&it.cuR;
+const gNameIT=gName;gName=function(it){if(it&&it.cu!=null&&!it.cuR)return '💀 Verfluchtes '+(it.n||'Ding').replace(/^(Perfekt|Edel|Rissig) /,'');return gNameIT(it)};
+const gColIT=gCol;gCol=function(it){if(it&&it.cu!=null)return it.cuB?'#7fffd4':'#a050ff';return gColIT(it)};
+const gDescIT=gDesc;gDesc=function(it){let h=gDescIT(it);try{if(!it||it.wpn||WPN.includes(it)||ARM.includes(it))return h;
+ const tag=[];if(it.il)tag.push('iLvl '+it.il);if(it.q!=null)tag.push(`<span style="color:${it.q>=95?'#ffd34a':it.q>=75?'#9cf':it.q<20?'#c88':'#ccc'}">Qualität ${it.q}%</span>`);
+ h=`<div style="font-size:12px;opacity:.9">${tag.join(' · ')}</div>`+h;
+ if(it.fx!=null){const F=GFX[it.fx];h+=`<div style="color:#f8e;margin-top:4px">✦ ${F[0]}: ${F[1]}</div>`}
+ if(it.cu!=null){const C=GCUR[it.cu];h+=!it.cuR?`<div style="color:#c9f;margin-top:4px">💀 Verflucht – der Fluch zeigt sich erst beim Anlegen. Ablegen nur nach Reinigung.</div>`:it.cuB?`<div style="color:#7fffd4;margin-top:4px">✨ ${C[2]}: ${C[3]}</div>`:`<div style="color:#c9f;margin-top:4px">💀 ${C[0]}: ${C[1]}<br><small>Wird nach ${Math.max(0,400-(it.cuK||0))} Kills zum Segen · Reinigen beim Händler: 2 💠</small></div>`}
+ if(it.set){h=h.replace(/\((\d)\/5\)/,'($1/'+gsN(it.set)+')');if((GSCLS[it.set]||[]).includes(CL&&CL.k))h+='<div style="font-size:12px;color:#7f7">★ Passt zu deiner Klasse: +3% Schaden pro Teil</div>'}}catch(_){}return h};
+let gCap={crit:.75,ls:.15,dr:.6};
+const applyGearIT=applyGear;applyGear=function(){applyGearIT();try{if(!GR)return;const c=gSetCount();for(const k in c)if((GSCLS[k]||[]).includes(CL&&CL.k))S.dmg*=1+.03*c[k];
+ for(const s in GR.eq){const it=GR.eq[s];if(!it)continue;if(it.fx!=null)GFX[it.fx][2]();if(it.cu!=null){it.cuR=1;const b=it.cuB;
+   if(it.cu===0){S.dmg*=b?1.4:2;if(!b){S.regen=Math.min(S.regen,0);S.ls=0}}else if(it.cu===2){S.critMul+=.8;if(!b)S.dr-=.25}else if(it.cu===3){S.xpMul*=1.6;if(!b)p.maxHp*=.7}}}
+ const e=mlv('e_cap');gCap={crit:.75+.02*e,ls:.15+.01*e,dr:.6+.01*e};S.crit=Math.min(S.crit,gCap.crit-((W&&W.crit)||0));S.ls=Math.min(S.ls,gCap.ls);S.dr=Math.min(S.dr,gCap.dr)}catch(_){}};
+ELITE.push({k:'e_cap',n:'⛓ Grenzbrecher',d:'Hebt die Obergrenzen an: +2% Krit (75%), +1% Lebensraub (15%), +1% Schutz (60%) pro Stufe',c:[6000,12000,24000]});
+// Flüche: Glut-Explosion + Zähler
+const killIT=kill;kill=function(e){const was=e&&e.killed;const r=killIT.apply(this,arguments);try{if(!was&&e&&!e.ally&&GR&&state==='play'){for(const s in GR.eq){const it=GR.eq[s];if(it&&it.cu!=null&&!it.cuB){it.cuK=(it.cuK||0)+1;if(it.cuK>=400){it.cuB=1;banner=`✨ Der Fluch kippt: ${GCUR[it.cu][2]}!`;bannerT=4;try{snd('evo');rebuild()}catch(_){}}}}
+  const g=Object.values(GR.eq).find(it=>it&&it.cu===1);if(g){explode(e.x,e.y,70,D()*1.5);if(!g.cuB&&Math.hypot(p.x-e.x,p.y-e.y)<80+p.r&&p.inv<=0)p.hp=Math.max(1,p.hp-p.maxHp*.02)}
+  if(e.elite||e.boss){GR.pity=(GR.pity||0)+(e.boss?4:1);if(GR.pity>=30){GR.pity=0;loot.push({x:e.x,y:e.y+50,g:gRoll(null,3),exp:time+90});banner='🍀 Pech-Schutz: mythisches Item garantiert!';bannerT=3}}}}catch(_){}return r};
+// Feinde skalieren leicht mit iLvl deiner Ausrüstung
+function ilAvg(){if(!GR)return 1;const v=Object.values(GR.eq).filter(x=>x&&x.il);return v.length?v.reduce((a,b)=>a+b.il,0)/v.length:1}
+const hurtIT=hurt;hurt=function(e,base){try{if(e&&!e.ally)base/=1+.05*(ilAvg()-1)}catch(_){}return hurtIT.apply(this,[e,base,...[].slice.call(arguments,2)])};
+// Kein Fenster beim Aufheben, Auto-Zerlegen
+const offerGearIT=offerGear;offerGear=function(it){if(M.gWin)return offerGearIT(it);try{const t=M.autoS||0,keep=it.set||it.u||it.cu!=null||it.fx!=null;
+ if(!keep&&it.r<t){gSalv(it);banner=`♻ Auto-Zerlegt: ${gName(it)} (${WRN[it.r]})`;bannerT=1.6;return}
+ if(gResAdd(it)){banner=`🎒 ${gName(it)} → Reserve (I)`;bannerT=2;try{snd('pick')}catch(_){}}else{gSalv(it);banner=`Reserve voll – ${gName(it)} zerlegt`;bannerT=2}}catch(e){offerGearIT(it)}};
+const renderSettingsIT=renderSettings;renderSettings=function(se,inP){renderSettingsIT(se,inP);try{const tg=(lab,get,set)=>{const d=document.createElement('div');d.className='item cls';d.innerHTML=`<b>${lab}</b>`;d.appendChild(mkBtn(get(),()=>{set();saveMeta();inP?renderSettings(se,1):renderMenu()}));se.appendChild(d)};
+ tg('♻ Auto-Zerlegen (Spiel)',()=>['Aus','Gewöhnlich','bis Selten','bis Legendär'][M.autoS||0],()=>{M.autoS=((M.autoS||0)+1)%4});
+ tg('🎒 Fenster beim Aufheben (Spiel)',()=>M.gWin?'An':'Aus (direkt in Reserve)',()=>{M.gWin=!M.gWin})}catch(_){}};
+// Inventar: verflucht nicht ablegbar, Reinigen, Neu würfeln (Amboss)
+const invActIT=invAct;invAct=function(a){const it=invItemAt(invSel);try{
+ if(it&&it.cu!=null&&it.cuR&&!it.cuB&&invSel.src==='eq'&&(a==='off'||a==='salv')){banner='💀 Verflucht – erst beim Händler reinigen (2 💠)';bannerT=2.5;return}
+ if(it&&invSel&&invSel.src==='res'&&a==='equip'){const s=gSlotFor(it),old=getEq(s);if(old&&old.cu!=null&&old.cuR&&!old.cuB){banner='💀 Das getragene Teil ist verflucht – erst reinigen';bannerT=2.5;return}}
+ if(a==='pure'&&it&&it.cu!=null){if(!nearSmith()||(GR.mat.kri||0)<2)return;GR.mat.kri-=2;delete it.cu;delete it.cuR;delete it.cuB;rebuild();banner='✨ Gereinigt';bannerT=2;snd('forge');invRender();return}
+ if(a==='rrl'&&it&&it.q!=null){if(!nearSmith()||(GR.mat.spl||0)<6||(GR.mat.kri||0)<1)return;GR.mat.spl-=6;GR.mat.kri-=1;const f0=.85+.3*it.q/100;it.q=Math.round(Math.pow(Math.random(),.8)*100);const f1=.85+.3*it.q/100;for(const k in it.st)if(it.st[k]>0)it.st[k]*=f1/f0;it.n=it.n.replace(/^(Perfekt|Edel|Rissig) /,'');const qn=GQN(it.q);if(qn)it.n=qn+' '+it.n;rebuild();snd('forge');banner=`🎲 Neu gewürfelt: Qualität ${it.q}%`;bannerT=2;invRender();return}}catch(_){}
+ return invActIT(a)};
+const invRenderIT=invRender;invRender=function(){invRenderIT();try{const it=invItemAt(invSel),bt=$('inv').querySelector('.idet .ibtns');if(!it||!bt||it.wpn||WPN.includes(it)||ARM.includes(it))return;const ns=nearSmith();
+ if(it.q!=null)bt.insertAdjacentHTML('beforeend',`<button ${ns&&GR.mat.spl>=6&&GR.mat.kri>=1?'':'disabled'} onclick="invAct('rrl')" title="Würfelt die Qualität neu (Amboss beim Händler)">🎲 Neu würfeln (6🔹 1💠)</button>`);
+ if(it.cu!=null&&it.cuR)bt.insertAdjacentHTML('beforeend',`<button ${ns&&GR.mat.kri>=2?'':'disabled'} onclick="invAct('pure')">✨ Reinigen (2💠)</button>`)}catch(_){}};
+// Speichern: neue Felder bleiben erhalten, weil Items als Objekte gespeichert werden
+
+// ===== INHALTE (Update C) =====
+// --- 8 neue Fähigkeiten fürs späte Spiel ---
+const NSK=[[2,{n:'Kettenreaktion',c:'f',max:5,d:'Kills lösen mit 15% Chance eine Explosion aus (+15% je Stufe)',f:()=>{S.chainX=(S.chainX||0)+.15}}],
+ [3,{n:'Zeitbruch',c:'i',max:5,d:'Alle paar Sekunden: Gegner um dich werden 2,5 s verlangsamt und verletzt',f:()=>{S.tbr=(S.tbr||0)+1}}],
+ [2,{n:'Spiegelbild',c:'k',max:5,d:'+10% Chance, dass ein Angriff doppelt trifft',f:()=>{S.double+=.1}}],
+ [2,{n:'Blutpakt',c:'bl',max:5,d:'+20% Schaden, −8% Max-HP',f:()=>{S.dmg*=1.2;p.maxHp*=.92}}],
+ [3,{n:'Seelensammler',c:'g',max:1,d:'Je 100 Kills in diesem Run +2% Schaden (max +40%)',f:()=>{S.soulC=1}}],
+ [2,{n:'Gegenschlag',c:'b',max:5,d:'Wenn du getroffen wirst: 25% Chance auf eine Schockwelle (+25% je Stufe)',f:()=>{S.ctr=(S.ctr||0)+.25}}],
+ [3,{n:'Gravitation',c:'er',max:5,d:'Zieht regelmäßig Gegner zu dir und quetscht sie',f:()=>{S.grav=(S.grav||0)+1}}],
+ [1,{n:'Gierschlund',c:'g',max:5,d:'+50% Sammelradius, +10% XP',f:()=>{S.mag*=1.5;S.xpMul*=1.1}}]];
+for(const[r,u]of NSK){UP[r].push(u);BYN[u.n]=u}
+const NSKT={tb:0,gv:0};
+function nskTick(){if(state!=='play'||paused||userPause)return;
+ if(S.tbr&&time-NSKT.tb>Math.max(5,11-S.tbr)){NSKT.tb=time;for(const e of enemies)if(!e.dead&&!e.ally&&Math.hypot(e.x-p.x,e.y-p.y)<320){e.slowT=Math.max(e.slowT||0,2.5);hurt(e,D()*(1.5+.5*S.tbr))}try{vfx('mtime',p.x,p.y,2)}catch(_){}}
+ if(S.grav&&time-NSKT.gv>Math.max(4,8-.6*S.grav)){NSKT.gv=time;for(const e of enemies)if(!e.dead&&!e.ally&&!e.boss&&Math.hypot(e.x-p.x,e.y-p.y)<380){e.x+=(p.x-e.x)*.55;e.y+=(p.y-e.y)*.55;hurt(e,D()*(1+.6*S.grav))}if(fx.length<FXCAP[fxLvl])fx.push({type:'nova',t:.4,col:'150,110,255',r:380,T:.4,x:p.x,y:p.y})}}
+const hitPlayerC=hitPlayer;hitPlayer=function(dmg,src,nm){const h0=p.hp;const r=hitPlayerC.apply(this,arguments);try{if(S.ctr&&p.hp<h0&&Math.random()<Math.min(.9,S.ctr))explode(p.x,p.y,150,D()*3)}catch(_){}return r};
+// --- Begleiter-Synergien ---
+const ASYN={nekro:['untot','+25% Begleiter-Schaden',()=>{S.allyDmg*=1.25}],waldlaeufer:['wolf','+10% Tempo, Wolf +15%',()=>{S.spd*=1.1;S.allyDmg*=1.15}],magier:['irrlicht','+1 Feuerball',()=>{S.fire+=1}],paladin:['fee','+1,5 HP/s',()=>{S.regen+=1.5}],
+ krieger:['golem','−6% erlittener Schaden',()=>{S.dr+=.06}],berserk:['wolf','+8% Angriffstempo',()=>{S.atk/=1.08}],assassine:['irrlicht','+6% Krit',()=>{S.crit+=.06}],blutmagier:['untot','+3% Lebensraub',()=>{S.ls+=.03}],ewiger:['fee','+15% Ulti-Ladetempo',()=>{S.ultGain*=1.15}]};
+// --- Schätze 1–4 ---
+const TBON={1:.5,2:.25,3:.15,4:.1};
+const applyGearC=applyGear;applyGear=function(){applyGearC();try{if(GR&&GR.tB)S.dmg*=1+GR.tB;if(GR&&GR.tRev&&mode!=='hardcore')S.revive+=1;
+ if(S.soulC)S.dmg*=1+Math.min(.4,.02*Math.floor((kills||0)/100));const a=ally&&CL&&ASYN[CL.k];if(a&&ally.t===a[0])a[2]()}catch(_){}};
+const startRunC=startRun;startRun=function(md,clsKey,sv,slot){const r=startRunC.apply(this,arguments);try{if(!sv&&FULL()&&mode!=='sandbox'&&GR){const n=1+Math.floor(Math.random()*4);hidden=[];for(let i=0;i<n;i++)hidden.push({...spotInZone(1+Math.floor(Math.random()*6)),rev:false,got:false});GR.tN=n;GR.tF=0;GR.tB=0}
+ WE.k=null;WE.next=time+rnd(200,320)}catch(_){}return r};
+function tTick(){if(!GR||!GR.tN||state!=='play')return;if(hiddenFound>(GR.tF||0)){GR.tF=hiddenFound;const b=TBON[GR.tN]||.1;GR.tB=(GR.tB||0)+b;if(GR.tN===1)GR.tRev=1;try{rebuild()}catch(_){}
+  setTimeout(()=>{banner=`💎 SCHATZ ${GR.tF}/${GR.tN}: +${Math.round(b*100)}% Schaden für diesen Run${GR.tN===1?' und ein zweites Leben!':''}`;bannerT=5},1500)}}
+// --- Weltereignisse: Blutmond, Goldregen ---
+const WE={k:null,t:0,next:300};
+function weTick(dt){if(state!=='play'||paused||userPause||area!=='world'||!FULL()||mode==='sandbox')return;if(WE.k){WE.t-=dt;if(WE.t<=0){WE.k=null;WE.next=time+rnd(220,340)}}
+ else if(time>WE.next){WE.k=Math.random()<.5?'blut':'gold';WE.t=WE.k==='blut'?60:40;banner=WE.k==='blut'?'🌕 BLUTMOND – Gegner sind stärker, aber jeder Kill gibt doppelte XP':'💰 GOLDREGEN – jeder Kill bringt Seelen!';bannerT=5;shake=Math.max(shake,.4);try{snd('roar')}catch(_){}}}
+const hurtC=hurt;hurt=function(e,base){try{if(WE.k==='blut'&&e&&!e.ally)base*=.85}catch(_){}return hurtC.apply(this,[e,base,...[].slice.call(arguments,2)])};
+const killC=kill;kill=function(e){const was=e&&e.killed;const r=killC.apply(this,arguments);try{if(!was&&e&&!e.ally&&state==='play'){
+ if(S.chainX&&Math.random()<Math.min(.8,S.chainX)&&!e.chx){explode(e.x,e.y,90,D()*1.5)}
+ if(WE.k==='blut')p.xp+=(e.xp||1)*S.xpMul;
+ if(WE.k==='gold'&&mode!=='sandbox'){const g=e.boss?25:e.elite?3:1;M.souls+=g;txt(e.x,e.y-20,'+'+g+' 👻','#ffd34a',13)}}}catch(_){}return r};
+const takeAllyC=takeAlly;takeAlly=function(t,lvl,quiet){const r=takeAllyC.apply(this,arguments);try{rebuild();const a=CL&&ASYN[CL.k];if(a&&a[0]===t&&!quiet)setTimeout(()=>{banner=`🤝 Begleiter-Synergie: ${a[1]}`;bannerT=3.5},1800)}catch(_){}return r};
+const hudC=hud;hud=function(){try{tTick();nskTick();weTick(1/60)}catch(_){}hudC();try{if(state!=='play'||showMap)return;ctx.save();
+ if(WE.k==='blut'){ctx.fillStyle='rgba(120,0,0,.13)';ctx.fillRect(0,0,WW,H)}
+ if(WE.k==='gold'){ctx.fillStyle='rgba(255,215,80,.85)';for(let i=0;i<60;i++){const x=(i*173.3+time*30)%WW,y=(i*97.1+time*(160+i%5*30))%H;ctx.fillRect(x,y,3,5)}}
+ if(WE.k){ctx.font='bold 13px system-ui';ctx.textAlign='left';ctx.fillStyle=WE.k==='blut'?'#ff7070':'#ffd34a';ctx.fillText((WE.k==='blut'?'🌕 Blutmond ':'💰 Goldregen ')+Math.ceil(WE.t)+' s',21,H-122)}
+ if(GR&&GR.tN&&area==='world'){ctx.font='bold 13px system-ui';ctx.textAlign='left';ctx.fillStyle='#9ff';ctx.fillText(`💎 Versteckte Schätze ${GR.tF||0}/${GR.tN}`,21,H-(WE.k?140:122))}ctx.restore()}catch(_){}};
+// Schätze glitzern aus der Nähe
+const drawVfxC=drawVfx;drawVfx=function(cx,cy){drawVfxC(cx,cy);try{if(state!=='play'||area!=='world')return;for(const h of hidden){if(h.got)continue;const d=Math.hypot(h.x-p.x,h.y-p.y);if(d>420)continue;const a=(1-d/420)*.9;ctx.save();ctx.globalAlpha=a*(.5+.5*Math.sin(time*6));ctx.fillStyle='#bff';for(let i=0;i<5;i++){const q=time*1.5+i*1.26;ctx.fillRect(h.x-cx+Math.cos(q)*22-2,h.y-cy+Math.sin(q)*14-2,4,4)}ctx.restore()}}catch(_){}};
+// --- Glücksrad nach dem Run ---
+const WHS=[['50 👻',()=>50,'#3a6'],['100 👻',()=>100,'#4a8'],['Trank',null,'#a6c'],['200 👻',()=>200,'#c84'],['75 👻',()=>75,'#3a6'],['500 👻',()=>500,'#d63'],['Trank',null,'#a6c'],['★ JACKPOT',()=>10000,'#ffd700']];
+const endRunC=endRun;endRun=function(win,vic,dly,orig){const was=state;const r=endRunC.apply(this,arguments);try{if(was==='play'&&mode!=='sandbox'&&time>=120){M.wheelN=Math.min(9,(M.wheelN||0)+1+(endKills>0?1:0)+(vic?1:0)+Math.floor(time/900));saveMeta()}}catch(_){}return r};
+let whA=0,whSpin=null;
+function whDraw(cvs){const g=cvs.getContext('2d'),R=cvs.width/2;g.clearRect(0,0,cvs.width,cvs.height);const n=WHS.length;
+ for(let i=0;i<n;i++){const a0=whA+i/n*TAU,a1=a0+TAU/n,sm=i===7;g.beginPath();g.moveTo(R,R);g.arc(R,R,R-6,sm?a0+TAU/n*.42:a0,sm?a0+TAU/n*.58:a1);g.closePath();g.fillStyle=WHS[i][2];g.fill();g.strokeStyle='#1b120a';g.lineWidth=3;g.stroke();
+  if(sm){g.beginPath();g.moveTo(R,R);g.arc(R,R,R-6,a0,a0+TAU/n*.42);g.arc(R,R,R-6,a0+TAU/n*.58,a1);g.closePath();g.fillStyle='#2a5a3a';g.fill();g.stroke();g.beginPath();g.moveTo(R,R);g.arc(R,R,R-6,a0+TAU/n*.42,a0+TAU/n*.58);g.closePath();g.fillStyle='#ffd700';g.fill()}
+  g.save();g.translate(R,R);g.rotate(a0+TAU/n/2);g.fillStyle='#fff';g.font='bold 14px system-ui';g.textAlign='right';g.fillText(sm?'★':WHS[i][0],R-18,5);g.restore()}
+ g.beginPath();g.arc(R,R,22,0,TAU);g.fillStyle='#2b1b0c';g.fill();g.strokeStyle='#ffd34a';g.lineWidth=3;g.stroke();
+ g.fillStyle='#ffd34a';g.beginPath();g.moveTo(R-12,2);g.lineTo(R+12,2);g.lineTo(R,26);g.closePath();g.fill()}
+function whPick(){const r=Math.random();if(r<.005)return 7;const w=[22,20,14,12,18,4,10];let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<7;i++){t-=w[i];if(t<=0)return i}return 0}
+function whSpinGo(cvs,info){if(whSpin||!(M.wheelN>0))return;M.wheelN--;saveMeta();const k=whPick(),n=WHS.length,target=-Math.PI/2-(k+.5)/n*TAU,start=whA,end=target-TAU*(5+Math.floor(Math.random()*2))-(((start-target)%TAU)+TAU)%TAU,t0=performance.now();
+ whSpin=1;try{audioInit();snd('pick')}catch(_){}let lastTick=0;
+ const step=nw=>{const u=Math.min(1,(nw-t0)/3600),e=1-Math.pow(1-u,3);whA=start+(end-start)*e;whDraw(cvs);const tk=Math.floor(whA/(TAU/n));if(tk!==lastTick){lastTick=tk;try{snd('ui')}catch(_){}}
+  if(u<1)requestAnimationFrame(step);else{whSpin=null;const W0=WHS[k];let msg;if(W0[1]){const v=W0[1]();M.souls+=v;msg=k===7?`★★★ JACKPOT! +${fmt(v)} Seelen ★★★`:`Gewonnen: +${v} Seelen`}else{const c=choice(CONS);M.cons[c.k]=(M.cons[c.k]||0)+1;msg=`Gewonnen: ${c.n} (für den nächsten Run)`}
+   saveMeta();try{snd(k===7?'ach':'gold')}catch(_){}info.textContent=msg;setTimeout(()=>renderMenu(),1600)}};requestAnimationFrame(step)}
+const renderMenuC=renderMenu;renderMenu=function(){renderMenuC();try{const tp=$('t_play');if(!tp)return;let b=$('whBox');if(!(M.wheelN>0)){if(b&&!whSpin)b.remove();return}if(whSpin)return;
+ if(!b){b=document.createElement('div');b.id='whBox';b.className='item';b.style.cssText='display:flex;flex-direction:row;align-items:center;gap:16px;width:min(560px,94vw)!important;max-width:none;margin:6px auto';tp.insertBefore(b,$('startBtn'))}
+ b.innerHTML=`<canvas width="200" height="200" style="flex:none"></canvas><div style="text-align:left;flex:1"><b style="font-size:18px;color:#ffd34a">🎡 Glücksrad</b><br><small>Du hast <b>${M.wheelN}</b> Dreh${M.wheelN>1?'s':''}. Drehs bekommst du nach jedem Run (mehr für Endbosse, Sieg und lange Runs).</small><div class="whi" style="margin:6px 0;color:#9f9;font-weight:700"></div></div>`;
+ const cvs=b.querySelector('canvas'),info=b.querySelector('.whi');whDraw(cvs);b.querySelector('div').appendChild(mkBtn('🎡 Drehen!',()=>whSpinGo(cvs,info)));
+ const al=$('allyshop');if(al&&!$('asynBox')){const d=document.createElement('div');d.id='asynBox';d.className='help';d.style.cssText='width:100%;grid-column:1/-1';d.innerHTML='🤝 <b>Begleiter-Synergien:</b> '+Object.entries(ASYN).map(([c,a])=>`${(CLS.find(x=>x.k===c)||{n:c}).n} + ${ALLY[a[0]].n[0]}: ${a[1]}`).join(' · ');al.parentNode.insertBefore(d,al)}}catch(e){console.error(e)}};
 </script>
 </body>
 </html>
