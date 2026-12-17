@@ -802,7 +802,7 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='TEXTAREA')return
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false;mouse.r=false});
 cv.addEventListener('mousemove',e=>{mouse.x=e.clientX/ZOOMZ;mouse.y=e.clientY/ZOOMZ});
-addEventListener('wheel',e=>{if(state==='play'&&!paused)setZoom(e.deltaY<0?1:-1)},{passive:true});
+addEventListener('wheel',e=>{if(state==='play'&&!paused&&!userPause&&e.target===cv)setZoom(e.deltaY<0?1:-1)},{passive:true});
 cv.addEventListener('mousedown',e=>{if(state==='play'&&showMap&&mode==='sandbox'&&area==='world'&&e.button===0){const S2=Math.min(WW,H)-140,mx=(WW-S2)/2,my=(H-S2)/2+14,r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*(WW/r.width),y=(e.clientY-r.top)*(H/r.height);
   if(x>=mx&&x<=mx+S2&&y>=my&&y<=my+S2){p.x=clamp((x-mx)/S2*WORLD,40,WORLD-40);p.y=clamp((y-my)/S2*WORLD,40,WORLD-40);p.inv=1;reveal(p.x,p.y,1300);banner='🌀 Teleportiert!';bannerT=1.5;showMap=false;return}}
  if(state==='play'&&e.button===0)mouse.down=true});
@@ -3862,9 +3862,16 @@ if(!TOUCH){
  addEventListener('mouseup',e=>{if(e.button===0)apBtn=false});
  addEventListener('blur',()=>{apBtn=false});
  addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey)return;const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;
-  if(e.key.toLowerCase()==='f'&&state==='play'){M.apAuto=apOn()?0:1;try{saveMeta()}catch(_){}banner=apOn()?'🎯 Auto-Angriff AN (F)':'🎯 Auto-Angriff AUS (F)';bannerT=1.4;snd('pick')}});
+  if(e.key.toLowerCase()==='f'&&state==='play'){M.apAuto=apOn()?0:1;try{saveMeta()}catch(_){}apBtnSync(1);banner=apOn()?'🎯 Auto-Angriff AN (F)':'🎯 Auto-Angriff AUS (F)';bannerT=1.4;snd('pick')}});
+
+ const apSt=document.createElement('style');apSt.textContent='#apB{position:fixed;z-index:6;display:none;width:46px;height:46px;box-sizing:border-box;border:2px solid #55483a;background:rgba(20,16,12,.75);color:#fff;cursor:pointer;padding:0;font:600 10px system-ui;line-height:1;text-align:center}#apB span{display:block;font-size:20px;margin-top:3px}#apB i{position:absolute;right:3px;top:2px;font-style:normal;font-size:10px;color:#c9a46a}#apB.on{border-color:#6fe04a;box-shadow:0 0 10px #6fe04a88;background:rgba(30,60,20,.8)}#apB:hover{border-color:#c9a46a}';document.head.appendChild(apSt);
+ const apEl=document.createElement('button');apEl.id='apB';apEl.title='Auto-Angriff an/aus (F)';apEl.innerHTML='<span>🎯</span><b>Aus</b><i>F</i>';document.body.appendChild(apEl);
+ apEl.addEventListener('mousedown',e=>{e.stopPropagation()});apEl.addEventListener('click',e=>{e.stopPropagation();M.apAuto=apOn()?0:1;try{saveMeta()}catch(_){}apBtnSync(1);apEl.blur()});
+ let apLast='';function apBtnSync(f){const show=state==='play'&&!!GR;if(!show){if(apEl.style.display!=='none')apEl.style.display='none';return}
+  const r=beltRect(),Z=typeof ZOOMZ!=='undefined'?ZOOMZ:1,x=(r.x0+r.n*(r.sz+r.g)+r.g*2)*Z,y=r.y0*Z,s=r.sz*Z,k=x+'|'+y+'|'+s+'|'+apOn();if(!f&&k===apLast)return;apLast=k;
+  apEl.style.display='block';apEl.style.left=x+'px';apEl.style.top=y+'px';apEl.style.width=apEl.style.height=s+'px';apEl.classList.toggle('on',apOn());apEl.querySelector('b').textContent=apOn()?'An':'Aus'}
  function apTick(){requestAnimationFrame(apTick);
-  const play=state==='play'&&!paused;
+  const play=state==='play'&&!paused&&!userPause;apBtnSync();
   if(!play||!apOn()||!p){if(apWas){apWas=false;mouse.down=apBtn;if(apM.set){mouse.x=apM.x;mouse.y=apM.y}}return}
   if(apBtn){apWas=false;if(apM.set){mouse.x=apM.x;mouse.y=apM.y}mouse.down=true;return}
   let best=null,bd=640*640;for(const e of enemies){if(e.dead||e.under||e.hp<=0||e.ally)continue;const dx=e.x-p.x,dy=e.y-p.y,d=dx*dx+dy*dy,w=e.boss?d*.6:d;if(w<bd){bd=w;best=e}}
