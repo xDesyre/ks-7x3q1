@@ -89,6 +89,9 @@ body.wf .item.sel{filter:brightness(1.2) drop-shadow(0 0 8px #fc3a)}
 .card::after{position:absolute;top:-11px;left:50%;transform:translateX(-50%);font:bold 11px system-ui;letter-spacing:1px;padding:2px 10px;border-radius:9px;background:#1a120a;color:var(--rc);border:2px solid var(--rc);white-space:nowrap;z-index:2;content:'GEWÖHNLICH'}
 .card.rare::after{content:'SELTEN'}.card.leg::after{content:'★ LEGENDÄR'}.card.myth::after{content:'✦ MYTHISCH'}.card.div::after{content:'☀ GÖTTLICH'}.card.evo::after{content:'⚡ FUSION'}.card.ura::after{content:'✸ URALT'}.card.aeon::after{content:'✺ ÄONISCH'}.card.prim::after{content:'✹ URSPRÜNGLICH'}
 .card.noR::after{display:none}
+body.wf .card::before{content:'';position:absolute;inset:-18px;border:18px solid var(--rc);mix-blend-mode:color;opacity:.85;pointer-events:none;z-index:1}
+body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(.aeon):not(.prim)::before{opacity:.6}
+body.wf .card.noR::before{display:none}
 body.wf .card{box-shadow:0 0 0 2px var(--rc),0 0 18px color-mix(in srgb,var(--rc) 55%,transparent)!important;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--rc) 28%,transparent),transparent 65%),linear-gradient(#2e2418,#1f1810)!important}
 body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(.aeon):not(.prim){box-shadow:0 0 0 1px #777!important}
 .card.div,.card.prim,.card.aeon{animation:rglow 1.6s ease-in-out infinite alternate}
@@ -2336,8 +2339,8 @@ function drawRadar(mx,my,Mm){const inW=area==='world',rng=inW?3000:ARR*1.2,s=Mm/
  for(const [x,y] of[[mx-4,my-4],[mx+Mm+4,my-4],[mx-4,my+Mm+4],[mx+Mm+4,my+Mm+4]]){ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='#c9a24a';ctx.fillRect(-5,-5,10,10);ctx.fillStyle='#2a2216';ctx.fillRect(-2,-2,4,4);ctx.restore()}
  tri(cxm,my-11,cxm-5,my-3,cxm+5,my-3,'#f55');ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText('N',cxm,my-13)}
 // ===== Weiche Effekte statt harter Kreise =====
-function gem3d(x,y,v){const c=v>=50?['#ffe680','#c9a020']:v>=20?['#ff9cff','#b040b0']:v>=5?['#8fffb0','#20a050']:['#9fe8ff','#2a8ac0'],b=Math.sin(time*4+x*.05)*1.5,z=v>=50?7:v>=20?6:5;
- ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x+1,y+z*.9,z*.8,z*.3,0,0,TAU);ctx.fill();prism(x,y-z*.3+b,z*.7,z*1.6,c[0],c[1]);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(x-z*.35,y-z*1.2+b,1.5,z*.6)}
+function gem3d(x,y,v){const GK=window.TCHM?1.6:1,c=v>=50?['#ffe680','#c9a020']:v>=20?['#ff9cff','#b040b0']:v>=5?['#8fffb0','#20a050']:['#9fe8ff','#2a8ac0'],b=Math.sin(time*4+x*.05)*1.5,z=(v>=50?7:v>=20?6:5)*GK;
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x+1,y+z*.9,z*.8,z*.3,0,0,TAU);ctx.fill();prism(x,y-z*.3+b,z*.7,z*1.6,c[0],c[1]);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(x-z*.35,y-z*1.2+b,1.5*GK,z*.6)}
 function heart3d(x,y){const b=Math.sin(time*5)*1.2;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x+1,y+8,6,2.2,0,0,TAU);ctx.fill();y+=b-3;ctx.fillStyle='#e22';ctx.beginPath();ctx.moveTo(x,y+7);ctx.bezierCurveTo(x-9,y,x-8,y-7,x-4,y-7);ctx.bezierCurveTo(x-1.5,y-7,x,y-5,x,y-3.5);ctx.bezierCurveTo(x,y-5,x+1.5,y-7,x+4,y-7);ctx.bezierCurveTo(x+8,y-7,x+9,y,x,y+7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(x-3.5,y-4,1.8,1.2,-.5,0,TAU);ctx.fill()}
 function bolt3d(b,x,y){const a=Math.atan2(b.vy,b.vx),r=b.r;ctx.save();ctx.translate(x,y);ctx.rotate(a);
  if(fxLvl<2){const g=ctx.createLinearGradient(-r*5,0,r,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,b.col);ctx.globalAlpha=.55;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-r*5,0);ctx.lineTo(0,-r*.7);ctx.lineTo(0,r*.7);ctx.closePath();ctx.fill();ctx.globalAlpha=1}
@@ -2402,7 +2405,7 @@ function useBelt(i){const s=GR&&GR.belt[i];if(!s)return;const C=BELTI[s.k];if((G
  else if(s.k==='magnet'){for(const g of gems)g.mg=1}
  else if(s.k==='tele'){if(area!=='world'||!merchant){banner='📜 Nur in der Oberwelt';bannerT=1.2;return}p.x=merchant.x;p.y=merchant.y+110;fx.push({type:'nova',t:.5,col:'150,120,255'})}
  GR.cd[s.k]=time+C.cd;s.n--;if(s.n<=0)GR.belt[i]=null;snd('pick');banner=`${C.i} ${C.n}`;bannerT=.8}
-function beltRect(){const n=6,sz=window.TCHM?50:46,g=window.TCHM?6:6;return{n,sz,g,x0:WW/2-(n*(sz+g)-g)/2,y0:H-sz-(window.TCHM?10:34)}}
+function beltRect(){const n=6,sz=window.TCHM?62:46,g=window.TCHM?7:6;return{n,sz,g,x0:WW/2-(n*(sz+g)-g)/2,y0:H-sz-(window.TCHM?10:34)}}
 function drawBeltHUD(){if(!GR||state!=='play')return;const{n,sz,g,x0,y0}=beltRect();ctx.textAlign='center';
  for(let i=0;i<n;i++){const x=x0+i*(sz+g),s=GR.belt[i];ctx.fillStyle='rgba(20,16,12,.75)';ctx.fillRect(x,y0,sz,sz);ctx.strokeStyle=s?'#c9a46a':'#55483a';ctx.lineWidth=2;ctx.strokeRect(x,y0,sz,sz);
   if(s){if(pixOn())pxD('p_'+s.k,x+sz/2,y0+sz-3,40,1);else{ctx.font='26px system-ui';ctx.fillStyle='#fff';ctx.fillText(BELTI[s.k].i,x+sz/2,y0+sz/2+9)}const cdl=(GR.cd[s.k]||0)-time;if(cdl>0){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x,y0+sz*(1-cdl/BELTI[s.k].cd),sz,sz*cdl/BELTI[s.k].cd)}
@@ -2917,7 +2920,7 @@ function draw(){ctx.setTransform(ZOOMZ*DPR,0,0,ZOOMZ*DPR,0,0);if(state==='menu')
   ctx.strokeStyle=l.w.col;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-12,y+12);ctx.lineTo(x+12,y-12);ctx.stroke();ctx.strokeStyle='#864';ctx.beginPath();ctx.moveTo(x-14,y+4);ctx.lineTo(x-4,y+14);ctx.stroke();
   ctx.fillStyle=WCOL[l.w.r];ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(l.w.n,x,y-30)}
  for(const g of gems)if(vis(g.x,g.y,8)){if(D25){gem3d(g.x-cx,g.y-cy,g.v);continue}ctx.fillStyle=g.v>=50?'#fd4':g.v>=20?'#f4f':g.v>=5?'#4f8':'#4cf';ctx.beginPath();
-  ctx.moveTo(g.x-cx,g.y-cy-6);ctx.lineTo(g.x-cx+5,g.y-cy);ctx.lineTo(g.x-cx,g.y-cy+6);ctx.lineTo(g.x-cx-5,g.y-cy);ctx.fill()}
+  {const k=window.TCHM?1.6:1;ctx.moveTo(g.x-cx,g.y-cy-6*k);ctx.lineTo(g.x-cx+5*k,g.y-cy);ctx.lineTo(g.x-cx,g.y-cy+6*k);ctx.lineTo(g.x-cx-5*k,g.y-cy);ctx.fill()}}
  for(const h of hearts)if(vis(h.x,h.y,8)){if(D25)heart3d(h.x-cx,h.y-cy);else circle(h.x-cx,h.y-cy,7,'#f44')}
  for(const q of pools)if(vis(q.x,q.y,q.r)){if(g25()){const al=Math.min(.45,q.t*.3);blobD(q.x-cx,q.y-cy,q.r,`rgba(200,50,0,${al})`,q.x);blobD(q.x-cx,q.y-cy,q.r*.6,`rgba(255,${150+Math.sin(time*8+q.x)*40|0},0,${al})`,q.y)}else circle(q.x-cx,q.y-cy,q.r,`rgba(255,${90+Math.sin(time*8+q.x)*30},0,${Math.min(.45,q.t*.3)})`)}
  for(const h of hazards){const x=h.x-cx,y=h.y-cy,k=clamp(1-h.t/1.1,0,1);if(g25()){blobD(x,y,h.r,h.storm?`rgba(150,180,255,${.1+k*.3})`:`rgba(255,40,0,${.1+k*.3})`,h.x+h.y);ctx.globalAlpha=.4+k*.5;blobD(x,y,h.r*k,h.storm?'#9bf':'#f60',h.y);ctx.globalAlpha=1;continue}circle(x,y,h.r,h.storm?`rgba(150,180,255,${.15+k*.35})`:`rgba(255,40,0,${.15+k*.35})`);ctx.strokeStyle=h.storm?'#9bf':'#f40';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,h.r*k,0,TAU);ctx.stroke()}
