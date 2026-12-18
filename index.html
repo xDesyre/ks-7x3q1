@@ -1280,6 +1280,7 @@ function startRun(md,clsKey,sv,slot){tier=sv?(sv.tier||0):md==='daily'||md==='sa
   bossCount=sv.bossCount;ultraCount=sv.ultraCount;moon=sv.moon;rerolls=sv.rerolls;ultC=sv.ultC;rushCount=sv.rushCount||0;
   p.lvl=sv.p.lvl;p.xp=sv.p.xp;p.next=sv.p.next;p.hp=Math.min(p.maxHp,sv.p.hp);S.hb=sv.hb||0;
   revUsed=Math.max(0,S.revive-(sv.revive||0));S.revive=sv.revive||0;
+  rebuild(); // Update 78 (Fund 6): Werte jetzt mit der geladenen Waffe neu berechnen (reset()/applyRB() liefen noch mit der Standardwaffe -> Klassenbonus doppelt/fehlend, Waffen-Zusatzwerte fehlten)
   questsDone=sv.questsDone||0;if(sv.quests&&sv.quests.length)quests=sv.quests;
   miniKills=sv.miniKills||0;dungeonsDone=sv.dungeonsDone||0;arts=sv.arts||arts;forged=!!sv.forged;blessed=!!sv.blessed;
   hiddenFound=sv.hiddenFound||0;if(Array.isArray(sv.hid))hidden=sv.hid.filter(h=>h&&isFinite(h.x)&&isFinite(h.y)).map(h=>({x:+h.x,y:+h.y,rev:!!h.rev,got:!!h.got}));else hidden.splice(0,Math.min(hidden.length,hiddenFound));
