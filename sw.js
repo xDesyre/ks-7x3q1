@@ -1,6 +1,6 @@
 // Klingensturm Service Worker
 // Bei jedem Update VERSION hochzählen, dann laden Handys die neue Version.
-const VERSION = 43;
+const VERSION = 45;
 const CORE = 'ks-core-v' + VERSION;
 const MUSIK = 'ks-musik-v1'; // Musik bleibt über Updates gespeichert (nur ändern, wenn sich Musik ändert)
 const CORE_FILES = [
@@ -8,14 +8,16 @@ const CORE_FILES = [
   './daten/grafik.js', './daten/sounds.js', './daten/bosse.js'
 ];
 // HTML und ausgelagerte Tabellen bilden einen Stand. SHA-256 über UTF-8-Text mit LF.
-const INDEX_DIGEST = '941f3fc148d8131dbb8225efa8d8b319c0e0aec8e3fd89f651038b08905036d0';
+const INDEX_DIGEST = '4932b169e86257c62d79dd6a761741fa306a34c143605b15f087305a80a6a8c9';
 const CORE_DIGESTS = {
   './': INDEX_DIGEST,
   './index.html': INDEX_DIGEST,
   './daten/loot.js': '43da753ce034f25c71be1e5cdb95ccdad928397d01e5a1801f123dccbafb8026',
   './daten/modi.js': '891d7b637701c0b110991f895b5f6923a185f704d55b22740efd0bb09df06c59',
   './daten/gegner.js': '449d60842cfe676b16d248f4ff4c44c0bd71e74a6a7f51599e7b46c01e64965b',
-  './daten/waffen.js': '60437f96e8bd57947845d8783d3546f5276c7e0cd2efc0f3ddf22619d5e1ccd4'
+  './daten/waffen.js': '60437f96e8bd57947845d8783d3546f5276c7e0cd2efc0f3ddf22619d5e1ccd4',
+  './daten/ruestungen.js': '29961e8bd3e5ebaeb3fdd8082c0650d9f1be45e8d5abb9af47fad8f3a9318d4c',
+  './daten/unikate.js': '1ec2fc96f60d413ebaa37fd9316ba30c02313227d1d76b9db6ea9ff75ea3e923'
 };
 
 const reload = path => new Request(path, { cache: 'reload' });

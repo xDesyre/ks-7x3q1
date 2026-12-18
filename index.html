@@ -146,7 +146,7 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
   <div id="io" style="display:none;flex-direction:column;align-items:center;gap:8px"><textarea id="ioTxt" spellcheck="false"></textarea><div class="row" id="ioBtns"></div><div id="ioMsg" class="help"></div></div>
  </div>
 </div>
-<script src="daten/grafik.js"></script><script src="daten/sounds.js"></script><script src="daten/bosse.js"></script><script src="daten/loot.js"></script><script src="daten/modi.js"></script><script src="daten/gegner.js"></script><script src="daten/waffen.js"></script>
+<script src="daten/grafik.js"></script><script src="daten/sounds.js"></script><script src="daten/bosse.js"></script><script src="daten/loot.js"></script><script src="daten/modi.js"></script><script src="daten/gegner.js"></script><script src="daten/waffen.js"></script><script src="daten/ruestungen.js"></script><script src="daten/unikate.js"></script>
 <script>
 {
  const hasAsset = id => typeof KS !== 'undefined' && typeof KS?.[id] === 'string';
@@ -156,6 +156,38 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
   return ids.every(id => typeof id === 'string' && /^w_[a-z0-9]+(?:_[a-z0-9]+)*$/.test(id)) &&
    new Set(ids).size === ids.length;
  };
+ const hasArmor = () => {
+  try {
+   if (typeof ARM === 'undefined' || !Array.isArray(ARM) || !ARM.length) return false;
+   const ids = new Set(), rarities = new Set();
+   for (const a of ARM) {
+    if (typeof a?.id !== 'string' || !/^a_[a-z0-9]+(?:_[a-z0-9]+)*$/.test(a.id) || ids.has(a.id) ||
+     !Number.isInteger(a.r) || a.r < 0 || a.r > 4 || typeof a.n !== 'string' || !a.n.length ||
+     typeof a.col !== 'string' || typeof a.d !== 'string' || typeof a.f !== 'function') return false;
+    ids.add(a.id);
+    rarities.add(a.r);
+   }
+   return rarities.size === 5;
+  } catch {
+   // ARM kann nach einem Fehler beim Laden des Datenskripts uninitialisiert sein.
+   return false;
+  }
+ };
+ const hasUniques = () => {
+  try {
+   if (typeof GUNQ === 'undefined' || !GUNQ || Object.getPrototypeOf(GUNQ) !== Object.prototype) return false;
+   const entries = Object.entries(GUNQ);
+   return entries.length > 0 && entries.every(([key, item]) =>
+    /^[a-z][a-z0-9_]*$/.test(key) && item &&
+    ['ring', 'amulet', 'head', 'feet', 'belt', 'legs', 'off'].includes(item.s) &&
+    typeof item.n === 'string' && item.n.length > 0 &&
+    typeof item.ico === 'string' && item.ico.length > 0 &&
+    typeof item.d === 'string' && item.d.length > 0 && typeof item.f === 'function' &&
+    (item.hat === undefined || typeof item.hat === 'string'));
+  } catch {
+   return false;
+  }
+ };
  const missing = [
   ['daten/grafik.js', hasAsset(0)],
   ['daten/sounds.js', hasAsset(1)],
@@ -163,7 +195,9 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
   ['daten/loot.js', typeof LOOT !== 'undefined' && LOOT?.RW && LOOT?.cap],
   ['daten/modi.js', typeof MODES !== 'undefined' && MODES?.normal && MODES?.daily],
   ['daten/gegner.js', typeof ET !== 'undefined' && ET?.archer && ET?.imp?.sh],
-  ['daten/waffen.js', typeof WPN !== 'undefined' && typeof WPN2 !== 'undefined' && hasWeapons(WPN, WPN2)]
+  ['daten/waffen.js', typeof WPN !== 'undefined' && typeof WPN2 !== 'undefined' && hasWeapons(WPN, WPN2)],
+  ['daten/ruestungen.js', hasArmor()],
+  ['daten/unikate.js', hasUniques()]
  ].filter(([, ready]) => !ready).map(([file]) => file);
  if (missing.length) {
   const message = 'Klingensturm kann nicht starten. Spieldaten fehlen oder sind unvollständig: ' + missing.join(', ') +
@@ -178,7 +212,7 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
  }
 }
 // Versionsdaten für die ausgelieferte HTML.
-const GAME_VERSION='9.97', UPDATE_NUMBER=80;
+const GAME_VERSION='9.98', UPDATE_NUMBER=81;
 let workerVersion='Kein aktiver Service Worker', workerWaiting=false;
 function renderVersionInfo(){
  const info=`v${GAME_VERSION} · Update ${UPDATE_NUMBER} · ${workerVersion}`;
@@ -272,22 +306,6 @@ const WAF={dmg:['⚔ Schaden',.06,1],atk:['⚡ Angriffstempo',.05,1],crit:['🎯
 function wMk(b,aff){if(!b)b=wStd();const w={...b,base:WPN.indexOf(b)>=0?WPN.indexOf(b):b.base,wpn:1};if(aff===undefined){aff={};const ks=Object.keys(WAF);for(let i=0;i<b.r&&ks.length;i++){const k=ks.splice(Math.floor(Math.random()*ks.length),1)[0];aff[k]=WAF[k][1]*(1+b.r*.25)*rnd(.7,1.2)}}w.aff=aff||{};return w}
 function wBase(w){return w&&w.base!=null?w.base:WPN.indexOf(w)}
 function wAffTxt(w){const a=w.aff||{},t=Object.keys(a).map(k=>`${WAF[k][0]} +${Math.round(a[k]*1000)/10}%`);return t.length?'<br><span style="color:#9cf">'+t.join(' · ')+'</span>':''}
-const ARM=[
- {id:'a_lederwams',n:'Lederwams',r:0,col:'#a87',d:'+25 Max-HP',f:()=>{p.maxHp+=25}},
- {id:'a_reisemantel',n:'Reisemantel',r:0,col:'#998',d:'+8% Lauftempo, +10 Max-HP',f:()=>{S.spd*=1.08;p.maxHp+=10}},
- {id:'a_kettenhemd',n:'Kettenhemd',r:1,col:'#aab',d:'−10% erlittener Schaden, +30 Max-HP',f:()=>{S.dr+=.1;p.maxHp+=30}},
- {id:'a_waldlaeufermantel',n:'Waldläufermantel',r:1,col:'#6a4',d:'+12% Lauftempo, 8% Ausweichen',f:()=>{S.spd*=1.12;S.dodge+=.08}},
- {id:'a_dornenweste',n:'Dornenweste',r:1,col:'#7a5',d:'Angreifer erleiden Dornenschaden, +20 Max-HP',f:()=>{S.thorns+=1;p.maxHp+=20}},
- {id:'a_plattenpanzer',n:'Plattenpanzer',r:2,col:'#ccd',d:'−22% erlittener Schaden, +70 Max-HP, −6% Tempo',f:()=>{S.dr+=.22;p.maxHp+=70;S.spd*=.94}},
- {id:'a_vampirgewand',n:'Vampirgewand',r:2,col:'#a13',d:'+4% Lebensraub, +3 HP/s',f:()=>{S.ls+=.04;S.regen+=3}},
- {id:'a_magierrobe',n:'Magierrobe',r:2,col:'#74f',d:'Ulti lädt 40% schneller, +15% XP',f:()=>{S.ultGain*=1.4;S.xpMul*=1.15}},
- {id:'a_schattenumhang',n:'Schattenumhang',r:2,col:'#445',d:'18% Ausweichen, +10% Schaden',f:()=>{S.dodge+=.18;S.dmg*=1.1}},
- {id:'a_drachenschuppen',n:'Drachenschuppen',r:3,col:'#d52',d:'−28% erlittener Schaden, +120 Max-HP, +2 HP/s',f:()=>{S.dr+=.28;p.maxHp+=120;S.regen+=2}},
- {id:'a_sturmharnisch',n:'Sturmharnisch',r:3,col:'#9bf',d:'+20% Angriffstempo, Dornen ×2, 10% Ausweichen',f:()=>{S.atk/=1.2;S.thorns+=2;S.dodge+=.1}},
- {id:'a_phoenixgewand',n:'Phönixgewand',r:3,col:'#f93',d:'+1 Wiederbelebung (nicht Hardcore), +60 Max-HP',f:()=>{if(mode!=='hardcore')S.revive+=1;p.maxHp+=60}},
- {id:'a_goetterharnisch',n:'Götterharnisch',r:4,col:'#fff7a0',d:'−35% erlittener Schaden, +250 Max-HP, +6 HP/s',f:()=>{S.dr+=.35;p.maxHp+=250;S.regen+=6}},
- {id:'a_ruestung_der_leere',n:'Rüstung der Leere',r:4,col:'#c6f',d:'25% Ausweichen, +30% Schaden, +15% Tempo',f:()=>{S.dodge+=.25;S.dmg*=1.3;S.spd*=1.15}},
- {id:'a_kaiserliche_ornat',n:'Kaiserliche Ornat',r:4,col:'#fc3',d:'+30% Glück, +30% XP, +1 Schild-Ladung, +100 Max-HP',f:()=>{S.luck+=.3;S.xpMul*=1.3;S.shield+=1;p.maxHp+=100}}];
 function offerArmor(a){if(a===AR){aRef++;snd('forge');if(aRef>=3&&AR.r<4){AR=rollArmor(AR.r+1,AR.r+1);aRef=0;RS.forged=1;rebuild();banner=`⚒ GESCHMIEDET! 3× gleich → 🛡 ${AR.n} (${WRN[AR.r]})`}else{aRef=Math.min(3,aRef);banner=`⚒ Doppelte Rüstung verschmolzen: ${AR.n} +${aRef} (−${aRef*4}% Schaden erlitten)${AR.r<4?` · ${aRef}/3 bis zur nächsten Stufe`:''}`}bannerT=3.5;return}paused=true;mouse.down=false;$('upT').textContent='🛡 RÜSTUNG GEFUNDEN!';const el=$('cards');el.innerHTML='';
  const opts=[{a:AR,lbl:AR?'Behalten':'Ohne Rüstung bleiben',f:()=>{closeOffer();loot.push({x:p.x+80,y:p.y+40,a,nt:time+3,exp:time+20})}},{a,lbl:'Anziehen',f:()=>{const old=AR;AR=a;rebuild();closeOffer();snd('equip');if(old)loot.push({x:p.x+80,y:p.y+40,a:old,nt:time+3,exp:time+20});banner=`🛡 ${a.n} angezogen!${old?' (alte liegt am Boden)':''}`;bannerT=2.5}}];
  if(GR&&GR.res.includes(null))opts.push({a,lbl:'In die Reserve',f:()=>{gResAdd(a);closeOffer()}});
@@ -3142,17 +3160,6 @@ const GSETS={
  flamme:{n:'Flammenherz',col:'#ff6a3a',fit:'Magier · Feuer-Fähigkeiten',b:[[2,'+8% Schaden',()=>{S.dmg*=1.08}],[4,'+1 Feuerball',()=>{S.fire+=1}],[5,'Feuerbälle 20% schneller und explodieren',()=>{S.fireRate*=.8;S.fireBoom=true}]]},
  schatten:{n:'Schattenpirscher',col:'#b77cff',fit:'Assassine · Klingen & Dash',b:[[2,'+5% Krit-Chance',()=>{S.crit+=.05}],[4,'+8% Ausweichen',()=>{S.dodge+=.08}],[5,'+60% Krit-Schaden, Dash 30% schneller bereit',()=>{S.critMul+=.6;S.dcd*=.7}]]},
  hain:{n:'Hüter des Hains',col:'#6fe04a',fit:'Waldläufer, Nekromant · Begleiter',b:[[2,'+1 HP/s',()=>{S.regen+=1}],[4,'+30% Verbündeten-Schaden',()=>{S.allyDmg*=1.3}],[5,'+60 Max-HP, Treffer vergiften',()=>{p.maxHp+=60;S.poison+=.15}]]}};
-const GUNQ={
- sturmauge:{s:'ring',n:'Auge des Sturms',ico:'g_dring',d:'+8% Krit-Chance, +1 Kettenblitz',f:()=>{S.crit+=.08;S.bolt+=1}},
- phoenix:{s:'ring',n:'Phönixfeder',ico:'r18f',d:'+1 Wiederbelebung (nicht Hardcore), +1 HP/s',f:()=>{if(mode!=='hardcore')S.revive+=1;S.regen+=1}},
- gier:{s:'ring',n:'Gier des Drachen',ico:'r19a',d:'+25% Glück, +10% XP',f:()=>{S.luck+=.25;S.xpMul*=1.1}},
- drachenherz:{s:'amulet',n:'Herz des Drachen',ico:'am2',d:'+60 Max-HP, +20% Schaden gegen Bosse',f:()=>{p.maxHp+=60;S.bossDmg*=1.2}},
- zeitsplitter:{s:'amulet',n:'Zeitsplitter',ico:'am17e',d:'Ulti lädt 40% schneller, Dash 20% schneller bereit',f:()=>{S.ultGain*=1.4;S.dcd*=.8}},
- totenkrone:{s:'head',n:'Krone des Totenkönigs',ico:'hd_crown',hat:'crown',d:'+30% Verbündeten-Schaden, Kills heilen 1%',f:()=>{S.allyDmg*=1.3;S.killHeal+=.01}},
- dornenkrone:{s:'head',n:'Dornenkrone',ico:'hd_horns',hat:'horns',d:'Starke Dornen, −5% erlittener Schaden',f:()=>{S.thorns+=2;S.dr+=.05}},
- meilen:{s:'feet',n:'Siebenmeilenstiefel',ico:'feet_blue',d:'+20% Lauftempo, Dash 30% schneller bereit',f:()=>{S.spd*=1.2;S.dcd*=.7}},
- titan:{s:'belt',n:'Gurt des Titanen',ico:'g_belt',d:'+100 Max-HP, −6% erlittener Schaden',f:()=>{p.maxHp+=100;S.dr+=.06}},
- wanderer:{s:'legs',n:'Beinkleid des Wanderers',ico:'g_trousers',d:'+60% Sammelradius, +15% XP',f:()=>{S.mag*=1.6;S.xpMul*=1.15}}};
 const GUCOL='#ff8a1a';
 function gCol(it){return !it?'#4a3f33':it.u?GUCOL:it.set&&GSETS[it.set]?GSETS[it.set].col:WCOL[it.r]}
 function gRar(it){return it.u?'★ Unikat':it.set&&GSETS[it.set]?'◆ Set: '+GSETS[it.set].n:WRN[it.r]}
