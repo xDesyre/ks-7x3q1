@@ -146,6 +146,39 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
 </div>
 <script src="daten/grafik.js"></script><script src="daten/sounds.js"></script><script src="daten/bosse.js"></script>
 <script>
+// ===== LOOT (Update 77): ALLE Loot-/Seltenheitswerte zentral. Stufen r: 0 Gewöhnlich · 1 Selten · 2 Legendär · 3 Mythisch · 4 Göttlich (Namen/Farben: WRN/WCOL, Booster-Stufen: RN/RCOL)
+// Glück (S.luck) kommt von Meta-Upgrade, Shop, Erfolgen, Boostern, Pets usw. – hier steht nur, WIE es wirkt.
+const LOOT={
+ // Waffen & Rüstungen (rollWeapon/rollArmor): Start bei Stufe a, je step-Chance eine Stufe höher bis b
+ step:.4,
+ wUqKeep:.2,wUqTries:6,       // einzigartige Waffen: nur zu 20% behalten, sonst neu würfeln (max. 6×)
+ // Ausrüstung (gR): Start bei m, pro Stufe Chance gStep + Glück×gStepLuck, höchstens gMax
+ gStep:.3,gStepLuck:.1,gMax:4,
+ unq:.14,unqMin:3,             // Chance ×(1+Glück), dass ein Teil ab Mythisch zum Unikat wird
+ set:.16,setMin:2,             // Chance ×(1+Glück), dass ein Teil ab Legendär (Set-Slot) zum Set-Teil wird
+ pity:{need:30,elite:1,boss:4,r:3}, // Pech-Schutz: Punkte je Elite/Boss, bei need garantiertes Teil der Stufe r
+ // Booster-Karten (rollRarity): Gewichte je Quelle für Stufe 0–4; Gewicht_i × (1 + min(luckCap, Glück) × luckPer × i)
+ RW:{start:[0,40,55,5,0],lvl:[70,25,4.5,.45,.05],bronze:[80,18,2,.05,0],chest:[50,38,11,1,.02],boss:[0,45,45,9,1],ultra:[0,0,50,38,12],divine:[0,0,0,40,60],relic:[0,0,0,40,60]},
+ cap:{start:2,lvl:3,bronze:2,chest:3,boss:4,ultra:6,divine:8,relic:8}, // höchste Stufe bereits gelernter Booster je Quelle
+ luckCap:2,luckPer:.35,
+ // Waffen-/Rüstungsdrops je Quelle: w/a = Chance, wr/ar = Stufenbereich [a,b]
+ drop:{
+  normal:{ch:.0004,r:[1,2]},                                    // normale Gegner (dropGear, Waffe und Rüstung je ch)
+  gold:{ch:.3,r:[2,4],bossCh:.6,bossR:[3,4],bossAr:[3,4]},       // goldene Gegner / goldene Bosse
+  boss:{w:.25,wr:[1,2],a:.2,ar:[1,3]},
+  ultra:{w:.5,wr:[2,3],a:.35,ar:[2,4],divine:.05},              // divine = Chance auf göttliche Truhe
+  end:{wr:[3,4],ar:[3,4]},                                     // Endbosse (immer beides)
+  wboss:{ar:[3,4],w:.5,wr:[3,4]},                               // Weltenwanderer (Rüstung immer)
+  tguard:{a:.3,w:.3,chest:.12,r:[2,4]},                         // Schatzwächter: Rüstung / Waffe / Gold-Truhe (nacheinander)
+  hidden:{wr:[4,4],ar:[4,4]},                                   // versteckte Truhe
+  smith:3},                                                    // Omen „Schmied“: × auf Ausrüstungsdrops
+ // Ausrüstung (Helm, Ringe …) je Kill, Index = Elite-Stufe 0/1/2, × (1+Glück)
+ gear:{ch:[.003,.1,.35],cons:[.012,.12,.3],spl:.35,boss:.5},   // cons = Gürtel-Verbrauchsgegenstand, spl = Splitter, boss = Bossdrop-Chance
+ // Truhen von Gegnern
+ chest:{e2:.15,e2Silver:.3,e2Ultra:.006,e1:.025,normBronze:.0008,normUltra:.00085,impossible:.3},
+ // feste Mindeststufen (Startwert für gR bzw. feste Stufe). Achtung: Shop-/Kisten-Texte („mindestens selten“) bei Änderung mit anpassen
+ min:{base:0,crate:0,bossGear:2,bossGearUltra:1,shopBox:1,hunter:1,trophy:2,trophyMin:3,expTreasure:2,expCurse:3,merchant:3,
+  arena:[1,3],arenaW:.4}};                                     // Arena: Waffen-Stufenbereich, arenaW = Chance auf Waffe beim Arena-Ende
 const $=id=>document.getElementById(id);
 const cv=$('c');let ctx=cv.getContext('2d');
 function TCHQ(){return(('ontouchstart' in window)||navigator.maxTouchPoints>0)&&matchMedia('(pointer:coarse)').matches}function HUDC(){return window.TCHM&&!(typeof M!=='undefined'&&M.hudF)}
@@ -260,7 +293,7 @@ function offerArmor(a){if(a===AR){aRef++;snd('forge');if(aRef>=3&&AR.r<4){AR=rol
  $('reroll').style.display='none';$('skip').style.display='none';cur=opts.map(o=>o.f);$('up').style.display='flex'}
 const WRN=['Gewöhnlich','Selten','Legendär','Mythisch','Göttlich'],WCOL=['#ddd','#7bf','#fc3','#f8e','#fff7a0'];
 function revH(h){if(h.rev||h.area)return;if(mode==='sandbox'){h.rev=true;return}const a=rnd(0,TAU),r=rnd(150,420);h.area={x:h.x+Math.cos(a)*r,y:h.y+Math.sin(a)*r}}
-function rollWeapon(a,b){let r=a;while(r<b&&Math.random()<.4)r++;return wMk(choice(WPN.filter(w=>w.r===r&&!w.noDrop)))}
+function rollWeapon(a,b){let r=a;while(r<b&&Math.random()<LOOT.step)r++;return wMk(choice(WPN.filter(w=>w.r===r&&!w.noDrop)))}
 const wdesc=w=>`<small style="opacity:.7">${(WG[w.g]||WG.schwert)[1]} ${(WG[w.g]||WG.schwert)[0]}${typeof CL!=='undefined'&&CL&&CPREF[CL.k]===w.g?' · <span style="color:#fc3">★ Klassen-Waffe: +15% Schaden, +10% Tempo</span>':''}</small><br>${w.d}<br><small>Schaden ×${w.dmg} · Tempo ×${(1/w.atk).toFixed(1)} · Reichweite ×${w.range}</small>${wAffTxt(w)}`;
 
 // ===== MODI =====
@@ -661,7 +694,7 @@ const merMul=()=>mode==='sandbox'?0:(1+.5*(cycle-1))*(1+.12*(GR?GR.buys:0));
 function giveRandUp(r){for(let rr=r;rr>=0;rr--){const c=UP[rr].filter(x=>(lv[x.n]||0)<x.max&&!banned(x)&&!needSwap(x)&&(!x.needAlly||ally));if(c.length){const u=choice(c);applyUp(u.n,1);banner=`🛒 Gekauft: ${u.n}`;bannerT=2.5;return}}applyUp(FB[0].n,1)}
 function merRoll(){const pool=[
  {n:'Heiltrank',d:'Volle Heilung',c:30,f:()=>{p.hp=p.maxHp}},
- {n:'🎒 Gürtel-Vorrat',d:'2 zufällige Verbrauchsgegenstände für den Gürtel',c:45,f:()=>{for(let i=0;i<2;i++)addCons(choice(Object.keys(BELTI)))}},{n:'📦 Ausrüstungskiste',d:'Zufällige Ausrüstung (mindestens selten)',c:220,f:()=>queue.push({gear:gRoll(null,gR(1))})},{n:'🪨 Erz',d:'+2 Erz zum Verbessern',c:160,f:()=>{GR.mat.erz+=2}},
+ {n:'🎒 Gürtel-Vorrat',d:'2 zufällige Verbrauchsgegenstände für den Gürtel',c:45,f:()=>{for(let i=0;i<2;i++)addCons(choice(Object.keys(BELTI)))}},{n:'📦 Ausrüstungskiste',d:'Zufällige Ausrüstung (mindestens selten)',c:220,f:()=>queue.push({gear:gRoll(null,gR(LOOT.min.shopBox))})},{n:'🪨 Erz',d:'+2 Erz zum Verbessern',c:160,f:()=>{GR.mat.erz+=2}},
  {n:'Würfelbeutel',d:'+3× Neu würfeln',c:80,f:()=>{rerolls+=3}},
  {n:'Legendärer Booster',d:'Zufälliger legendärer Booster',c:150,f:()=>giveRandUp(2)},
  {n:'Mythischer Booster',d:'Zufälliger mythischer Booster',c:600,f:()=>giveRandUp(3)},
@@ -1368,7 +1401,7 @@ function kill(e){if(e.killed)return;e.killed=true;e.dead=true;if(M.hfeel!==0)hit
  if(HAS('coins')){for(let i=0;i<(e.boss?20:3);i++)txt(e.x+rnd(-25,25),e.y+rnd(-25,25),'🪙','#fd4',e.boss?20:13)}
  if(HAS('party')&&Math.random()<(e.boss?1:.08)){for(let i=0;i<(e.boss?25:6);i++)txt(e.x+rnd(-40,40),e.y+rnd(-40,40),choice(['🎉','🎊','✨','🥳']),'#fff',18);if(Math.random()<.3||e.boss)txt(e.x,e.y-30,choice(['Yay!','Juhu!','🥳 Hurra!','Party!']),'#ff6',18)}
  if(S.aBrand&&!e.boss&&brandQ.length<60)brandQ.push({x:e.x,y:e.y});
- if(e.gold){chests.push(ch(e,e.boss?'divine':'boss'));if(e.boss){chests.push(ch(e,'ultra'));loot.push({x:e.x,y:e.y+70,a:rollArmor(3,4)})}dropGear(e,e.boss?.6:.3,e.boss?3:2,4);banner=`✨ ${e.boss?e.name:'GOLDENER '+(BN[e.type]||'Gegner')} BESIEGT – Extra-Beute!`;bannerT=3.5;snd('gold')}
+ if(e.gold){chests.push(ch(e,e.boss?'divine':'boss'));const DG=LOOT.drop.gold;if(e.boss){chests.push(ch(e,'ultra'));loot.push({x:e.x,y:e.y+70,a:rollArmor(...DG.bossAr)})}dropGear(e,e.boss?DG.bossCh:DG.ch,...(e.boss?DG.bossR:DG.r));banner=`✨ ${e.boss?e.name:'GOLDENER '+(BN[e.type]||'Gegner')} BESIEGT – Extra-Beute!`;bannerT=3.5;snd('gold')}
  if(mode!=='sandbox'&&e.boss&&e.t0!=null){const rk0=1,rk=e.origin?'origin':e.lair&&e.lair.idx===4?'ende':e.lair&&e.lair.idx===5?'unmoeg':e.lair&&e.lair.idx===6?'zeit':null;
   if(rk){M.rec=M.rec||{};const t=time-e.t0,k=rk+'_'+tier+(goldN(skulls)?'s':''),old=M.rec[k];if(!old||t<old.t){M.rec[k]={t,sk:goldN(skulls),cls:CL.n,lvl:p.lvl,d:new Date().toLocaleDateString('de-DE')};saveMeta();setTimeout(()=>{banner=`🏅 NEUER REKORD: ${fmtT(t)}!`;bannerT=4},2600)}}}
  if(e.bounty){bountyN++;if(mode!=='sandbox'){M.souls+=e.bounty;saveMeta()}chests.push(ch(e,'ultra'));banner=`🎯 KOPFGELD KASSIERT: ${e.name} · +${e.bounty} Seelen`;bannerT=4;snd('quest')}
@@ -1385,10 +1418,10 @@ function kill(e){if(e.killed)return;e.killed=true;e.dead=true;if(M.hfeel!==0)hit
  if(S.zeusKill&&Math.random()<S.zeusKill){let t=null,bd=300;for(const o of enemies)if(!o.dead&&o!==e){const d=Math.hypot(o.x-e.x,o.y-e.y);if(d<bd){bd=d;t=o}}if(t)chain(t,e.x,e.y,6,D()*3)}
  dropGem(e.x,e.y,e.xp*(goldT>0?3:1));
  if(Math.random()<.025)hearts.push({x:e.x+8,y:e.y});
- const r=Math.random(),cm=mode==='impossible'?.3:1;
- if(e.elite===2){if(r<.15*cm)chD(e,Math.random()<.3?'chest':'bronze');if(Math.random()<.006*cm)chD(e,'ultra')}
- else if(e.elite===1){if(r<.025*cm)chD(e,'bronze')}
- else if(!e.boss){if(r<.0008*cm)chD(e,'bronze');else if(r<.00085*cm)chD(e,'ultra');dropGear(e,.0004,1,2)}
+ const r=Math.random(),LC=LOOT.chest,cm=mode==='impossible'?LC.impossible:1;
+ if(e.elite===2){if(r<LC.e2*cm)chD(e,Math.random()<LC.e2Silver?'chest':'bronze');if(Math.random()<LC.e2Ultra*cm)chD(e,'ultra')}
+ else if(e.elite===1){if(r<LC.e1*cm)chD(e,'bronze')}
+ else if(!e.boss){if(r<LC.normBronze*cm)chD(e,'bronze');else if(r<LC.normUltra*cm)chD(e,'ultra');dropGear(e,LOOT.drop.normal.ch,...LOOT.drop.normal.r)}
  if(e.mimic)chests.push(ch(e,'chest'));
  if(e.split>0)for(let i=0;i<2;i++)enemies.push({...e,x:e.x+rnd(-20,20),y:e.y+rnd(-20,20),r:e.r*.75,hp:e.max*.35,max:e.max*.35,xp:Math.ceil(e.xp/2),split:e.split-1,dead:false,killed:false,elite:0,burn:0});
  if(e.type==='myzel'&&pools.length<150){pools.push({x:e.x,y:e.y,t:4,r:60,dmg:e.dmg*.4});vfx('cloud',e.x,e.y,2.2)}if(e.type==='goblin'){for(let i=0;i<12;i++)dropGem(e.x+rnd(-60,60),e.y+rnd(-60,60),e.xp/4);chests.push(ch(e,Math.random()<.2?'ultra':'chest'));banner='💰 Schatzgoblin erledigt!';bannerT=2.5}
@@ -1396,8 +1429,8 @@ function kill(e){if(e.killed)return;e.killed=true;e.dead=true;if(M.hfeel!==0)hit
  if(e.boss){
   if(e.hydra&&mode==='bossrush'){for(let i=0;i<2;i++){const h=baseBoss({x:e.x+(i?70:-70),y:e.y,z:0,r:e.r*.75,spd:e.spd*1.15,col:e.col,hp:e.max*.4,max:e.max*.4,dmg:e.dmg*.8,xp:500,ultra:true,kind:'ultra',tier:e.tier,name:'🐍 Hydrakopf',abil:e.abil,aggro:true,rushB:1,hydra:e.hydra-1,noFloor:true,noCap:true});h.ph=null;enemies.push(h)}banner='🐍 Der Hydra wachsen ZWEI neue Köpfe!';bannerT=3}
   if(e.twinOf&&!e.twinOf.dead){const t=e.twinOf;t.enraged=true;t.spd*=1.5;t.hp=Math.min(t.max,t.hp+t.max*.3);t.abil=t.abil.concat(['spiral','burst']);banner=`😡 ${t.name} rast vor Trauer!`;bannerT=3}
-  if(e.tguard){const r=Math.random();if(r<.3)loot.push({x:e.x,y:e.y+60,a:rollArmor(2,4)});else if(r<.6)loot.push({x:e.x,y:e.y+60,w:rollWeapon(2,4)});else if(r<.72)chests.push(ch(e,'boss'));banner=r<.72?'🗝 Schatzwächter besiegt – er hat etwas fallen lassen!':'🗝 Schatzwächter besiegt – die Truhen sind frei!';bannerT=3}
-  if(e.wboss){chests.push(ch(e,'ultra'),{x:e.x+80,y:e.y,open:false,kind:'divine'});loot.push({x:e.x,y:e.y+90,a:rollArmor(3,4)});if(Math.random()<.5)loot.push({x:e.x-90,y:e.y+90,w:rollWeapon(3,4)});if(mode!=='sandbox'){M.wbKills=(M.wbKills||0)+1;saveMeta()}banner='🌍 DER WELTENWANDERER IST GEFALLEN!';bannerT=5}
+  if(e.tguard){const r=Math.random(),T=LOOT.drop.tguard,t1=T.a,t2=t1+T.w,t3=t2+T.chest;if(r<t1)loot.push({x:e.x,y:e.y+60,a:rollArmor(...T.r)});else if(r<t2)loot.push({x:e.x,y:e.y+60,w:rollWeapon(...T.r)});else if(r<t3)chests.push(ch(e,'boss'));banner=r<t3?'🗝 Schatzwächter besiegt – er hat etwas fallen lassen!':'🗝 Schatzwächter besiegt – die Truhen sind frei!';bannerT=3}
+  if(e.wboss){chests.push(ch(e,'ultra'),{x:e.x+80,y:e.y,open:false,kind:'divine'});const WB=LOOT.drop.wboss;loot.push({x:e.x,y:e.y+90,a:rollArmor(...WB.ar)});if(Math.random()<WB.w)loot.push({x:e.x-90,y:e.y+90,w:rollWeapon(...WB.wr)});if(mode!=='sandbox'){M.wbKills=(M.wbKills||0)+1;saveMeta()}banner='🌍 DER WELTENWANDERER IST GEFALLEN!';bannerT=5}
   if(e.king){const first=!M.crown;if(mode!=='sandbox'){M.crown=1;saveMeta()}chests.push(ch(e,'ultra'),{x:e.x+60,y:e.y,open:false,kind:'divine'});for(let i=0;i<12;i++){const a=i*TAU/12;spawnAt('slime',e.x+Math.cos(a)*90,e.y+Math.sin(a)*90,0,0)}banner=first?'👑 KÖNIG SCHLEIM GESTÜRZT! Die Schleimkrone gehört jetzt für immer dir!':'👑 König Schleim gestürzt!';bannerT=6}
   if(e.origin){if(ritual)ritual.done=true;const first=!M.origin;M.origin=1;saveMeta();setTimeout(()=>endRun(false,true,false,first?2:1),2200);banner='✴ DER URSPRUNG IST GEFALLEN ✴';bannerT=6}
   else if(e.rival){rivalDone=true;rivalN++;chests.push({x:e.x-50,y:e.y,open:false,kind:'relic'},{x:e.x+50,y:e.y,open:false,kind:'ultra'});banner='👤 DEIN SCHATTEN IST BESIEGT – du bist stärker als du selbst!';bannerT=5}
@@ -1410,11 +1443,11 @@ function kill(e){if(e.killed)return;e.killed=true;e.dead=true;if(M.hfeel!==0)hit
      banner=`💀 DAS ENDE IST BESIEGT! Portal (Zyklus ${cycle+1}) · P → Siegreich beenden · …oder entzünde die 5 Ritualsteine im Abgrund?`;bannerT=10}
     else{banner='💀 DAS ENDE IST BESIEGT – DU BIST EINE LEGENDE 💀';bannerT=8}}
    else{endKills++;for(let i=0;i<3;i++)chests.push({x:e.x+(i-1)*80,y:e.y,open:false,kind:i===1&&Math.random()<.5?'divine':'ultra'});
-    loot.push({x:e.x,y:e.y+100,w:rollWeapon(3,4)},{x:e.x+90,y:e.y+100,a:rollArmor(3,4)});banner=`🏆 ${e.name} BESIEGT!`;bannerT=5;
+    loot.push({x:e.x,y:e.y+100,w:rollWeapon(...LOOT.drop.end.wr)},{x:e.x+90,y:e.y+100,a:rollArmor(...LOOT.drop.end.ar)});banner=`🏆 ${e.name} BESIEGT!`;bannerT=5;
     if(lairs.length&&lairs.filter(L=>L.idx<4&&L.dead).length===4&&!lairs.some(L=>L.idx===4)){lairs.push({x:C,y:C,def:DASENDE,idx:4,awake:false,dead:false});banner='💀 Alle 4 Endbosse sind gefallen… im Zentrum der Welt wartet DAS ENDE';bannerT=7}}}
-  else if(e.ultra){ultraKills++;chests.push(ch(e,'ultra'));if(Math.random()<.5)loot.push({x:e.x,y:e.y+60,w:rollWeapon(2,3)});if(Math.random()<.35*(omen==='smith'?3:1))loot.push({x:e.x-50,y:e.y-60,a:rollArmor(2,4)});if(Math.random()<.05)chests.push(ch(e,'divine'));banner=`🌈 ${e.name} BESIEGT!`;bannerT=3.5;qev('boss')}
+  else if(e.ultra){ultraKills++;chests.push(ch(e,'ultra'));const DU=LOOT.drop.ultra;if(Math.random()<DU.w)loot.push({x:e.x,y:e.y+60,w:rollWeapon(...DU.wr)});if(Math.random()<DU.a*(omen==='smith'?LOOT.drop.smith:1))loot.push({x:e.x-50,y:e.y-60,a:rollArmor(...DU.ar)});if(Math.random()<DU.divine)chests.push(ch(e,'divine'));banner=`🌈 ${e.name} BESIEGT!`;bannerT=3.5;qev('boss')}
   else if(e.clone){}
-  else{bossKills++;chests.push(ch(e,'boss'));if(Math.random()<.25)loot.push({x:e.x,y:e.y+50,w:rollWeapon(1,2)});if(Math.random()<.2*(omen==='smith'?3:1))loot.push({x:e.x+50,y:e.y-50,a:rollArmor(1,3)});banner=`👑 ${e.name} BESIEGT!`;bannerT=3;qev('boss')}}
+  else{bossKills++;chests.push(ch(e,'boss'));const DB=LOOT.drop.boss;if(Math.random()<DB.w)loot.push({x:e.x,y:e.y+50,w:rollWeapon(...DB.wr)});if(Math.random()<DB.a*(omen==='smith'?LOOT.drop.smith:1))loot.push({x:e.x+50,y:e.y-50,a:rollArmor(...DB.ar)});banner=`👑 ${e.name} BESIEGT!`;bannerT=3;qev('boss')}}
  if(Math.random()<S.boom)explode(e.x,e.y,S.boomR,D()*1.5)}
 function hitPlayer(dmg,src,nm){if(godMode||p.inv>0||B.god>0||state!=='play')return;
  if(S.dodge>0&&Math.random()<Math.min(.75,S.dodge)){p.inv=.25;txt(p.x,p.y-24,'💨 AUSGEWICHEN','#cfc',16);return}
@@ -1604,9 +1637,9 @@ function rollRun(){for(let z=0;z<ZTYPES.length;z++)ZTYPES[z]=ZT0[z].map(([t,w])=
  for(let i=0;i<(omen==='mut'?5:3);i++){const t=types.splice(Math.floor(Math.random()*types.length),1)[0];RMUT[t]=choice(aff)}}
 function runTxt(){const o=OMEN.find(x=>x.k===omen);return(o?`${o.n}: ${o.d}`:'')+(Object.keys(RMUT).length?`${o?' · ':''}🧬 ${Object.entries(RMUT).map(([t,a])=>`${TN[t]||BN[t]||t} sind ${AFX[a]}`).join(', ')}`:'')}
 function goldBoss(e,ch0){if(!e||mode==='sandbox'||e.clone||e.link||e.titan||e.origin||Math.random()>(ch0||.04))return;e.gold=1;e.name='✨ Goldener '+e.name;e.hp*=1.5;e.max*=1.5}
-function rollArmor(a,b){let r=a;while(r<b&&Math.random()<.4)r++;return choice(ARM.filter(x=>x.r===r))}
+function rollArmor(a,b){let r=a;while(r<b&&Math.random()<LOOT.step)r++;return choice(ARM.filter(x=>x.r===r))}
 function lootBlink(l){return l.exp&&l.exp-time<5&&(time*6|0)%2}
-function dropGear(e,ch0,a,b){const m=omen==='smith'?3:1;if(Math.random()<ch0*m)loot.push({x:e.x+rnd(-40,40),y:e.y+60,w:rollWeapon(a,b)});if(Math.random()<ch0*m)loot.push({x:e.x+rnd(-40,40),y:e.y-60,a:rollArmor(a,b)})}
+function dropGear(e,ch0,a,b){const m=omen==='smith'?LOOT.drop.smith:1;if(Math.random()<ch0*m)loot.push({x:e.x+rnd(-40,40),y:e.y+60,w:rollWeapon(a,b)});if(Math.random()<ch0*m)loot.push({x:e.x+rnd(-40,40),y:e.y-60,a:rollArmor(a,b)})}
 function bossVariant(e,n){if(!e||e.origin||e.clone||e.titan||e.link)return;const pool=BVAR.slice();e.vars=[];
  for(let i=0;i<n&&pool.length;i++){const v=pool.splice(Math.floor(Math.random()*pool.length),1)[0];e.vars.push(v.k);e.abil=(e.abil||BKA[e.kind]||['ring']).concat(v.ab);v.f(e);if(v.col)e.vcol=v.col;e.name=v.n+(v.n.endsWith('-')?'':' ')+e.name}}
 function bossRanged(e,dt,dx,dy,d){if(e.imm&&!e.origin)return;
@@ -1686,7 +1719,7 @@ function enterPortal(po){enterArena(po.type,po.z);
   for(let i=0;i<2+Math.floor(Math.random()*3);i++){const a=rnd(0,TAU);spawnAt('mimic',AX+Math.cos(a)*450,AY+Math.sin(a)*450,0,po.z)}
   if(guard){const z=po.z,m=diff()*ZM[z]*3;const g=baseBoss({x:AX,y:AY-150,z,r:58,spd:95,col:'#c9a227',hp:6000*m,max:6000*m,dmg:40*dmgMul(z),xp:Math.ceil(800*ZX[z]),kind:'charge',tier:4+z,name:'🗝 Schatzwächter',abil:['charge','shotgun','mines','slam'],aggro:true,tguard:1});enemies.push(g);arena.timer=80}
   for(let i=0;i<30;i++){const a=rnd(0,TAU),r=rnd(60,ARR-80);gems.push({x:AX+Math.cos(a)*r,y:AY+Math.sin(a)*r,v:Math.ceil(2*ZX[po.z]*rnd(1,2))})}
-  if(Math.random()<.4)loot.push({x:AX,y:AY-160,w:rollWeapon(1,3)});
+  if(Math.random()<LOOT.min.arenaW)loot.push({x:AX,y:AY-160,w:rollWeapon(...LOOT.min.arena)});
   {const nc=chests.filter(c=>c.x>WORLD).length;banner=enemies.some(e=>e.tguard)?`💰 SCHATZRAUM mit ${nc} Truhe${nc>1?'n':''} – ein 🗝 SCHATZWÄCHTER versiegelt sie! Besiege ihn (80 s)`:`💰 SCHATZRAUM! ${nc} Truhe${nc>1?'n':''} · 45 Sekunden – Vorsicht vor Mimiks!`}}
  else if(po.type==='prison')banner=`⛓ GEFÄNGNIS (${ZN[po.z]}) · Fluch: ${modTxt()} – 5 Wellen, dann den Gefangenen befreien!`;
  else banner=`⚔ DUNGEON (${ZN[po.z]}) · Fluch: ${modTxt()} – überlebe 5 Wellen!`;bannerT=4.5}
@@ -1728,7 +1761,7 @@ function arenaUpdate(dt){const A=arena;
    else if(enemies.length===0){A.inWave=false;
     if(A.wave>=5){A.done=true;A.exit=true;dungeonsDone++;qev('dungeon');if((A.mods||[]).includes('elite'))chests.push({x:AX,y:AY+150,open:false,kind:'ultra'});if(A.type==='prison')A.cage={x:AX,y:AY-170,t:randAlly(true),lvl:3+A.z*3,cd:0,used:false};banner='🏆 DUNGEON GESCHAFFT! Beute einsammeln, dann zum Ausgang';bannerT=4;
      chests.push({x:AX-90,y:AY,open:false,kind:'chest'},{x:AX+90,y:AY,open:false,kind:'boss'},{x:AX,y:AY-90,open:false,kind:Math.random()<.25?'ultra':'bronze'});
-     loot.push({x:AX,y:AY+90,w:rollWeapon(1,3)})}
+     loot.push({x:AX,y:AY+90,w:rollWeapon(...LOOT.min.arena)})}
     else{A.waveT=2.5;banner=`✅ Welle ${A.wave}/5 geschafft!`;bannerT=2}}}}
  else if(A.type==='treasure'){A.timer-=dt;if(A.timer<=0){banner='⏳ Der Schatzraum hat sich geschlossen';bannerT=3;leaveArena();return}}
  else if(A.type==='secret'){const w=A.well;if(!w.used&&Math.hypot(p.x-w.x,p.y-w.y)<p.r+34){w.used=true;if(mode!=='sandbox'){M.souls+=50;saveMeta()}banner='⛲ SEELENBRUNNEN: +50 Seelen!';bannerT=3}}
@@ -1740,10 +1773,10 @@ function offerAlly(cg){paused=true;mouse.down=false;mouse.r=false;const A=ALLY[c
  $('reroll').style.display='none';cur=opts.map(o=>o.f);$('up').style.display='flex'}
 
 // ===== AUSWAHL =====
-const RW={start:[0,40,55,5,0],lvl:[70,25,4.5,.45,.05],bronze:[80,18,2,.05,0],chest:[50,38,11,1,.02],boss:[0,45,45,9,1],ultra:[0,0,50,38,12],divine:[0,0,0,40,60],relic:[0,0,0,40,60]};
-const RCAP={start:2,lvl:3,bronze:2,chest:3,boss:4,ultra:6,divine:8,relic:8};
+const RW=LOOT.RW;// Werte in LOOT (Skript-Anfang)
+const RCAP=LOOT.cap;
 const CHN={bronze:'🟫 Bronze',chest:'🥈 Silber',boss:'🥇 Gold',ultra:'🌈 Ultra',divine:'☀ Göttlich'};
-function rollRarity(kind){const t=RW[kind]||RW.chest,lk=Math.min(2,S.luck),w=t.map((v,i)=>v*(i?1+lk*.35*i:1)),sum=w.reduce((a,b)=>a+b,0);let r=Math.random()*sum;for(let i=0;i<5;i++){r-=w[i];if(r<0)return i}return 0}
+function rollRarity(kind){const t=RW[kind]||RW.chest,lk=Math.min(LOOT.luckCap,S.luck),w=t.map((v,i)=>v*(i?1+lk*LOOT.luckPer*i:1)),sum=w.reduce((a,b)=>a+b,0);let r=Math.random()*sum;for(let i=0;i<5;i++){r-=w[i];if(r<0)return i}return 0}
 function closeOffer(){upDecor(1);cur=null;curSkip=null;paused=false;$('up').style.display='none';$('skip').style.display='none'}
 const banned=x=>mode==='hardcore'&&(x.n==='Phönix'||x.n==='Ewiges Leben'||x.n==='Unsterblichkeitsfunke');
 const needSwap=u=>!!(u&&u.c&&!lv[u.n]&&(cc(u.c)>=catCap()||slotsUsed()>=slotMax()));
@@ -1923,7 +1956,7 @@ function update(dt){egBuild();
  artDrops=artDrops.filter(a=>!a.got);
  for(const s of shards)if(!s.got&&(!s.secret||area==='secret')&&Math.hypot(p.x-s.x,p.y-s.y)<p.r+16){s.got=true;shardN++;if(s.secret)secretShard=true;
   banner=shardN>=10?'✦ ALLE 10 STERNSPLITTER! Bring sie zum Sternentempel ⛩':`✦ STERNSPLITTER GEFUNDEN (${shardN}/10)`;bannerT=4}
- for(const h of hidden)if(!h.got&&Math.hypot(p.x-h.x,p.y-h.y)<p.r+22){h.got=true;hiddenFound++;chests.push({x:h.x-55,y:h.y-40,open:false,kind:'divine'},{x:h.x+55,y:h.y-40,open:false,kind:'divine'},{x:h.x,y:h.y-110,open:false,kind:'relic'});loot.push({x:h.x,y:h.y+50,w:rollWeapon(4,4)},{x:h.x+70,y:h.y+50,a:rollArmor(4,4)});
+ for(const h of hidden)if(!h.got&&Math.hypot(p.x-h.x,p.y-h.y)<p.r+22){h.got=true;hiddenFound++;chests.push({x:h.x-55,y:h.y-40,open:false,kind:'divine'},{x:h.x+55,y:h.y-40,open:false,kind:'divine'},{x:h.x,y:h.y-110,open:false,kind:'relic'});loot.push({x:h.x,y:h.y+50,w:rollWeapon(...LOOT.drop.hidden.wr)},{x:h.x+70,y:h.y+50,a:rollArmor(...LOOT.drop.hidden.ar)});
   p.hp=p.maxHp;ultC=100;rerolls+=3;bans++;S.luck+=.15;fx.push({type:'nova',t:.6,col:'255,255,255'});shake=.6;snd('evo');
   snd('secret');banner='💎 SCHATZKAMMER GEFUNDEN!!! 2× Göttlich · Relikt · Legendäre Waffe · Ulti voll · +3 Neu würfeln · +1 Bann · +15% Glück · +600 Seelen';bannerT=7}
  hidden=hidden.filter(h=>!h.got);
@@ -2366,14 +2399,14 @@ const BELTI={heal:{n:'Heiltrank',i:'🧪',cd:6,d:'+40% HP'},shield:{n:'Schildtra
 const MATS=[['spl','Splitter','🔹'],['erz','Erz','🪨'],['kri','Seelenkristall','💠']];
 function gNew(){return {eq:{off:null,head:null,legs:null,feet:null,belt:null,ring1:null,ring2:null,amulet:null},res:[null,null,null],belt:[null,null,null,null,null,null],mat:{spl:0,erz:0,kri:0},buys:0,cd:{}}}
 function gZone(){return area==='world'?zoneAt(p.x,p.y):Math.min(6,Math.floor(time/180))}
-function gRoll(s,r,z){if(s==null)s=choice(['off','head','legs','feet','belt','ring','ring','amulet']);if(r==null)r=gR(0);if(z==null)z=gZone();
+function gRoll(s,r,z){if(s==null)s=choice(['off','head','legs','feet','belt','ring','ring','amulet']);if(r==null)r=gR(LOOT.min.base);if(z==null)z=gZone();
  let t=s;if(s==='off'){const pref={krieger:'shield',paladin:'shield',assassine:'dagger',berserk:'dagger',waldlaeufer:'dagger'}[CL.k]||'focus';t=Math.random()<.6?pref:choice(['shield','dagger','focus'])}
  const m=(1+z*.35)*(1+r*.2),st={},base=GBASE[t],ks=Object.keys(GST);
  if(t==='ring'){const k=choice(['crit','dmg','critD','atk']);st[k]=GST[k][1]*m*rnd(.85,1.15)}else for(const k in base)st[k]=GST[k][1]*base[k]*m*rnd(.85,1.15);
  for(let i=0;i<r;i++){const k=choice(ks.filter(x=>!(x in st)));st[k]=GST[k][1]*m*rnd(.6,1.1)}
  let ni=Math.min(4,r+(Math.random()<.3?1:0));if(t==='head'&&ni===4&&r<3)ni=3;const nm=GNM[t][ni];
  return {g:1,s:s==='ring'?'ring':s,t,n:nm,r,st,lv:0,hat:t==='head'?GHAT[GNM.head.indexOf(nm)]:null,col:GMET[r]}}
-function gR(m){let r=m;while(r<4&&Math.random()<.3+S.luck*.1)r++;return r}
+function gR(m){let r=m;while(r<LOOT.gMax&&Math.random()<LOOT.gStep+S.luck*LOOT.gStepLuck)r++;return r}
 function gVal(it,k){return it.st[k]*(1+.12*(it.lv||0))}
 function gFmt(k,v){const d=GST[k][2];return d===2?'+'+Math.round(v*100)+'%':d===1?'+'+v.toFixed(1)+'/s':'+'+Math.round(v)}
 function gIco(it){if(!it)return '';if(it.wpn||WPN.includes(it))return (WG[it.g]||WG.schwert)[1];if(ARM.includes(it))return '🦺';return {head:'🪖',legs:'👖',feet:'🥾',belt:'🎗',ring:'💍',amulet:'📿',shield:'🛡',dagger:'🗡',focus:'🔮'}[it.t]||'❔'}
@@ -2393,10 +2426,10 @@ function gSlotFor(it){const k=gKind(it);if(k!=='ring')return k;return !GR.eq.rin
 function gResAdd(it){const i=GR.res.indexOf(null);if(i<0)return false;GR.res[i]=it;return true}
 function gSalv(it){const n=it.g===1?(it.r+1)*(1+(it.lv||0)):it.r+1;GR.mat.spl+=n;banner=`🔹 Zerlegt: +${n} Splitter`;bannerT=1.5}
 function gDrop(e){if(!GR||mode==='sandbox')return;const l=1+S.luck,el=e.elite||0;
- if(Math.random()<[.003,.1,.35][el]*l)loot.push({x:e.x+rnd(-30,30),y:e.y+40,g:gRoll(null,gR(el)),exp:time+40});
- if(Math.random()<[.012,.12,.3][el]*l)loot.push({x:e.x+rnd(-30,30),y:e.y-30,c:choice(Object.keys(BELTI)),exp:time+30});
- if(el&&Math.random()<.35)GR.mat.spl+=el}
-function gBossDrop(e){if(!GR||mode==='sandbox')return;const n=e.ultra?3:e.end?5:1+(Math.random()<.5?1:0);GR.mat.erz+=n;if(e.ultra||e.end)GR.mat.kri+=1;if(Math.random()<.5)loot.push({x:e.x-60,y:e.y+60,g:gRoll(null,gR(2+(e.ultra?1:0))),exp:time+60});banner=`🪨 +${n} Erz${e.ultra||e.end?' · 💠 +1 Seelenkristall':''}`;bannerT=2}
+ if(Math.random()<LOOT.gear.ch[el]*l)loot.push({x:e.x+rnd(-30,30),y:e.y+40,g:gRoll(null,gR(el)),exp:time+40});
+ if(Math.random()<LOOT.gear.cons[el]*l)loot.push({x:e.x+rnd(-30,30),y:e.y-30,c:choice(Object.keys(BELTI)),exp:time+30});
+ if(el&&Math.random()<LOOT.gear.spl)GR.mat.spl+=el}
+function gBossDrop(e){if(!GR||mode==='sandbox')return;const n=e.ultra?3:e.end?5:1+(Math.random()<.5?1:0);GR.mat.erz+=n;if(e.ultra||e.end)GR.mat.kri+=1;if(Math.random()<LOOT.gear.boss)loot.push({x:e.x-60,y:e.y+60,g:gRoll(null,gR(LOOT.min.bossGear+(e.ultra?LOOT.min.bossGearUltra:0))),exp:time+60});banner=`🪨 +${n} Erz${e.ultra||e.end?' · 💠 +1 Seelenkristall':''}`;bannerT=2}
 function addCons(k){const b=GR.belt;let i=b.findIndex(x=>x&&x.k===k&&x.n<((typeof BMAX!=='undefined'&&BMAX[k])||3));if(i<0)i=b.indexOf(null);if(i<0){banner='🎒 Gürtel voll!';bannerT=1;return false}if(b[i])b[i].n++;else b[i]={k,n:1};return true}
 function useBelt(i){const s=GR&&GR.belt[i];if(!s)return;const C=BELTI[s.k];if((GR.cd[s.k]||0)>time)return;
  if(s.k==='heal')p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.4);
@@ -3156,8 +3189,8 @@ gRoll=function(s,r,z){const it=gRoll0(s,r,z);if(!it||it.set||it.u)return it;cons
  const v=GV[t];if(v){const c=v.filter(x=>it.r>=x[x.length-2]&&it.r<=x[x.length-1]);if(c.length){const x=choice(c);it.n=x[0];it.ico=x[1];if(t==='head')it.hat=x[2]}
   const ex=Object.keys(it.st).filter(k=>!(k in (GBASE[t]||{})));if(it.r>=1&&ex.length)it.n+=' '+GSUF[ex[0]]}
  const L=1+(S&&S.luck||0);
- if(it.r>=3&&Math.random()<.14*L){const ks=Object.keys(GUNQ).filter(k=>GUNQ[k].s===t);if(ks.length)return gMakeUnq(choice(ks),z)}
- if(it.r>=2&&GSLOTS.includes(t)&&Math.random()<.16*L)return gMakeSet(choice(Object.keys(GSETS)),t,it.r,z);
+ if(it.r>=LOOT.unqMin&&Math.random()<LOOT.unq*L){const ks=Object.keys(GUNQ).filter(k=>GUNQ[k].s===t);if(ks.length)return gMakeUnq(choice(ks),z)}
+ if(it.r>=LOOT.setMin&&GSLOTS.includes(t)&&Math.random()<LOOT.set*L)return gMakeSet(choice(Object.keys(GSETS)),t,it.r,z);
  return it};
 let gSetA={},gSetOld={};
 function gSetCount(){const c={};if(!GR)return c;for(const s in GR.eq){const it=GR.eq[s];if(it&&it.set)c[it.set]=(c[it.set]||0)+1}return c}
@@ -3208,7 +3241,7 @@ Object.assign(PXWN,{'Leichte Armbrust':'g_xbow','Schwere Armbrust':'g_xbow','Rep
  'Drachenzahn':'w_flamme','Ahnenfaust':'w_donner','Mondsichel':'w_sense','Blutdurst':'w_blutdolch','Weltenspalter':'w_henker','Sternenspeer':'w_magspeer','Frostseele':'w_blaustab','Windflüsterer':'w_flammstab'});
 PXWN['Windflüsterer']=PXI['w_bogen']!=null?'w_bogen':'w_stab';
 const rollWeapon0=rollWeapon;
-rollWeapon=function(a,b){let w=rollWeapon0(a,b);for(let i=0;i<6&&w&&WPN[w.base]&&WPN[w.base].uq&&Math.random()>.2;i++)w=rollWeapon0(a,b);return w};
+rollWeapon=function(a,b){let w=rollWeapon0(a,b);for(let i=0;i<LOOT.wUqTries&&w&&WPN[w.base]&&WPN[w.base].uq&&Math.random()>LOOT.wUqKeep;i++)w=rollWeapon0(a,b);return w};
 let grpL=[];
 function wLine(a,L,wd,dm,col,f){const c=Math.cos(a),s=Math.sin(a);for(const e of enemies){if(e.dead||e.under)continue;const dx=e.x-p.x,dy=e.y-p.y,t=dx*c+dy*s;if(t<0||t>L)continue;if(Math.abs(-dx*s+dy*c)<wd+e.r){hurt(e,D()*dm);if(f&&!e.dead)f(e)}}grpL.push({a,L,t:.18,col,w:wd})}
 function wRing(R,dm,f){for(const e of enemies){if(e.dead||e.under)continue;if(Math.hypot(e.x-p.x,e.y-p.y)<R+e.r){hurt(e,D()*dm);if(f&&!e.dead)f(e)}}}
@@ -3363,7 +3396,7 @@ const startWave1=startWave;startWave=function(){startWave1();try{if(area!=='worl
  for(let i=0;i<5;i++){const a=rnd(0,TAU),r=rnd(150,480);barrels.push({x:AX+Math.cos(a)*r,y:AY+Math.sin(a)*r,hp:1,red:Math.random()<.3})}}}catch(_){}};
 function breakBarrel(b){b.hp=0;try{vfx('poof',b.x,b.y,1);sfxPlay?snd('hit'):0}catch(_){}
  if(b.red){explode(b.x,b.y,110,D()*3);shake=Math.max(shake,.25);for(const o of barrels)if(o.hp>0&&Math.hypot(o.x-b.x,o.y-b.y)<110)setTimeout(()=>{if(o.hp>0)breakBarrel(o)},120)}
- const r=Math.random();if(r<.35)dropGem(b.x,b.y,3+p.lvl*.6);else if(r<.45)hearts.push({x:b.x,y:b.y});else if(r<.5&&GR){GR.mat.spl+=1;txt(b.x,b.y-20,'+1 🔹','#9df',14)}else if(r<.52)loot.push({x:b.x,y:b.y,g:gRoll(null,gR(0)),exp:time+40})}
+ const r=Math.random();if(r<.35)dropGem(b.x,b.y,3+p.lvl*.6);else if(r<.45)hearts.push({x:b.x,y:b.y});else if(r<.5&&GR){GR.mat.spl+=1;txt(b.x,b.y-20,'+1 🔹','#9df',14)}else if(r<.52)loot.push({x:b.x,y:b.y,g:gRoll(null,gR(LOOT.min.crate)),exp:time+40})}
 const attack1=attack;attack=function(a){attack1(a);try{const R=S.range*W.range*1.25;for(const b of barrels)if(b.hp>0&&Math.hypot(b.x-p.x,b.y-p.y)<R+20)breakBarrel(b);barrels=barrels.filter(b=>b.hp>0)}catch(_){}};
 function drawProps(cx,cy){const V=(x,y,r)=>x+r>cx&&x-r<cx+WW&&y+r>cy&&y-r<cy+H;try{
  for(const t of traps){if(!V(t.x,t.y,30))continue;const on=((time+t.ph)%3)>2.2;if(pixOn())pxD(on?'spk_u':'spk_d',t.x-cx,t.y-cy+16,38,1);else{ctx.fillStyle=on?'#ccc':'#555';ctx.fillRect(t.x-cx-15,t.y-cy-15,30,30)}}
@@ -3794,9 +3827,9 @@ function anDraw(cx,cy){if(!ANOK||!anOk())return;const V=(x,y)=>x>cx-80&&x<cx+WW+
 const drawPropsA=drawProps;drawProps=function(cx,cy){drawPropsA(cx,cy);try{anDraw(cx,cy)}catch(_){}};
 const HUNW=[{n:'🧪 2 Heiltränke',d:'Frisch gebraut aus Kräutern und Fett',c:{fell:2},f:()=>{addCons('heal');addCons('heal')}},
  {n:'💣 Bombe',d:'Mit Federzünder',c:{fell:1,feder:2},f:()=>addCons('bomb')},{n:'🔥 Wut-Elixier',d:'8 s doppelter Schaden + Tempo',c:{feder:4},f:()=>addCons('rage')},
- {n:'🧲 Magnet',d:'Holt alle Kristalle',c:{fell:2,feder:2},f:()=>addCons('magnet')},{n:'📦 Jägerkiste',d:'Ausrüstung, mindestens selten',c:{fell:5,feder:3},f:()=>queue.push({gear:gRoll(null,gR(1))})},
+ {n:'🧲 Magnet',d:'Holt alle Kristalle',c:{fell:2,feder:2},f:()=>addCons('magnet')},{n:'📦 Jägerkiste',d:'Ausrüstung, mindestens selten',c:{fell:5,feder:3},f:()=>queue.push({gear:gRoll(null,gR(LOOT.min.hunter))})},
  {n:'🗝 Truhenschlüssel',d:'Öffnet eine Schlosstruhe',c:{tro:4},f:()=>{GR.mat.kt=(GR.mat.kt||0)+1}},{n:'👑 Bossschlüssel',d:'Öffnet eine Boss-Schatzkammer',c:{tro:8},f:()=>{GR.mat.kb=(GR.mat.kb||0)+1}},
- {n:'🏆 Trophäenkiste',d:'Legendäre oder bessere Ausrüstung',c:{tro:12,fell:4},f:()=>queue.push({gear:gRoll(null,Math.max(3,gR(2)))})},{n:'👻 Seelen-Tausch',d:'+150 Seelen',c:{tro:5},f:()=>{M.souls+=150;saveMeta()}}];
+ {n:'🏆 Trophäenkiste',d:'Legendäre oder bessere Ausrüstung',c:{tro:12,fell:4},f:()=>queue.push({gear:gRoll(null,Math.max(LOOT.min.trophyMin,gR(LOOT.min.trophy)))})},{n:'👻 Seelen-Tausch',d:'+150 Seelen',c:{tro:5},f:()=>{M.souls+=150;saveMeta()}}];
 function hunCost(c){return Object.entries(c).map(([k,v])=>`${v} ${{fell:'Fell',feder:'Feder',tro:'🏅'}[k]}`).join(' · ')}
 function openHunter(){if(!hunter._w){hunter._w=1;sx('h_whistle',.35)}paused=true;mouse.down=false;mouse.r=false;const el=$('cards');el.innerHTML='';const m=GR.mat;
  $('upT').textContent=`🏹 JÄGER – Fell ${m.fell||0} · Feder ${m.feder||0} · 🏅 ${m.tro||0}`;
@@ -4442,7 +4475,7 @@ ELITE.push({k:'e_cap',n:'⛓ Grenzbrecher',d:'Hebt die Obergrenzen an: +2% Krit 
 // Flüche: Glut-Explosion + Zähler
 const killIT=kill;kill=function(e){const was=e&&e.killed;const r=killIT.apply(this,arguments);try{if(!was&&e&&!e.ally&&GR&&state==='play'){for(const s in GR.eq){const it=GR.eq[s];if(it&&it.cu!=null&&!it.cuB){it.cuK=(it.cuK||0)+1;if(it.cuK>=400){it.cuB=1;banner=`✨ Der Fluch kippt: ${GCUR[it.cu][2]}!`;bannerT=4;try{snd('evo');rebuild()}catch(_){}}}}
   const g=Object.values(GR.eq).find(it=>it&&it.cu===1);if(g){explode(e.x,e.y,70,D()*1.5);if(!g.cuB&&Math.hypot(p.x-e.x,p.y-e.y)<80+p.r&&p.inv<=0)p.hp=Math.max(1,p.hp-p.maxHp*.02)}
-  if(e.elite||e.boss){GR.pity=(GR.pity||0)+(e.boss?4:1);if(GR.pity>=30){GR.pity=0;loot.push({x:e.x,y:e.y+50,g:gRoll(null,3),exp:time+90});banner='🍀 Pech-Schutz: mythisches Item garantiert!';bannerT=3}}}}catch(_){}return r};
+  if(e.elite||e.boss){const P=LOOT.pity;GR.pity=(GR.pity||0)+(e.boss?P.boss:P.elite);if(GR.pity>=P.need){GR.pity=0;loot.push({x:e.x,y:e.y+50,g:gRoll(null,P.r),exp:time+90});banner='🍀 Pech-Schutz: mythisches Item garantiert!';bannerT=3}}}}catch(_){}return r};
 // Feinde skalieren leicht mit iLvl deiner Ausrüstung
 function ilAvg(){if(!GR)return 1;const v=Object.values(GR.eq).filter(x=>x&&x.il);return v.length?v.reduce((a,b)=>a+b.il,0)/v.length:1}
 const hurtIT=hurt;hurt=function(e,base){try{if(e&&!e.ally)base/=1+.05*(ilAvg()-1)}catch(_){}return hurtIT.apply(this,[e,base,...[].slice.call(arguments,2)])};
@@ -4563,10 +4596,10 @@ const invActXD=invAct;invAct=function(a){try{if(a==='sock'&&!Object.keys(M.endCl
 MODES.expedition={n:'🧭 Expedition',d:'5 Stockwerke à 4 Wellen (~15 min). Nach jedem Stockwerk wählst du einen von 3 Wegen: Schatz, Elite, Rast oder Fluch. Am Ende ein Ultra-Boss mit garantiertem Set-Teil.'};
 let EXP=null;
 const startRunXD=startRun;startRun=function(md,clsKey,sv,slot){EXP=null;if(md==='expedition'){EXP={fl:1,el:0,cu:0};md='endless'}mdNext=time+240;const r=startRunXD.call(this,md,clsKey,sv,slot);try{mdNext=240;if(EXP){banner='🧭 EXPEDITION – Stockwerk 1/5';bannerT=3}}catch(_){}return r};
-const EXPW=[['💰 Schatz','Eine Gold-Truhe und ein seltenes Ausrüstungsteil',()=>{queue.push('boss');loot.push({x:p.x+60,y:p.y,g:gRoll(null,2),exp:time+120})}],
+const EXPW=[['💰 Schatz','Eine Gold-Truhe und ein seltenes Ausrüstungsteil',()=>{queue.push('boss');loot.push({x:p.x+60,y:p.y,g:gRoll(null,LOOT.min.expTreasure),exp:time+120})}],
  ['☠ Elite','Nächstes Stockwerk: viel mehr Elite-Gegner – danach eine Ultra-Truhe',()=>{EXP.el=1}],
  ['🔥 Rast','Volle Heilung, +2 Schild-Ladungen und 2 Heiltränke',()=>{p.hp=p.maxHp;S.shield+=2;shieldC=Math.min(S.shield,shieldC+2);for(let i=0;i<2;i++)addCons('heal')}],
- ['💀 Fluch','Gegner +40% zäher auf dem nächsten Stockwerk – dafür ein mythisches Item',()=>{EXP.cu=1;loot.push({x:p.x+60,y:p.y,g:gRoll(null,3),exp:time+120})}]];
+ ['💀 Fluch','Gegner +40% zäher auf dem nächsten Stockwerk – dafür ein mythisches Item',()=>{EXP.cu=1;loot.push({x:p.x+60,y:p.y,g:gRoll(null,LOOT.min.expCurse),exp:time+120})}]];
 function expChoose(after){paused=true;mouse.down=false;$('upT').textContent=`🧭 Stockwerk ${EXP.fl-1} geschafft – wähle deinen Weg`;const el=$('cards');el.innerHTML='';const opts=EXPW.slice().sort(()=>Math.random()-.5).slice(0,3);
  opts.forEach((o,i)=>{const c=document.createElement('div');c.className='card noR';c.innerHTML=`<small>[${i+1}]</small><b style="font-size:20px">${o[0]}</b><p>${o[1]}</p>`;c.onclick=()=>{o[2]();closeOffer();after()};el.appendChild(c)});
  $('reroll').style.display='none';$('up').style.display='flex'}
@@ -4592,7 +4625,7 @@ const renderMenuXD=renderMenu;renderMenu=function(){renderMenuXD();try{const st=
 const spawnRivalE=spawnRival;spawnRival=function(){const r=spawnRivalE.apply(this,arguments);try{const e=enemies.find(x=>x.rival&&!x.dead);if(e&&GR){const n=Object.values(GR.eq).filter(Boolean).length;e.hp*=1+.08*n;e.max=e.hp;e.dmg*=1+.04*n;e.copy=Object.keys(GR.eq).filter(k=>GR.eq[k]);banner='👤 DEIN SCHATTEN trägt eine Kopie deiner Ausrüstung – besiege ihn und hol dir ein Teil!';bannerT=5}}catch(_){}return r};
 const killE=kill;kill=function(e){const was=e&&e.killed;const r=killE.apply(this,arguments);try{if(!was&&e&&e.rival&&GR&&e.copy&&e.copy.length){const s=choice(e.copy),src=GR.eq[s];if(src){const it=JSON.parse(JSON.stringify(src));it.lv=Math.min(5,(it.lv||0)+1);delete it.cu;delete it.cuR;delete it.cuB;it.n='Schatten-'+it.n.replace(/^(Perfekt|Edel|Rissig) /,'');loot.push({x:e.x,y:e.y+60,g:it,exp:time+300});setTimeout(()=>{banner=`👤 Der Schatten ließ fallen: ${it.n} (+1 verbessert)`;bannerT=4},2600)}}}catch(_){}return r};
 // Spezialhändler: nach 3 besiegten Eckbossen seltene Ware
-const merRollE=merRoll;merRoll=function(){merRollE.apply(this,arguments);try{if(FULL()&&lairs.filter(L=>L.idx<4&&L.dead).length>=3&&GR){merStock.push({n:'◆ Set-Teil',d:'Ein zufälliges mythisches Set-Teil',c:900,f:()=>{const sl=choice(GSLOTS);queue.push({gear:gMakeSet(choice(Object.keys(GSETS).filter(k=>gsSl(k).includes(sl))),sl,3)})}},{n:'✦ Mythisches Item',d:'Mythisch, mit Spezialeffekt',c:700,f:()=>{let it;for(let i=0;i<20;i++){it=gRoll(null,3);if(it.fx!=null)break}queue.push({gear:it})}});merStock.splice(0,0,...merStock.splice(-2))}}catch(_){}};
+const merRollE=merRoll;merRoll=function(){merRollE.apply(this,arguments);try{if(FULL()&&lairs.filter(L=>L.idx<4&&L.dead).length>=3&&GR){merStock.push({n:'◆ Set-Teil',d:'Ein zufälliges mythisches Set-Teil',c:900,f:()=>{const sl=choice(GSLOTS);queue.push({gear:gMakeSet(choice(Object.keys(GSETS).filter(k=>gsSl(k).includes(sl))),sl,3)})}},{n:'✦ Mythisches Item',d:'Mythisch, mit Spezialeffekt',c:700,f:()=>{let it;for(let i=0;i<20;i++){it=gRoll(null,LOOT.min.merchant);if(it.fx!=null)break}queue.push({gear:it})}});merStock.splice(0,0,...merStock.splice(-2))}}catch(_){}};
 // Modus-Feintuning
 const gRollE=gRoll;gRoll=function(s,r,z){const it=gRollE(s,r,z);try{if(mode==='bossrush'&&it&&!it.set&&!it.u&&GSLOTS.includes(it.t)){const ks=Object.keys(GSETS).filter(k=>gsSl(k).includes(it.t));return gMakeSet(choice(ks),it.t,Math.max(3,it.r),z)}}catch(_){}return it};
 const startRunE=startRun;startRun=function(md,clsKey,sv,slot){const r=startRunE.apply(this,arguments);try{if(!sv&&mode==='daily'&&GR){GR.eq.head=gRoll('head',2,1);GR.eq.amulet=gRoll('amulet',2,1);rebuild();setTimeout(()=>{banner='📅 Feste Start-Ausrüstung für alle: Helm + Amulett';bannerT=3},2500)}}catch(_){}return r};
