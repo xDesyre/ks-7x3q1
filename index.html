@@ -1220,8 +1220,8 @@ function makeRB(){const r={},nh=mode==='normal'||mode==='hardcore';if(mode==='sa
 function applyRB(){const r=RB;if(r.ug)S.ultGain*=r.ug;if(HAS('race'))S.xpMul*=2;if(omen==='gold')S.luck+=.2;if(omen==='elite')S.xpMul*=1.3;if(AR)AR.f();applyGear();if(pact){S.xpMul*=1+.5*pact;S.luck+=.3*pact}if(r.dmg)S.dmg*=r.dmg;if(r.spd)S.spd*=r.spd;if(r.hpM)p.maxHp=Math.round(p.maxHp*r.hpM);if(r.hp)p.maxHp+=r.hp;p.hp=p.maxHp;if(r.xp)S.xpMul*=r.xp;
  if(r.luck)S.luck+=r.luck;if(r.ura)S.uraLuck+=r.ura;if(tier===2)S.uraLuck+=.5;if(r.rev)S.revive+=r.rev;if(r.map)S.mapR=1.5;if(r.sh)S.shield+=r.sh}
 function rebuild(){const keepW=W,hpR=p.maxHp>0?p.hp/p.maxHp:1,hb=S.hb,h=hist.slice(),sc=shieldC;
- S=baseStats();p.maxHp=baseHp();lv={};lvR={};hist=[];CL.f();applyAch(false);applyRB();hist=[];for(const n of h)applyUp(n,1);
- W=keepW;S.hb=hb;S.revive=Math.max(0,S.revive-revUsed);p.hp=Math.max(1,p.maxHp*hpR);shieldC=Math.min(sc,S.shield);updSet()}
+ S=baseStats();p.maxHp=baseHp();lv={};lvR={};hist=[];CL.f();W=keepW;applyAch(false);applyRB();hist=[];for(const n of h)applyUp(n,1);
+ S.hb=hb;S.revive=Math.max(0,S.revive-revUsed);p.hp=Math.max(1,p.maxHp*hpR);shieldC=Math.min(sc,S.shield);updSet()}
 function swapUp(nw,old){const n=lv[old]||1,k=Math.min(BYN[nw].max,Math.max(1,Math.ceil(n/2)));hist=hist.filter(x=>x!==old);rebuild();applyUp(nw,k);banner=`🔄 ${old} → ${nw} (Stufe ${k})`;bannerT=2.5}
 
 // ===== QUESTS =====
@@ -1278,12 +1278,11 @@ function startRun(md,clsKey,sv,slot){tier=sv?(sv.tier||0):md==='daily'||md==='sa
  if(sv){skulls=new Set(sv.sk||[]);curse=sv.curse||null;wRef=sv.wRef||0;aRef=sv.aRef||0;wbT=sv.wbT||900;omen=sv.omen||null;RMUT=sv.rmut||{};if(sv.zt)for(let z=0;z<ZTYPES.length;z++)if(sv.zt[z])ZTYPES[z]=sv.zt[z];AR=ARM[sv.ar]||null;GR=gLoad(sv.gear);RB=sv.rb||{};applyRB();for(const n of sv.hist)applyUp(n,1);W=wMk(WPN[sv.w]||wStd(),sv.waff||{});
   time=sv.time;kills=sv.kills;bossKills=sv.bossKills;ultraKills=sv.ultraKills;endKills=sv.endKills;endeKilled=sv.endeKilled;
   bossCount=sv.bossCount;ultraCount=sv.ultraCount;moon=sv.moon;rerolls=sv.rerolls;ultC=sv.ultC;rushCount=sv.rushCount||0;
-  p.lvl=sv.p.lvl;p.xp=sv.p.xp;p.next=sv.p.next;p.hp=Math.min(p.maxHp,sv.p.hp);S.hb=sv.hb||0;
-  revUsed=Math.max(0,S.revive-(sv.revive||0));S.revive=sv.revive||0;
-  rebuild(); // Update 78 (Fund 6): Werte jetzt mit der geladenen Waffe neu berechnen (reset()/applyRB() liefen noch mit der Standardwaffe -> Klassenbonus doppelt/fehlend, Waffen-Zusatzwerte fehlten)
+  p.lvl=sv.p.lvl;p.xp=sv.p.xp;p.next=sv.p.next;S.hb=sv.hb||0;
+  pact=saveInt(sv.pact,0,3)?sv.pact:0;
   questsDone=sv.questsDone||0;if(sv.quests&&sv.quests.length)quests=sv.quests;
   miniKills=sv.miniKills||0;dungeonsDone=sv.dungeonsDone||0;arts=sv.arts||arts;forged=!!sv.forged;blessed=!!sv.blessed;
-  hiddenFound=sv.hiddenFound||0;if(Array.isArray(sv.hid))hidden=sv.hid.filter(h=>h&&isFinite(h.x)&&isFinite(h.y)).map(h=>({x:+h.x,y:+h.y,rev:!!h.rev,got:!!h.got}));else hidden.splice(0,Math.min(hidden.length,hiddenFound));
+  hiddenFound=saveInt(sv.hiddenFound,0)?sv.hiddenFound:0;restoreHidden(sv.hid);
   shardN=sv.shardN||0;secretFound=!!sv.secretFound;secretShard=!!sv.secretShard;
   if(FULL()){const sec=shards.find(s=>s.secret);
    if(secretShard)sec.got=true;else if(secretFound){Object.assign(sec,spotInZone(3,20));sec.secret=false}
@@ -1293,8 +1292,12 @@ function startRun(md,clsKey,sv,slot){tier=sv?(sv.tier||0):md==='daily'||md==='sa
    if(forged&&!W.noDrop)loot.push({x:sv.p.x+80,y:sv.p.y,w:wById('w_goetterbrecher')})}
   if(mode!=='endless'){p.x=sv.p.x;p.y=sv.p.y}else arena.wave=sv.wave||0;
   for(const L of lairs)if(sv.dead.includes(L.idx)){L.dead=true;L.awake=true}
-  ultUses=sv.ultUses||0;xqDone=sv.xqDone||0;if(sv.ally&&ALLY[sv.ally.t]){takeAlly(sv.ally.t,sv.ally.lvl,true);ally.xp=sv.ally.xp||0}bountyN=sv.bountyN||0;zeitlosN=sv.zeitlosN||0;rivalDone=!!sv.rivalDone;if(sv.pacts)pacts=sv.pacts;pact=sv.pact||0;echoC=sv.echoC||null;kingS=sv.kingS||null;if(sv.ritual&&FULL())ritual={...sv.ritual,ch:0,started:false};if(sv.bans!=null)bans=sv.bans;banRun=new Set(sv.ban||[]);legPity=sv.legPity||0;rivalN=sv.rivalN||0;if(sv.xq){xq=sv.xq;xq.end=time+(sv.xq.end-sv.time);if(xq.t0!=null)xq.t0=time}lastHitT=time;
+  ultUses=sv.ultUses||0;xqDone=sv.xqDone||0;if(sv.ally&&ALLY[sv.ally.t]){takeAlly(sv.ally.t,sv.ally.lvl,true);ally.xp=sv.ally.xp||0}bountyN=sv.bountyN||0;zeitlosN=sv.zeitlosN||0;rivalDone=!!sv.rivalDone;if(sv.pacts)pacts=sv.pacts;echoC=sv.echoC||null;kingS=sv.kingS||null;if(sv.ritual&&FULL())ritual={...sv.ritual,ch:0,started:false};if(sv.bans!=null)bans=sv.bans;banRun=new Set(sv.ban||[]);legPity=sv.legPity||0;rivalN=sv.rivalN||0;if(sv.xq){xq=sv.xq;xq.end=time+(sv.xq.end-sv.time);if(xq.t0!=null)xq.t0=time}lastHitT=time;
   cycle=sv.cycle||1;cyc0=sv.cyc0||0;cycD=sv.cycD||1;cycDm=sv.cycDm||1;endeN=sv.endeN!=null?sv.endeN:(endeKilled?1:0);endeCyc=sv.endeCyc||(endeKilled?1:0);
+   // Erst nach Ausruestung, Pakt, Booster-Historie und Begleiter zusammen neu berechnen.
+   rebuild();const remaining=saveInt(sv.revive,0)?Math.min(S.revive,sv.revive):0;
+   revUsed=S.revive-remaining;S.revive=remaining;
+   p.hp=Number.isFinite(sv.p.hp)?Math.max(1,Math.min(p.maxHp,sv.p.hp)):p.maxHp;
   if(sv.fog&&fogOn())fogDec(sv.fog);if(lv['Allwissen']){fogReset(true);for(const h of hidden)revH(h)}
   if(lairs.length&&lairs.filter(L=>L.dead&&L.idx<4).length===4&&endeCyc!==cycle)lairs.push({x:C,y:C,def:DASENDE,idx:4,awake:false,dead:false});
   if(endeCyc===cycle&&FULL()&&lairs.length)ngPortal={x:C,y:C-260};
@@ -1303,7 +1306,7 @@ function startRun(md,clsKey,sv,slot){tier=sv?(sv.tier||0):md==='daily'||md==='sa
  state='play';$('menu').style.display='none'}
 function saveGame(slot){if(mode==='hardcore'||mode==='daily')return false;
  const pos=area==='world'?{x:p.x,y:p.y}:arena.ret,wave=arena&&arena.type==='endless'?(arena.inWave?arena.wave-1:arena.wave):0;
- const d={v:15,deaths:slotDeaths,sk:[...skulls],curse,wRef,aRef,wbT,ar:AR?aLeg(AR):-1,arid:AR?AR.id:null,gear:gSave(),hid:hidden.map(h=>({x:h.x,y:h.y,rev:!!h.rev,got:!!h.got})),omen,rmut:RMUT,zt:ZTYPES,pact,pacts:pacts.map(P=>({x:P.x,y:P.y,used:P.used})),echoC,kingS,ritual:ritual&&!ritual.done?{st:ritual.st.map(({x,y,lit})=>({x,y,lit})),alt:ritual.alt}:null,tier,bans,ban:[...banRun],legPity,rivalDone,rivalN,ally:ally?{t:ally.t,lvl:ally.lvl,xp:ally.xp}:null,bountyN,zeitlosN,xq:xq&&xq.k!=='xboss'?xq:null,rb:RB,ultUses,xqDone,cycle,cyc0,cycD,cycDm,endeN,endeCyc,fog:fogOn()?fogEnc():null,mode,cls:CL.k,time,kills,bossKills,ultraKills,endKills,endeKilled,bossCount,ultraCount,moon,rerolls,ultC,rushCount,
+ const d={v:15,deaths:slotDeaths,sk:[...skulls],curse,wRef,aRef,wbT,ar:AR?aLeg(AR):-1,arid:AR?AR.id:null,gear:gSave(),hid:hidden.map(h=>({x:h.x,y:h.y,rev:!!h.rev,got:!!h.got,...(h.area?{area:{x:h.area.x,y:h.area.y}}:{})})),omen,rmut:RMUT,zt:ZTYPES,pact,pacts:pacts.map(P=>({x:P.x,y:P.y,used:P.used})),echoC,kingS,ritual:ritual&&!ritual.done?{st:ritual.st.map(({x,y,lit})=>({x,y,lit})),alt:ritual.alt}:null,tier,bans,ban:[...banRun],legPity,rivalDone,rivalN,ally:ally?{t:ally.t,lvl:ally.lvl,xp:ally.xp}:null,bountyN,zeitlosN,xq:xq&&xq.k!=='xboss'?xq:null,rb:RB,ultUses,xqDone,cycle,cyc0,cycD,cycDm,endeN,endeCyc,fog:fogOn()?fogEnc():null,mode,cls:CL.k,time,kills,bossKills,ultraKills,endKills,endeKilled,bossCount,ultraCount,moon,rerolls,ultC,rushCount,
   p:{x:pos.x,y:pos.y,hp:p.hp,lvl:p.lvl,xp:p.xp,next:p.next},hist,w:wLeg(W),wid:W.id,waff:W.aff||null,hb:S.hb,revive:S.revive,
   dead:lairs.filter(L=>L.dead).map(L=>L.idx),wave,questsDone,quests,miniKills,dungeonsDone,arts,forged,blessed,hiddenFound,shardN,secretFound,secretShard,
   miniDead:minis.filter(m=>m.dead).map(m=>m.idx),date:new Date().toLocaleString('de-DE')};
@@ -4833,8 +4836,24 @@ const renderSettingsAU=renderSettings;renderSettings=function(se,inP){renderSett
 // gSave speichert GR komplett ({...GR}), gLoad (Z.2490 + Wrapper Z.3972) übernahm aber nur eq/res/belt/mat/buys/bx.
 // Verloren gingen: pity (Pech-Schutz), tN/tF/tB/tRev (Trophäen-Bonus), arUp (Rüstungs-Verbesserung).
 // Jetzt: nur diese festen GR-Felder werden aus dem Spielstand übernommen und geprüft (Zahl bzw. einfaches Objekt); alles andere wird ignoriert. Neue GR-Felder hier eintragen. Alte Stände ohne diese Felder laden wie bisher.
-const GR_EXTRA={pity:0,tN:0,tF:0,tB:0,tRev:0,arUp:1};   // 0 = endliche Zahl, 1 = Objekt {i,lv,id}
-const gLoad78=gLoad;gLoad=function(o){const g=gLoad78(o);try{if(o&&typeof o==='object')for(const k of Object.keys(GR_EXTRA)){if(k in g||!Object.prototype.hasOwnProperty.call(o,k))continue;const v=o[k];if(!GR_EXTRA[k]){if(typeof v==='number'&&isFinite(v))g[k]=v}else if(v&&typeof v==='object'&&!Array.isArray(v)&&isFinite(v.lv)&&isFinite(v.i))g[k]={...v}}}catch(_){}return g};
+const saveInt=(v,min,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+const TREASURE_MAX=Math.max(...Object.keys(TBON).map(Number));
+const gLoad78=gLoad;
+gLoad=function(o){
+ const g=gLoad78(o);if(!o||typeof o!=='object')return g;
+ if(saveInt(o.pity,0,LOOT.pity.need-1))g.pity=o.pity;
+ if(saveInt(o.tN,1,TREASURE_MAX))g.tN=o.tN;
+ // tF zaehlt Funde ueber mehrere Zyklen. Nur tN ist auf vier begrenzt.
+ if(saveInt(o.tF,0))g.tF=o.tF;
+ const bonusMax=(g.tF||0)*(TBON[g.tN]||0);
+ if(Number.isFinite(o.tB)&&o.tB>=0&&o.tB<=bonusMax+1e-9*Math.max(1,bonusMax))g.tB=o.tB;
+ if(saveInt(o.tRev,0,1))g.tRev=o.tRev;
+ const up=o.arUp;
+ if(up&&typeof up==='object'&&!Array.isArray(up)&&saveInt(up.i,0,ARM.length-1)&&saveInt(up.lv,1,UPMAX)){
+  g.arUp={i:up.i,lv:up.lv,id:ARM[up.i].id};
+ }
+ return g;
+};
 
 // ===== STABILE IDs + SPIELSTAND-MIGRATION (Update 78, Schritt 2b): Waffen und Rüstungen =====
 // Jede Waffe (WPN/WPN2) und Rüstung (ARM) hat eine feste id direkt im Tabelleneintrag (z. B. 'w_kriegsaxt'). Namen dürfen sich ändern, ids nie.
@@ -4851,8 +4870,8 @@ const wLeg=w=>{const i=WPN_LEGACY.indexOf(w&&w.id);if(i>=0)return i;const b=w?WP
 const aLeg=a=>{const i=ARM_LEGACY.indexOf(a&&a.id);if(i>=0)return i;const b=ARM.indexOf(a);return b>=0?b:0};
 // Auflösen: id → alte Position über die eingefrorene Liste. Nur Positionen JENSEITS der eingefrorenen Liste gelten als aktuelle Tabellenposition.
 // Ist die Legacy-id nicht mehr vorhanden (Eintrag entfernt), gibt es null (nie ein falscher Gegenstand).
-const wFind=(id,idx)=>wById(id)||(idx!=null&&idx>=0&&(idx<WPN_LEGACY.length?wById(WPN_LEGACY[idx]):WPN[idx]))||null;
-const aFind=(id,idx)=>aById(id)||(idx!=null&&idx>=0&&(idx<ARM_LEGACY.length?aById(ARM_LEGACY[idx]):ARM[idx]))||null;
+const wFind=(id,idx)=>wById(id)||(saveInt(idx,0)&&(idx<WPN_LEGACY.length?wById(WPN_LEGACY[idx]):WPN[idx]))||null;
+const aFind=(id,idx)=>aById(id)||(saveInt(idx,0)&&(idx<ARM_LEGACY.length?aById(ARM_LEGACY[idx]):ARM[idx]))||null;
 // Speichern: saveGame (Z.1294) schreibt w/wid, ar/arid, hid direkt in EINEM Schreibvorgang. Hier: Reserve-Einträge und arUp zusätzlich mit id; Position aus der eingefrorenen Liste
 const gSave78=gSave;gSave=function(){const g=gSave78.apply(this,arguments);if(!g)return g;try{
  g.res=g.res.map((o,i)=>{const s=GR.res[i];if(!o||!s)return o;if(o.w!=null)return{...o,w:wLeg(s),wid:s.id};if(o.a!=null)return{...o,a:aLeg(s),aid:s.id};return o});
@@ -4865,9 +4884,26 @@ function ksMigrate(sv){
  const g=sv.gear;if(g&&typeof g==='object'){
   if(Array.isArray(g.res))g.res=g.res.map(x=>{if(!x||typeof x!=='object')return x;if(x.w!=null){const b=wFind(x.wid,x.w);if(!b)return null;x.w=WPN.indexOf(b)}else if(x.a!=null){const b=aFind(x.aid,x.a);if(!b)return null;x.a=ARM.indexOf(b)}return x});
   if(g.arUp&&typeof g.arUp==='object'){const b=(g.arUp.id&&aById(g.arUp.id))||aFind(null,g.arUp.i);if(b)g.arUp.i=ARM.indexOf(b);else delete g.arUp}}}
-// Schätze: Stände ohne hid (vor Update 78) kennen die Positionen der versteckten Schätze nicht. Fehlende Schätze werden neu verteilt (Anzahl = tN − bereits gefunden), damit die Anzeige "x/tN" erreichbar bleibt. Bonus (tB/tF) bleibt unverändert, kein doppeltes Vergeben.
-function ksFixHidden(sv){if(!sv||Array.isArray(sv.hid)||!FULL()||mode==='sandbox'||!GR||!GR.tN)return;const want=Math.max(0,GR.tN-Math.max(GR.tF||0,hiddenFound));hidden=hidden.filter(h=>h.got);for(let i=0;i<want;i++)hidden.push({...spotInZone(1+Math.floor(Math.random()*6)),rev:false,got:false})}
-const startRun78=startRun;startRun=function(md,clsKey,sv,slot){if(sv){try{ksMigrate(sv)}catch(_){}}const r=startRun78.apply(this,arguments);if(sv){try{ksFixHidden(sv)}catch(_){}}return r};
+// Alte Staende haben keine Koordinaten. Rekonstruiere nur die im Run fehlenden Schätze.
+function readHidden(list){
+ if(!Array.isArray(list)||list.length>TREASURE_MAX)return null;
+ const pos=(h,min,max)=>h&&Number.isFinite(h.x)&&Number.isFinite(h.y)&&h.x>=min&&h.x<=max&&h.y>=min&&h.y<=max;
+ if(!list.every(h=>pos(h,0,WORLD)&&typeof h.rev==='boolean'&&typeof h.got==='boolean'))return null;
+ return list.filter(h=>!h.got).map(h=>{
+  const out={x:h.x,y:h.y,rev:h.rev,got:false};
+  if(pos(h.area,-420,WORLD+420))out.area={x:h.area.x,y:h.area.y};
+  return out;
+ });
+}
+function restoreHidden(list){
+ const saved=readHidden(list);
+ if(saved){hidden=saved;return}
+ if(!FULL()||mode==='sandbox'||!GR.tN){hidden.splice(0,Math.min(hidden.length,hiddenFound));return}
+ const want=Math.max(0,GR.tN-Math.max(GR.tF||0,hiddenFound));
+ hidden=[];
+ for(let i=0;i<want;i++)hidden.push({...spotInZone(1+Math.floor(Math.random()*6)),rev:false,got:false});
+}
+const startRun78=startRun;startRun=function(md,clsKey,sv,slot){if(sv){try{ksMigrate(sv)}catch(_){}}return startRun78.apply(this,arguments)};
 </script>
 </body>
 </html>
