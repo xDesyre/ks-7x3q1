@@ -222,69 +222,69 @@ function arenaClamp(o){const dx=o.x-AX,dy=o.y-AY,d=Math.hypot(dx,dy);if(d>ARR-o.
 
 // ===== WAFFEN =====
 const WPN=[
- {n:'Rostiges Schwert',r:0,dmg:1,atk:1,range:1,arc:1.9,col:'#dddddd',d:'Solide Standardklinge'},
- {n:'Kriegsaxt',r:1,dmg:2.2,atk:1.7,range:1.1,arc:4.7,col:'#cc9966',d:'Langsam, trifft fast rundherum'},
- {n:'Zwillingsdolche',r:1,dmg:.55,atk:.45,range:.8,arc:1.4,crit:.15,col:'#99ccff',d:'Rasend schnell, +15% Krit'},
- {n:'Langspeer',r:1,dmg:1.3,atk:1.1,range:1.9,arc:.7,col:'#ddaa88',d:'Riesige Reichweite, schmaler Stoß'},
- {n:'Flammenschwert',r:2,dmg:1.4,atk:.9,range:1.1,arc:2.1,sp:'burn',col:'#ff6633',d:'Treffer setzen Gegner in Brand'},
- {n:'Eisbrecher',r:2,dmg:1.6,atk:1.1,range:1.2,arc:2.2,sp:'freeze',col:'#88ddff',d:'Treffer verlangsamen Gegner stark'},
- {n:'Henkersbeil',r:2,dmg:2.5,atk:1.5,range:1.2,arc:2.6,sp:'execute',col:'#cc3333',d:'Gegner unter 15% HP sterben sofort'},
- {n:'Donnerhammer',r:3,dmg:2.8,atk:1.3,range:1.3,arc:3.2,sp:'thunder',col:'#ffff66',d:'30% Chance auf Kettenblitz pro Treffer'},
- {n:'Sense des Todes',r:3,dmg:2,atk:.9,range:1.6,arc:3.6,sp:'reap',ls:.05,col:'#aa66ff',d:'Riesiger Bogen, +5% Lebensraub'},
- {n:'Weltenklinge',r:4,dmg:4,atk:.7,range:2,arc:2.6,sp:'wave',slashes:1,breaker:1,col:'#ffffff',d:'Klingenwellen, +1 Schlagrichtung, verwundet Endbosse'},
- {n:'Götterbrecher',r:4,dmg:3,atk:.8,range:1.5,arc:3,sp:'thunder',breaker:1,noDrop:1,col:'#ffd700',d:'Aus 3 Artefakten geschmiedet. Verwundet Endbosse, Blitze bei Treffern'},
- {n:'Klinge des Anbeginns',r:4,dmg:6,atk:.6,range:2.2,arc:3.4,sp:'wave',slashes:2,ls:.03,breaker:1,noDrop:1,col:'#77ffff',d:'Beute von DAS ENDE. Klingenwellen, +2 Schlagrichtungen, +3% Lebensraub, verwundet Endbosse'},
- {n:'Frostzahn',r:4,dmg:3.5,atk:.75,range:1.6,arc:3,sp:'freeze',slashes:1,breaker:1,noDrop:1,col:'#aef',d:'Beute aus dem Ewigen Eis. +1 Richtung, verlangsamt, verwundet Endbosse'},
- {n:'Höllenklinge',r:4,dmg:4.5,atk:.8,range:1.5,arc:3,sp:'burn',ls:.03,breaker:1,noDrop:1,col:'#f50',d:'Beute aus dem Höllenschlund. Setzt alles in Brand, +3% Lebensraub'},
- {n:'Sternensplitter',r:4,dmg:5,atk:.6,range:2,arc:3,sp:'thunder',crit:.2,slashes:1,breaker:1,noDrop:1,col:'#c9f',d:'Beute aus der Sternenleere. +20% Krit, Blitze, +1 Richtung'},
- {n:'Seelenschnitter',r:4,dmg:7,atk:.65,range:2.2,arc:3.6,sp:'execute',ls:.05,slashes:2,breaker:1,noDrop:1,col:'#8f8',d:'Beute aus dem Totenreich. Hinrichtung, +5% Lebensraub, +2 Richtungen'},
- {n:'Holzkeule',g:'keule',r:0,dmg:1.3,atk:1.25,range:.95,arc:2.2,col:'#a87a4a',d:'Schwer und einfach'},
- {n:'Kampfstab',g:'stab',r:0,dmg:.85,atk:.85,range:1.35,arc:2.4,col:'#c9a46a',d:'Lang und schnell'},
- {n:'Handbeil',g:'axt',r:0,dmg:1.25,atk:1.15,range:.95,arc:2.4,col:'#bbb',d:'Kleine Axt, guter Schwung'},
- {n:'Jagdmesser',g:'dolch',r:0,dmg:.7,atk:.6,range:.8,arc:1.6,crit:.08,col:'#ccd',d:'Flink, +8% Krit'},
- {n:'Breitschwert',g:'schwert',r:1,dmg:1.4,atk:1.1,range:1.1,arc:2.2,col:'#dde',d:'Breite Klinge, solide'},
- {n:'Streitkolben',g:'keule',r:1,dmg:1.8,atk:1.35,range:1,arc:2.6,col:'#99a',d:'Zertrümmert alles'},
- {n:'Hellebarde',g:'speer',r:1,dmg:1.6,atk:1.3,range:1.8,arc:1.4,col:'#bcd',d:'Lange Stangenwaffe'},
- {n:'Runenstab',g:'stab',r:1,dmg:1.1,atk:.85,range:1.5,arc:2.6,col:'#8cf',d:'Leuchtende Runen, weiter Bogen'},
- {n:'Sichel',g:'sense',r:1,dmg:1,atk:.8,range:1.2,arc:3,ls:.02,col:'#cdd',d:'Weiter Bogen, +2% Lebensraub'},
- {n:'Giftdolch',g:'dolch',r:2,dmg:.8,atk:.5,range:.85,arc:1.6,crit:.12,sp:'burn',col:'#8f6',d:'Vergiftet Gegner, +12% Krit'},
- {n:'Kriegshammer',g:'hammer',r:2,dmg:2.4,atk:1.45,range:1.2,arc:3,sp:'thunder',col:'#dd9',d:'Donnernde Schläge'},
- {n:'Dreizack',g:'speer',r:2,dmg:1.7,atk:1.05,range:1.9,arc:1.2,sp:'freeze',col:'#7df',d:'Lang, verlangsamt Gegner'},
- {n:'Glutkeule',g:'keule',r:2,dmg:2,atk:1.25,range:1.05,arc:2.8,sp:'burn',col:'#f84',d:'Setzt Gegner in Brand'},
- {n:'Blutsense',g:'sense',r:3,dmg:2.2,atk:.95,range:1.6,arc:3.6,ls:.06,col:'#d24',d:'Riesiger Bogen, +6% Lebensraub'},
- {n:'Sturmstab',g:'stab',r:3,dmg:1.8,atk:.8,range:1.7,arc:3,sp:'thunder',col:'#9cf',d:'Blitze bei Treffern'},
- {n:'Drachenaxt',g:'axt',r:3,dmg:3,atk:1.4,range:1.25,arc:4.2,sp:'burn',col:'#f63',d:'Brennt, trifft fast rundherum'},
- {n:'Feuerstab',r:1,dmg:1.05,atk:1,range:1.2,arc:1.4,sp:'burn',col:'#ff7733',g:'stab',d:'Wirkt Feuerbälle, die Gegner in Brand setzen'},
- {n:'Froststab',r:2,dmg:1.2,atk:1,range:1.25,arc:1.4,sp:'freeze',col:'#88ddff',g:'stab',d:'Wirkt Eissplitter, die Gegner verlangsamen'},
- {n:'Arkanstab',r:3,dmg:1.5,atk:.9,range:1.3,arc:1.5,col:'#cc88ff',g:'stab',d:'Wirkt zielsuchende Arkanblitze, die durchschlagen'},
- {n:'Jagdbogen',r:0,dmg:.9,atk:.95,range:1.3,arc:1,col:'#b98a52',g:'bogen',d:'Schießt bei jedem Angriff einen Pfeil'},
- {n:'Langbogen',r:1,dmg:1.1,atk:1.05,range:1.6,arc:.9,col:'#a0703a',g:'bogen',d:'Weite Pfeile, die zwei Gegner durchschlagen'},
- {n:'Elfenbogen',r:2,dmg:1.15,atk:.8,range:1.5,arc:.9,crit:.12,col:'#9be07a',g:'bogen',d:'Schnelle Doppelpfeile, +12% Krit'},
- {n:'Sturmbogen',r:3,dmg:1.4,atk:.9,range:1.6,arc:1,sp:'thunder',col:'#ffe066',g:'bogen',d:'Pfeile entladen Kettenblitze'}
+ {id:'w_rostiges_schwert',n:'Rostiges Schwert',r:0,dmg:1,atk:1,range:1,arc:1.9,col:'#dddddd',d:'Solide Standardklinge'},
+ {id:'w_kriegsaxt',n:'Kriegsaxt',r:1,dmg:2.2,atk:1.7,range:1.1,arc:4.7,col:'#cc9966',d:'Langsam, trifft fast rundherum'},
+ {id:'w_zwillingsdolche',n:'Zwillingsdolche',r:1,dmg:.55,atk:.45,range:.8,arc:1.4,crit:.15,col:'#99ccff',d:'Rasend schnell, +15% Krit'},
+ {id:'w_langspeer',n:'Langspeer',r:1,dmg:1.3,atk:1.1,range:1.9,arc:.7,col:'#ddaa88',d:'Riesige Reichweite, schmaler Stoß'},
+ {id:'w_flammenschwert',n:'Flammenschwert',r:2,dmg:1.4,atk:.9,range:1.1,arc:2.1,sp:'burn',col:'#ff6633',d:'Treffer setzen Gegner in Brand'},
+ {id:'w_eisbrecher',n:'Eisbrecher',r:2,dmg:1.6,atk:1.1,range:1.2,arc:2.2,sp:'freeze',col:'#88ddff',d:'Treffer verlangsamen Gegner stark'},
+ {id:'w_henkersbeil',n:'Henkersbeil',r:2,dmg:2.5,atk:1.5,range:1.2,arc:2.6,sp:'execute',col:'#cc3333',d:'Gegner unter 15% HP sterben sofort'},
+ {id:'w_donnerhammer',n:'Donnerhammer',r:3,dmg:2.8,atk:1.3,range:1.3,arc:3.2,sp:'thunder',col:'#ffff66',d:'30% Chance auf Kettenblitz pro Treffer'},
+ {id:'w_sense_des_todes',n:'Sense des Todes',r:3,dmg:2,atk:.9,range:1.6,arc:3.6,sp:'reap',ls:.05,col:'#aa66ff',d:'Riesiger Bogen, +5% Lebensraub'},
+ {id:'w_weltenklinge',n:'Weltenklinge',r:4,dmg:4,atk:.7,range:2,arc:2.6,sp:'wave',slashes:1,breaker:1,col:'#ffffff',d:'Klingenwellen, +1 Schlagrichtung, verwundet Endbosse'},
+ {id:'w_goetterbrecher',n:'Götterbrecher',r:4,dmg:3,atk:.8,range:1.5,arc:3,sp:'thunder',breaker:1,noDrop:1,col:'#ffd700',d:'Aus 3 Artefakten geschmiedet. Verwundet Endbosse, Blitze bei Treffern'},
+ {id:'w_klinge_des_anbeginns',n:'Klinge des Anbeginns',r:4,dmg:6,atk:.6,range:2.2,arc:3.4,sp:'wave',slashes:2,ls:.03,breaker:1,noDrop:1,col:'#77ffff',d:'Beute von DAS ENDE. Klingenwellen, +2 Schlagrichtungen, +3% Lebensraub, verwundet Endbosse'},
+ {id:'w_frostzahn',n:'Frostzahn',r:4,dmg:3.5,atk:.75,range:1.6,arc:3,sp:'freeze',slashes:1,breaker:1,noDrop:1,col:'#aef',d:'Beute aus dem Ewigen Eis. +1 Richtung, verlangsamt, verwundet Endbosse'},
+ {id:'w_hoellenklinge',n:'Höllenklinge',r:4,dmg:4.5,atk:.8,range:1.5,arc:3,sp:'burn',ls:.03,breaker:1,noDrop:1,col:'#f50',d:'Beute aus dem Höllenschlund. Setzt alles in Brand, +3% Lebensraub'},
+ {id:'w_sternensplitter',n:'Sternensplitter',r:4,dmg:5,atk:.6,range:2,arc:3,sp:'thunder',crit:.2,slashes:1,breaker:1,noDrop:1,col:'#c9f',d:'Beute aus der Sternenleere. +20% Krit, Blitze, +1 Richtung'},
+ {id:'w_seelenschnitter',n:'Seelenschnitter',r:4,dmg:7,atk:.65,range:2.2,arc:3.6,sp:'execute',ls:.05,slashes:2,breaker:1,noDrop:1,col:'#8f8',d:'Beute aus dem Totenreich. Hinrichtung, +5% Lebensraub, +2 Richtungen'},
+ {id:'w_holzkeule',n:'Holzkeule',g:'keule',r:0,dmg:1.3,atk:1.25,range:.95,arc:2.2,col:'#a87a4a',d:'Schwer und einfach'},
+ {id:'w_kampfstab',n:'Kampfstab',g:'stab',r:0,dmg:.85,atk:.85,range:1.35,arc:2.4,col:'#c9a46a',d:'Lang und schnell'},
+ {id:'w_handbeil',n:'Handbeil',g:'axt',r:0,dmg:1.25,atk:1.15,range:.95,arc:2.4,col:'#bbb',d:'Kleine Axt, guter Schwung'},
+ {id:'w_jagdmesser',n:'Jagdmesser',g:'dolch',r:0,dmg:.7,atk:.6,range:.8,arc:1.6,crit:.08,col:'#ccd',d:'Flink, +8% Krit'},
+ {id:'w_breitschwert',n:'Breitschwert',g:'schwert',r:1,dmg:1.4,atk:1.1,range:1.1,arc:2.2,col:'#dde',d:'Breite Klinge, solide'},
+ {id:'w_streitkolben',n:'Streitkolben',g:'keule',r:1,dmg:1.8,atk:1.35,range:1,arc:2.6,col:'#99a',d:'Zertrümmert alles'},
+ {id:'w_hellebarde',n:'Hellebarde',g:'speer',r:1,dmg:1.6,atk:1.3,range:1.8,arc:1.4,col:'#bcd',d:'Lange Stangenwaffe'},
+ {id:'w_runenstab',n:'Runenstab',g:'stab',r:1,dmg:1.1,atk:.85,range:1.5,arc:2.6,col:'#8cf',d:'Leuchtende Runen, weiter Bogen'},
+ {id:'w_sichel',n:'Sichel',g:'sense',r:1,dmg:1,atk:.8,range:1.2,arc:3,ls:.02,col:'#cdd',d:'Weiter Bogen, +2% Lebensraub'},
+ {id:'w_giftdolch',n:'Giftdolch',g:'dolch',r:2,dmg:.8,atk:.5,range:.85,arc:1.6,crit:.12,sp:'burn',col:'#8f6',d:'Vergiftet Gegner, +12% Krit'},
+ {id:'w_kriegshammer',n:'Kriegshammer',g:'hammer',r:2,dmg:2.4,atk:1.45,range:1.2,arc:3,sp:'thunder',col:'#dd9',d:'Donnernde Schläge'},
+ {id:'w_dreizack',n:'Dreizack',g:'speer',r:2,dmg:1.7,atk:1.05,range:1.9,arc:1.2,sp:'freeze',col:'#7df',d:'Lang, verlangsamt Gegner'},
+ {id:'w_glutkeule',n:'Glutkeule',g:'keule',r:2,dmg:2,atk:1.25,range:1.05,arc:2.8,sp:'burn',col:'#f84',d:'Setzt Gegner in Brand'},
+ {id:'w_blutsense',n:'Blutsense',g:'sense',r:3,dmg:2.2,atk:.95,range:1.6,arc:3.6,ls:.06,col:'#d24',d:'Riesiger Bogen, +6% Lebensraub'},
+ {id:'w_sturmstab',n:'Sturmstab',g:'stab',r:3,dmg:1.8,atk:.8,range:1.7,arc:3,sp:'thunder',col:'#9cf',d:'Blitze bei Treffern'},
+ {id:'w_drachenaxt',n:'Drachenaxt',g:'axt',r:3,dmg:3,atk:1.4,range:1.25,arc:4.2,sp:'burn',col:'#f63',d:'Brennt, trifft fast rundherum'},
+ {id:'w_feuerstab',n:'Feuerstab',r:1,dmg:1.05,atk:1,range:1.2,arc:1.4,sp:'burn',col:'#ff7733',g:'stab',d:'Wirkt Feuerbälle, die Gegner in Brand setzen'},
+ {id:'w_froststab',n:'Froststab',r:2,dmg:1.2,atk:1,range:1.25,arc:1.4,sp:'freeze',col:'#88ddff',g:'stab',d:'Wirkt Eissplitter, die Gegner verlangsamen'},
+ {id:'w_arkanstab',n:'Arkanstab',r:3,dmg:1.5,atk:.9,range:1.3,arc:1.5,col:'#cc88ff',g:'stab',d:'Wirkt zielsuchende Arkanblitze, die durchschlagen'},
+ {id:'w_jagdbogen',n:'Jagdbogen',r:0,dmg:.9,atk:.95,range:1.3,arc:1,col:'#b98a52',g:'bogen',d:'Schießt bei jedem Angriff einen Pfeil'},
+ {id:'w_langbogen',n:'Langbogen',r:1,dmg:1.1,atk:1.05,range:1.6,arc:.9,col:'#a0703a',g:'bogen',d:'Weite Pfeile, die zwei Gegner durchschlagen'},
+ {id:'w_elfenbogen',n:'Elfenbogen',r:2,dmg:1.15,atk:.8,range:1.5,arc:.9,crit:.12,col:'#9be07a',g:'bogen',d:'Schnelle Doppelpfeile, +12% Krit'},
+ {id:'w_sturmbogen',n:'Sturmbogen',r:3,dmg:1.4,atk:.9,range:1.6,arc:1,sp:'thunder',col:'#ffe066',g:'bogen',d:'Pfeile entladen Kettenblitze'}
 ];
 {const G={'Rostiges Schwert':'schwert','Kriegsaxt':'axt','Zwillingsdolche':'dolch','Langspeer':'speer','Flammenschwert':'schwert','Eisbrecher':'hammer','Henkersbeil':'axt','Donnerhammer':'hammer','Sense des Todes':'sense','Weltenklinge':'schwert','Götterbrecher':'hammer','Klinge des Anbeginns':'schwert','Frostzahn':'schwert','Höllenklinge':'schwert','Sternensplitter':'dolch','Seelenschnitter':'sense'};WPN.forEach((w,i)=>{w.g=w.g||G[w.n]||'schwert';w.wpn=1;w.base=i})}
 const WG={schwert:['Schwert','⚔','sword'],axt:['Axt','🪓','axe'],dolch:['Dolch','🗡','dagger'],speer:['Speer','🔱','spear'],hammer:['Hammer','🔨','hammer'],sense:['Sense','🌙','scythe'],keule:['Keule','🏏','club'],stab:['Stab','🪄','staff'],bogen:['Bogen','🏹','bow']};
 const CPREF={krieger:'schwert',berserk:'axt',assassine:'dolch',paladin:'hammer',nekro:'sense',magier:'stab',waldlaeufer:'speer',blutmagier:'sense',ewiger:'schwert'};
 const WAF={dmg:['⚔ Schaden',.06,1],atk:['⚡ Angriffstempo',.05,1],crit:['🎯 Krit-Chance',.03,1],critD:['💥 Krit-Schaden',.15,1],ls:['🩸 Lebensraub',.015,1],range:['📏 Reichweite',.06,1]};
-function wMk(b,aff){if(!b)b=WPN[0];const w={...b,base:WPN.indexOf(b)>=0?WPN.indexOf(b):b.base,wpn:1};if(aff===undefined){aff={};const ks=Object.keys(WAF);for(let i=0;i<b.r&&ks.length;i++){const k=ks.splice(Math.floor(Math.random()*ks.length),1)[0];aff[k]=WAF[k][1]*(1+b.r*.25)*rnd(.7,1.2)}}w.aff=aff||{};return w}
+function wMk(b,aff){if(!b)b=wStd();const w={...b,base:WPN.indexOf(b)>=0?WPN.indexOf(b):b.base,wpn:1};if(aff===undefined){aff={};const ks=Object.keys(WAF);for(let i=0;i<b.r&&ks.length;i++){const k=ks.splice(Math.floor(Math.random()*ks.length),1)[0];aff[k]=WAF[k][1]*(1+b.r*.25)*rnd(.7,1.2)}}w.aff=aff||{};return w}
 function wBase(w){return w&&w.base!=null?w.base:WPN.indexOf(w)}
 function wAffTxt(w){const a=w.aff||{},t=Object.keys(a).map(k=>`${WAF[k][0]} +${Math.round(a[k]*1000)/10}%`);return t.length?'<br><span style="color:#9cf">'+t.join(' · ')+'</span>':''}
 const ARM=[
- {n:'Lederwams',r:0,col:'#a87',d:'+25 Max-HP',f:()=>{p.maxHp+=25}},
- {n:'Reisemantel',r:0,col:'#998',d:'+8% Lauftempo, +10 Max-HP',f:()=>{S.spd*=1.08;p.maxHp+=10}},
- {n:'Kettenhemd',r:1,col:'#aab',d:'−10% erlittener Schaden, +30 Max-HP',f:()=>{S.dr+=.1;p.maxHp+=30}},
- {n:'Waldläufermantel',r:1,col:'#6a4',d:'+12% Lauftempo, 8% Ausweichen',f:()=>{S.spd*=1.12;S.dodge+=.08}},
- {n:'Dornenweste',r:1,col:'#7a5',d:'Angreifer erleiden Dornenschaden, +20 Max-HP',f:()=>{S.thorns+=1;p.maxHp+=20}},
- {n:'Plattenpanzer',r:2,col:'#ccd',d:'−22% erlittener Schaden, +70 Max-HP, −6% Tempo',f:()=>{S.dr+=.22;p.maxHp+=70;S.spd*=.94}},
- {n:'Vampirgewand',r:2,col:'#a13',d:'+4% Lebensraub, +3 HP/s',f:()=>{S.ls+=.04;S.regen+=3}},
- {n:'Magierrobe',r:2,col:'#74f',d:'Ulti lädt 40% schneller, +15% XP',f:()=>{S.ultGain*=1.4;S.xpMul*=1.15}},
- {n:'Schattenumhang',r:2,col:'#445',d:'18% Ausweichen, +10% Schaden',f:()=>{S.dodge+=.18;S.dmg*=1.1}},
- {n:'Drachenschuppen',r:3,col:'#d52',d:'−28% erlittener Schaden, +120 Max-HP, +2 HP/s',f:()=>{S.dr+=.28;p.maxHp+=120;S.regen+=2}},
- {n:'Sturmharnisch',r:3,col:'#9bf',d:'+20% Angriffstempo, Dornen ×2, 10% Ausweichen',f:()=>{S.atk/=1.2;S.thorns+=2;S.dodge+=.1}},
- {n:'Phönixgewand',r:3,col:'#f93',d:'+1 Wiederbelebung (nicht Hardcore), +60 Max-HP',f:()=>{if(mode!=='hardcore')S.revive+=1;p.maxHp+=60}},
- {n:'Götterharnisch',r:4,col:'#fff7a0',d:'−35% erlittener Schaden, +250 Max-HP, +6 HP/s',f:()=>{S.dr+=.35;p.maxHp+=250;S.regen+=6}},
- {n:'Rüstung der Leere',r:4,col:'#c6f',d:'25% Ausweichen, +30% Schaden, +15% Tempo',f:()=>{S.dodge+=.25;S.dmg*=1.3;S.spd*=1.15}},
- {n:'Kaiserliche Ornat',r:4,col:'#fc3',d:'+30% Glück, +30% XP, +1 Schild-Ladung, +100 Max-HP',f:()=>{S.luck+=.3;S.xpMul*=1.3;S.shield+=1;p.maxHp+=100}}];
+ {id:'a_lederwams',n:'Lederwams',r:0,col:'#a87',d:'+25 Max-HP',f:()=>{p.maxHp+=25}},
+ {id:'a_reisemantel',n:'Reisemantel',r:0,col:'#998',d:'+8% Lauftempo, +10 Max-HP',f:()=>{S.spd*=1.08;p.maxHp+=10}},
+ {id:'a_kettenhemd',n:'Kettenhemd',r:1,col:'#aab',d:'−10% erlittener Schaden, +30 Max-HP',f:()=>{S.dr+=.1;p.maxHp+=30}},
+ {id:'a_waldlaeufermantel',n:'Waldläufermantel',r:1,col:'#6a4',d:'+12% Lauftempo, 8% Ausweichen',f:()=>{S.spd*=1.12;S.dodge+=.08}},
+ {id:'a_dornenweste',n:'Dornenweste',r:1,col:'#7a5',d:'Angreifer erleiden Dornenschaden, +20 Max-HP',f:()=>{S.thorns+=1;p.maxHp+=20}},
+ {id:'a_plattenpanzer',n:'Plattenpanzer',r:2,col:'#ccd',d:'−22% erlittener Schaden, +70 Max-HP, −6% Tempo',f:()=>{S.dr+=.22;p.maxHp+=70;S.spd*=.94}},
+ {id:'a_vampirgewand',n:'Vampirgewand',r:2,col:'#a13',d:'+4% Lebensraub, +3 HP/s',f:()=>{S.ls+=.04;S.regen+=3}},
+ {id:'a_magierrobe',n:'Magierrobe',r:2,col:'#74f',d:'Ulti lädt 40% schneller, +15% XP',f:()=>{S.ultGain*=1.4;S.xpMul*=1.15}},
+ {id:'a_schattenumhang',n:'Schattenumhang',r:2,col:'#445',d:'18% Ausweichen, +10% Schaden',f:()=>{S.dodge+=.18;S.dmg*=1.1}},
+ {id:'a_drachenschuppen',n:'Drachenschuppen',r:3,col:'#d52',d:'−28% erlittener Schaden, +120 Max-HP, +2 HP/s',f:()=>{S.dr+=.28;p.maxHp+=120;S.regen+=2}},
+ {id:'a_sturmharnisch',n:'Sturmharnisch',r:3,col:'#9bf',d:'+20% Angriffstempo, Dornen ×2, 10% Ausweichen',f:()=>{S.atk/=1.2;S.thorns+=2;S.dodge+=.1}},
+ {id:'a_phoenixgewand',n:'Phönixgewand',r:3,col:'#f93',d:'+1 Wiederbelebung (nicht Hardcore), +60 Max-HP',f:()=>{if(mode!=='hardcore')S.revive+=1;p.maxHp+=60}},
+ {id:'a_goetterharnisch',n:'Götterharnisch',r:4,col:'#fff7a0',d:'−35% erlittener Schaden, +250 Max-HP, +6 HP/s',f:()=>{S.dr+=.35;p.maxHp+=250;S.regen+=6}},
+ {id:'a_ruestung_der_leere',n:'Rüstung der Leere',r:4,col:'#c6f',d:'25% Ausweichen, +30% Schaden, +15% Tempo',f:()=>{S.dodge+=.25;S.dmg*=1.3;S.spd*=1.15}},
+ {id:'a_kaiserliche_ornat',n:'Kaiserliche Ornat',r:4,col:'#fc3',d:'+30% Glück, +30% XP, +1 Schild-Ladung, +100 Max-HP',f:()=>{S.luck+=.3;S.xpMul*=1.3;S.shield+=1;p.maxHp+=100}}];
 function offerArmor(a){if(a===AR){aRef++;snd('forge');if(aRef>=3&&AR.r<4){AR=rollArmor(AR.r+1,AR.r+1);aRef=0;RS.forged=1;rebuild();banner=`⚒ GESCHMIEDET! 3× gleich → 🛡 ${AR.n} (${WRN[AR.r]})`}else{aRef=Math.min(3,aRef);banner=`⚒ Doppelte Rüstung verschmolzen: ${AR.n} +${aRef} (−${aRef*4}% Schaden erlitten)${AR.r<4?` · ${aRef}/3 bis zur nächsten Stufe`:''}`}bannerT=3.5;return}paused=true;mouse.down=false;$('upT').textContent='🛡 RÜSTUNG GEFUNDEN!';const el=$('cards');el.innerHTML='';
  const opts=[{a:AR,lbl:AR?'Behalten':'Ohne Rüstung bleiben',f:()=>{closeOffer();loot.push({x:p.x+80,y:p.y+40,a,nt:time+3,exp:time+20})}},{a,lbl:'Anziehen',f:()=>{const old=AR;AR=a;rebuild();closeOffer();snd('equip');if(old)loot.push({x:p.x+80,y:p.y+40,a:old,nt:time+3,exp:time+20});banner=`🛡 ${a.n} angezogen!${old?' (alte liegt am Boden)':''}`;bannerT=2.5}}];
  if(GR&&GR.res.includes(null))opts.push({a,lbl:'In die Reserve',f:()=>{gResAdd(a);closeOffer()}});
@@ -371,7 +371,7 @@ const ACH=[
  {id:'origin',n:'✴ Ursprungsbrecher',d:'Besiege DER URSPRUNG nach dem Ritual',c:()=>!!M.origin,b:'+15% Schaden',f:()=>S.dmg*=1.15},
  {id:'sx_slime',sec:1,n:'👑 Schleimkönig gestürzt',d:'Besiege König Schleim',c:()=>!!M.crown,b:'+10% Glück',f:()=>S.luck+=.1},
  {id:'sx_combo',sec:1,n:'⚔ Klingenrausch',d:'Erreiche eine 1000er Combo',c:()=>(RS.maxCombo||0)>=1000,b:'+5% Angriffstempo',f:()=>S.atk*=.95},
- {id:'sx_rusty',sec:1,n:'🗡 Purist',d:'Besiege DAS ENDE mit dem Rostigen Schwert',c:()=>endeKilled&&W.n===WPN[0].n,b:'+10% Schaden',f:()=>S.dmg*=1.1},
+ {id:'sx_rusty',sec:1,n:'🗡 Purist',d:'Besiege DAS ENDE mit dem Rostigen Schwert',c:()=>endeKilled&&W.n===wStd().n,b:'+10% Schaden',f:()=>S.dmg*=1.1},
  {id:'sx_curse',sec:1,n:'☠ Verflucht und zugenäht',d:'Öffne 5 verfluchte Truhen in einem Run',c:()=>(RS.cursed||0)>=5,b:'+1 Bann pro Run',ro:1,f:()=>bans++},
  {id:'sx_world',sec:1,n:'🌍 Weltenbezwinger',d:'Besiege den Weltenwanderer',c:()=>(M.wbKills||0)>0,b:'+10% Schaden gegen Bosse',f:()=>S.bossDmg*=1.1},
  {id:'sx_skull',sec:1,n:'💀 Totenkopf-König',d:'Besiege DAS ENDE mit mindestens 5 Totenköpfen',c:()=>endeKilled&&skulls.size>=5,b:'Schaltet den Totenkopf 🎉 Geburtstagsparty frei',f:()=>{}},
@@ -1064,10 +1064,10 @@ const SHR=[{k:'dmg',n:'Doppelter Schaden',t:30},{k:'atk',n:'Doppeltes Angriffste
 const CLS=[
  {k:'krieger',n:'⚔ Krieger',d:'+40 HP, +15% Schaden. Solide für alles.',col:'#4af',cost:0,f:()=>{p.maxHp+=40;p.hp=p.maxHp;S.dmg*=1.15}},
  {k:'magier',n:'🔮 Magier',d:'Start: 2 Feuerbälle + 1 Kettenblitz. −20 HP',col:'#a6f',cost:0,f:()=>{applyUp('Feuerball',2);applyUp('Kettenblitz',1);p.maxHp-=20;p.hp=p.maxHp}},
- {k:'assassine',n:'🗡 Assassine',d:'Start mit Zwillingsdolchen. +25% Krit, +15% Tempo, schneller Dash. −30 HP',col:'#4d6',cost:0,f:()=>{W=WPN[2];S.crit+=.25;S.spd*=1.15;S.dcd=.5;p.maxHp-=30;p.hp=p.maxHp}},
+ {k:'assassine',n:'🗡 Assassine',d:'Start mit Zwillingsdolchen. +25% Krit, +15% Tempo, schneller Dash. −30 HP',col:'#4d6',cost:0,f:()=>{W=wById('w_zwillingsdolche');S.crit+=.25;S.spd*=1.15;S.dcd=.5;p.maxHp-=30;p.hp=p.maxHp}},
  {k:'paladin',n:'🛡 Paladin',d:'Start: 2 kreisende Klingen, 1 Schild, +3 HP/s.',col:'#fd6',cost:60,f:()=>{applyUp('Kreisende Klinge',2);applyUp('Schildgenerator',1);S.regen+=3;S.spd*=.92}},
  {k:'nekro',n:'💀 Nekromant',d:'Start: 2× Explosive Tode. Jeder Kill: +0,1% Schaden dauerhaft.',col:'#8f8',cost:150,f:()=>{applyUp('Explosive Tode',2);S.harvest=true;S.hbRate+=.001}},
- {k:'berserk',n:'🪓 Berserker',d:'Start mit Kriegsaxt und Berserker-Booster. +50 HP',col:'#f55',cost:300,f:()=>{W=WPN[1];p.maxHp+=50;p.hp=p.maxHp;applyUp('Berserker',1)}},
+ {k:'berserk',n:'🪓 Berserker',d:'Start mit Kriegsaxt und Berserker-Booster. +50 HP',col:'#f55',cost:300,f:()=>{W=wById('w_kriegsaxt');p.maxHp+=50;p.hp=p.maxHp;applyUp('Berserker',1)}},
  {k:'waldlaeufer',n:'🏹 Waldläufer',d:'Pfeile mit großer Reichweite, die mehrere Gegner durchschlagen. +10% Krit, +10% Tempo. −20 HP',col:'#9d5',cost:500,ranged:1,f:()=>{S.crit+=.1;S.spd*=1.1;p.maxHp-=20;p.hp=p.maxHp}},
  {k:'ewiger',n:'✴ Ewiger',d:'Geheime Klasse. +30% Schaden, +50 HP, +2 HP/s, +10% Tempo.',col:'#fff7a0',cost:0,secret:1,f:()=>{S.dmg*=1.3;p.maxHp+=50;p.hp=p.maxHp;S.regen+=2;S.spd*=1.1}},
  {k:'blutmagier',n:'🩸 Blutmagier',d:'+40% Schaden, +6% Lebensraub – aber du blutest 1 HP/s (nie tödlich).',col:'#f24',cost:800,f:()=>{S.dmg*=1.4;S.ls+=.06;S.regen-=1}}];
@@ -1155,7 +1155,7 @@ function fogEnc(){let s='';for(let i=0;i<fog.length;i+=8){let b=0;for(let k=0;k<
 function fogDec(t){try{const s=atob(t);for(let i=0;i<s.length&&i*8<fog.length;i++){const b=s.charCodeAt(i);for(let k=0;k<8;k++)if(b&(1<<k))fog[i*8+k]=1}fogPaint()}catch(e){}}
 function addPortal(z){const s=z!=null?spotInZone(z,60):freeSpot(900,60);{const r=Math.random();portals.push({...s,type:r<.6?'dungeon':r<.96?'prison':'treasure',z:zoneAt(s.x,s.y)})}}
 function reset(clsKey,loading){
- S=baseStats();W=WPN[0];const hp=baseHp();
+ S=baseStats();W=wStd();const hp=baseHp();
  p={x:C,y:C,r:14,hp,maxHp:hp,lvl:1,xp:0,next:12,cd:0,dashCd:0,dashT:0,dx:0,dy:0,inv:0,ang:0,dHit:new Set(),slowT:0};
  B={dmg:0,atk:0,god:0,xp:0,ls:0};hist=[];
  enemies=[];eprojs=[];gems=[];hearts=[];projs=[];fx=[];texts=[];chests=[];shrines=[];holes=[];meteors=[];hazards=[];portals=[];loot=[];queue=[];lv={};lvR={};lairs=[];
@@ -1187,7 +1187,7 @@ function reset(clsKey,loading){
  else if(mode==='bossrush'){for(let i=0;i<6;i++){const a=i*TAU/6+.5;shrines.push({x:C+Math.cos(a)*1200,y:C+Math.sin(a)*1200,cd:0})}for(let i=0;i<3;i++){const a=i*TAU/3;rwells.push({x:C+Math.cos(a)*650,y:C+Math.sin(a)*650,cd:0})}}
  CL=CLS.find(c=>c.k===clsKey&&(!c.secret||M.origin)&&(mode==='daily'||!c.cost||M['cls_'+c.k]))||CLS[0];CL.f();clsUps=new Set(Object.keys(lv));applyAch(true);RB=loading?{}:makeRB();applyRB();shieldC=S.shield;hist=[];calcGate(true);
  if(questsOn())for(let i=0;i<3;i++)quests.push(newQuest());
- if(!loading&&mode!=='sandbox'){const ew=mlv('e_wpn');if(ew&&W===WPN[0])W=rollWeapon(ew>=2?2:1,ew>=2?3:2);
+ if(!loading&&mode!=='sandbox'){const ew=mlv('e_wpn');if(ew&&W===wStd())W=rollWeapon(ew>=2?2:1,ew>=2?3:2);
   if(((M.cstar||{})[CL.k]||0)>=3&&mode!=='daily'){const c=UP[2].filter(x=>!needSwap(x)&&!x.needAlly);if(c.length)applyUp(choice(c).n,1)}
   for(let i=0;i<mlv('e_leg');i++){const c=UP[2].filter(x=>(lv[x.n]||0)<x.max&&!needSwap(x)&&!x.needAlly);if(c.length)applyUp(choice(c).n,1)}
   ultC=Math.min(100,Math.max(ultC,[0,50,100][mlv('e_ult')])+(M.origin?25:0));if(mlv('e_relic'))queue.push('relic');
@@ -1275,21 +1275,21 @@ function qev(k,v){if(!questsOn()||state!=='play')return;let ch=false;
 var slotDeaths=0;
 function startRun(md,clsKey,sv,slot){tier=sv?(sv.tier||0):md==='daily'||md==='sandbox'?0:(M.tier||0);if(tier===2&&!M.tierUnl&&!sv)tier=1;Math.random=RND0;DM=new Set();if(md==='daily'&&!sv){const di=dailyInfo();clsKey=di.cls.k;DM=new Set(di.mods.map(x=>x.k));Math.random=mulberry32(chSeed()*7+13)}
  mode=md;reset(clsKey,!!sv);curSlot=slot||0;slotDeaths=sv&&sv.deaths||0;
- if(sv){skulls=new Set(sv.sk||[]);curse=sv.curse||null;wRef=sv.wRef||0;aRef=sv.aRef||0;wbT=sv.wbT||900;omen=sv.omen||null;RMUT=sv.rmut||{};if(sv.zt)for(let z=0;z<ZTYPES.length;z++)if(sv.zt[z])ZTYPES[z]=sv.zt[z];AR=ARM[sv.ar]||null;GR=gLoad(sv.gear);RB=sv.rb||{};applyRB();for(const n of sv.hist)applyUp(n,1);W=wMk(WPN[sv.w]||WPN[0],sv.waff||{});
+ if(sv){skulls=new Set(sv.sk||[]);curse=sv.curse||null;wRef=sv.wRef||0;aRef=sv.aRef||0;wbT=sv.wbT||900;omen=sv.omen||null;RMUT=sv.rmut||{};if(sv.zt)for(let z=0;z<ZTYPES.length;z++)if(sv.zt[z])ZTYPES[z]=sv.zt[z];AR=ARM[sv.ar]||null;GR=gLoad(sv.gear);RB=sv.rb||{};applyRB();for(const n of sv.hist)applyUp(n,1);W=wMk(WPN[sv.w]||wStd(),sv.waff||{});
   time=sv.time;kills=sv.kills;bossKills=sv.bossKills;ultraKills=sv.ultraKills;endKills=sv.endKills;endeKilled=sv.endeKilled;
   bossCount=sv.bossCount;ultraCount=sv.ultraCount;moon=sv.moon;rerolls=sv.rerolls;ultC=sv.ultC;rushCount=sv.rushCount||0;
   p.lvl=sv.p.lvl;p.xp=sv.p.xp;p.next=sv.p.next;p.hp=Math.min(p.maxHp,sv.p.hp);S.hb=sv.hb||0;
   revUsed=Math.max(0,S.revive-(sv.revive||0));S.revive=sv.revive||0;
   questsDone=sv.questsDone||0;if(sv.quests&&sv.quests.length)quests=sv.quests;
   miniKills=sv.miniKills||0;dungeonsDone=sv.dungeonsDone||0;arts=sv.arts||arts;forged=!!sv.forged;blessed=!!sv.blessed;
-  hiddenFound=sv.hiddenFound||0;hidden.splice(0,Math.min(hidden.length,hiddenFound));
+  hiddenFound=sv.hiddenFound||0;if(Array.isArray(sv.hid))hidden=sv.hid.filter(h=>h&&isFinite(h.x)&&isFinite(h.y)).map(h=>({x:+h.x,y:+h.y,rev:!!h.rev,got:!!h.got}));else hidden.splice(0,Math.min(hidden.length,hiddenFound));
   shardN=sv.shardN||0;secretFound=!!sv.secretFound;secretShard=!!sv.secretShard;
   if(FULL()){const sec=shards.find(s=>s.secret);
    if(secretShard)sec.got=true;else if(secretFound){Object.assign(sec,spotInZone(3,20));sec.secret=false}
    if(secretFound)secretP=null;
    let need=shardN-(secretShard?1:0);for(const s of shards)if(need>0&&!s.secret&&!s.got){s.got=true;need--}
    for(const m of minis)if((sv.miniDead||[]).includes(m.idx)){m.dead=true;m.awake=true;if(!arts[m.idx])artDrops.push({x:sv.p.x+60*(m.idx-1),y:sv.p.y-80,idx:m.idx})}
-   if(forged&&!W.noDrop)loot.push({x:sv.p.x+80,y:sv.p.y,w:WPN[10]})}
+   if(forged&&!W.noDrop)loot.push({x:sv.p.x+80,y:sv.p.y,w:wById('w_goetterbrecher')})}
   if(mode!=='endless'){p.x=sv.p.x;p.y=sv.p.y}else arena.wave=sv.wave||0;
   for(const L of lairs)if(sv.dead.includes(L.idx)){L.dead=true;L.awake=true}
   ultUses=sv.ultUses||0;xqDone=sv.xqDone||0;if(sv.ally&&ALLY[sv.ally.t]){takeAlly(sv.ally.t,sv.ally.lvl,true);ally.xp=sv.ally.xp||0}bountyN=sv.bountyN||0;zeitlosN=sv.zeitlosN||0;rivalDone=!!sv.rivalDone;if(sv.pacts)pacts=sv.pacts;pact=sv.pact||0;echoC=sv.echoC||null;kingS=sv.kingS||null;if(sv.ritual&&FULL())ritual={...sv.ritual,ch:0,started:false};if(sv.bans!=null)bans=sv.bans;banRun=new Set(sv.ban||[]);legPity=sv.legPity||0;rivalN=sv.rivalN||0;if(sv.xq){xq=sv.xq;xq.end=time+(sv.xq.end-sv.time);if(xq.t0!=null)xq.t0=time}lastHitT=time;
@@ -1302,8 +1302,8 @@ function startRun(md,clsKey,sv,slot){tier=sv?(sv.tier||0):md==='daily'||md==='sa
  state='play';$('menu').style.display='none'}
 function saveGame(slot){if(mode==='hardcore'||mode==='daily')return false;
  const pos=area==='world'?{x:p.x,y:p.y}:arena.ret,wave=arena&&arena.type==='endless'?(arena.inWave?arena.wave-1:arena.wave):0;
- const d={v:15,deaths:slotDeaths,sk:[...skulls],curse,wRef,aRef,wbT,ar:AR?ARM.indexOf(AR):-1,gear:gSave(),omen,rmut:RMUT,zt:ZTYPES,pact,pacts:pacts.map(P=>({x:P.x,y:P.y,used:P.used})),echoC,kingS,ritual:ritual&&!ritual.done?{st:ritual.st.map(({x,y,lit})=>({x,y,lit})),alt:ritual.alt}:null,tier,bans,ban:[...banRun],legPity,rivalDone,rivalN,ally:ally?{t:ally.t,lvl:ally.lvl,xp:ally.xp}:null,bountyN,zeitlosN,xq:xq&&xq.k!=='xboss'?xq:null,rb:RB,ultUses,xqDone,cycle,cyc0,cycD,cycDm,endeN,endeCyc,fog:fogOn()?fogEnc():null,mode,cls:CL.k,time,kills,bossKills,ultraKills,endKills,endeKilled,bossCount,ultraCount,moon,rerolls,ultC,rushCount,
-  p:{x:pos.x,y:pos.y,hp:p.hp,lvl:p.lvl,xp:p.xp,next:p.next},hist,w:wBase(W),waff:W.aff||null,hb:S.hb,revive:S.revive,
+ const d={v:15,deaths:slotDeaths,sk:[...skulls],curse,wRef,aRef,wbT,ar:AR?aLeg(AR):-1,arid:AR?AR.id:null,gear:gSave(),hid:hidden.map(h=>({x:h.x,y:h.y,rev:!!h.rev,got:!!h.got})),omen,rmut:RMUT,zt:ZTYPES,pact,pacts:pacts.map(P=>({x:P.x,y:P.y,used:P.used})),echoC,kingS,ritual:ritual&&!ritual.done?{st:ritual.st.map(({x,y,lit})=>({x,y,lit})),alt:ritual.alt}:null,tier,bans,ban:[...banRun],legPity,rivalDone,rivalN,ally:ally?{t:ally.t,lvl:ally.lvl,xp:ally.xp}:null,bountyN,zeitlosN,xq:xq&&xq.k!=='xboss'?xq:null,rb:RB,ultUses,xqDone,cycle,cyc0,cycD,cycDm,endeN,endeCyc,fog:fogOn()?fogEnc():null,mode,cls:CL.k,time,kills,bossKills,ultraKills,endKills,endeKilled,bossCount,ultraCount,moon,rerolls,ultC,rushCount,
+  p:{x:pos.x,y:pos.y,hp:p.hp,lvl:p.lvl,xp:p.xp,next:p.next},hist,w:wLeg(W),wid:W.id,waff:W.aff||null,hb:S.hb,revive:S.revive,
   dead:lairs.filter(L=>L.dead).map(L=>L.idx),wave,questsDone,quests,miniKills,dungeonsDone,arts,forged,blessed,hiddenFound,shardN,secretFound,secretShard,
   miniDead:minis.filter(m=>m.dead).map(m=>m.idx),date:new Date().toLocaleString('de-DE')};
  try{localStorage.setItem('klingensturm6_slot'+slot,JSON.stringify(d));curSlot=slot;return true}catch(e){return false}}
@@ -1438,7 +1438,7 @@ function kill(e){if(e.killed)return;e.killed=true;e.dead=true;if(M.hfeel!==0)hit
   else if(e.end){const L=e.lair;L.dead=true;
    if(L.idx===5){endRun(true);return}
    if(L.idx===6){zeitlosN++;for(let i=0;i<3;i++)chests.push({x:e.x+(i-1)*90,y:e.y,open:false,kind:i===1?'divine':'relic'});if(ally)allyAddLvl(10);banner='⏳ CHRONOS IST GEFALLEN – die Zeit gehört dir!';bannerT=6}
-   else if(L.idx===4){endeKilled=true;endeN++;if(tier>=1&&!M.tierUnl&&mode!=='sandbox'){M.tierUnl=1;saveMeta();setTimeout(()=>{banner='☠ ELITE-SCHWIERIGKEIT FREIGESCHALTET!';bannerT=5},4000)}endeCyc=cycle;for(let i=0;i<3;i++)chests.push({x:e.x+(i-1)*90,y:e.y,open:false,kind:i===1?'relic':'divine'});loot.push({x:e.x,y:e.y+110,w:WPN[11]});
+   else if(L.idx===4){endeKilled=true;endeN++;if(tier>=1&&!M.tierUnl&&mode!=='sandbox'){M.tierUnl=1;saveMeta();setTimeout(()=>{banner='☠ ELITE-SCHWIERIGKEIT FREIGESCHALTET!';bannerT=5},4000)}endeCyc=cycle;for(let i=0;i<3;i++)chests.push({x:e.x+(i-1)*90,y:e.y,open:false,kind:i===1?'relic':'divine'});loot.push({x:e.x,y:e.y+110,w:wById('w_klinge_des_anbeginns')});
     if(FULL()&&lairs.length){ngPortal={x:C,y:C-260};if(!ritual)ritual={st:Array.from({length:5},()=>({...spotInZone(6,80),lit:false})),alt:{x:C-360,y:C},ch:0,started:false};
      banner=`💀 DAS ENDE IST BESIEGT! Portal (Zyklus ${cycle+1}) · P → Siegreich beenden · …oder entzünde die 5 Ritualsteine im Abgrund?`;bannerT=10}
     else{banner='💀 DAS ENDE IST BESIEGT – DU BIST EINE LEGENDE 💀';bannerT=8}}
@@ -1835,7 +1835,7 @@ function renderOffer(){const kind=curKind,arr=curArr;
  const sk=$('skip');sk.style.display='';sk.textContent=`⏭ Überspringen [4]: +25% HP${rerolls<5?' & +1 Neu würfeln':''}`;sk.onclick=skipOffer;
  cur=arr.map(c=>()=>pick(c));curSkip=skipOffer;$('up').style.display='flex'}
 function offerWeapon(w){if(w.n===W.n&&!w.noDrop){wRef++;snd('forge');if(wRef>=3&&W.r<4){W=rollWeapon(W.r+1,W.r+1);rebuild();wRef=0;RS.forged=1;banner=`⚒ GESCHMIEDET! 3× gleich → ${W.n} (${WRN[W.r]})`}else{wRef=Math.min(3,wRef);banner=`⚒ Doppelte Waffe verschmolzen: ${W.n} +${wRef} (+${wRef*10}% Schaden)${W.r<4?` · ${wRef}/3 bis zur nächsten Stufe`:''}`}bannerT=3.5;return}paused=true;mouse.down=false;$('upT').textContent=w.noDrop?'⚒ DER GÖTTERBRECHER IST GESCHMIEDET!':'⚔ WAFFE GEFUNDEN!';const el=$('cards');el.innerHTML='';
- const opts=[{w:W,lbl:'Behalten',f:()=>{closeOffer();if(w.noDrop)loot.push({x:p.x+80,y:p.y,w})}},{w,lbl:'Ausrüsten',f:()=>{const old=W;W=w;rebuild();closeOffer();if(!old.noDrop&&!old.breaker&&old.n!==WPN[0].n&&GR)gResAdd(old);snd('equip');if(old.noDrop||old.breaker)loot.push({x:p.x+80,y:p.y,w:old});banner=`⚔ ${w.n} ausgerüstet!`;bannerT=2.5}}];
+ const opts=[{w:W,lbl:'Behalten',f:()=>{closeOffer();if(w.noDrop)loot.push({x:p.x+80,y:p.y,w})}},{w,lbl:'Ausrüsten',f:()=>{const old=W;W=w;rebuild();closeOffer();if(!old.noDrop&&!old.breaker&&old.n!==wStd().n&&GR)gResAdd(old);snd('equip');if(old.noDrop||old.breaker)loot.push({x:p.x+80,y:p.y,w:old});banner=`⚔ ${w.n} ausgerüstet!`;bannerT=2.5}}];
  if(GR&&GR.res.includes(null)&&!w.noDrop)opts.push({w,lbl:'In die Reserve',f:()=>{gResAdd(w);closeOffer()}});
  const wico=x=>`<div class="bigico">${pixOn()?gIcoH(x):'<span>'+(WG[x.g]||WG.schwert)[1]+'</span>'}</div>`;
  {const c=document.createElement('div');c.className='card '+RCL[W.r];c.innerHTML=`<small>[1] Aktuelle Waffe</small>${wico(W)}<b style="color:${W.col}">${W.n}</b>${wdesc(W)}<div class="wbtns"><button>[1] Behalten</button></div>`;c.querySelector('button').onclick=opts[0].f;el.appendChild(c)}
@@ -1952,7 +1952,7 @@ function update(dt){egBuild();
  for(const l of loot)if(Math.hypot(p.x-l.x,p.y-l.y)<p.r+24&&!(l.nt>time)){l.got=1;if(l.c){if(addCons(l.c)){snd('pick');banner=BELTI[l.c].i+' '+BELTI[l.c].n+' +1';bannerT=1}else{l.got=0;l.nt=time+2}}else queue.push(l.g?{gear:l.g}:l.a?{armor:l.a}:{weapon:l.w})}
  loot=loot.filter(l=>!l.got&&!(l.exp<time));
  for(const a of artDrops)if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+24){a.got=1;arts[a.idx]=true;banner=`⚜ Artefakt erhalten: ${MINI[a.idx].art} (${arts.filter(x=>x).length}/3)`;bannerT=3;
-  if(arts.every(x=>x)&&!forged){forged=true;queue.push({weapon:WPN[10]});if(cycle>1)chests.push({x:p.x+60,y:p.y,open:false,kind:'relic'});banner='⚒ ALLE 3 ARTEFAKTE! DER GÖTTERBRECHER WIRD GESCHMIEDET!';bannerT=5}}
+  if(arts.every(x=>x)&&!forged){forged=true;queue.push({weapon:wById('w_goetterbrecher')});if(cycle>1)chests.push({x:p.x+60,y:p.y,open:false,kind:'relic'});banner='⚒ ALLE 3 ARTEFAKTE! DER GÖTTERBRECHER WIRD GESCHMIEDET!';bannerT=5}}
  artDrops=artDrops.filter(a=>!a.got);
  for(const s of shards)if(!s.got&&(!s.secret||area==='secret')&&Math.hypot(p.x-s.x,p.y-s.y)<p.r+16){s.got=true;shardN++;if(s.secret)secretShard=true;
   banner=shardN>=10?'✦ ALLE 10 STERNSPLITTER! Bring sie zum Sternentempel ⛩':`✦ STERNSPLITTER GEFUNDEN (${shardN}/10)`;bannerT=4}
@@ -2414,7 +2414,7 @@ function gName(it){return it?it.n+(it.lv?' +'+it.lv:''):''}
 function gKind(it){return it.wpn||WPN.includes(it)?'weapon':ARM.includes(it)?'chest':it.s==='ring'?'ring':it.s}
 function gDesc(it){if(it.wpn||WPN.includes(it))return typeof wdesc==='function'?wdesc(it):it.d;if(ARM.includes(it))return it.d;return Object.keys(it.st).map(k=>`${GST[k][0]} ${gFmt(k,gVal(it,k))}`).join('<br>')}
 function getEq(s){return s==='weapon'?W:s==='chest'?AR:GR.eq[s]}
-function setEq(s,v){if(s==='weapon')W=v||WPN[0];else if(s==='chest')AR=v;else GR.eq[s]=v}
+function setEq(s,v){if(s==='weapon')W=v||wStd();else if(s==='chest')AR=v;else GR.eq[s]=v}
 function applyGear(){if(W){const a=W.aff||{};for(const k in a){const v=a[k];if(k==='dmg')S.dmg*=1+v;else if(k==='atk')S.atk/=1+v;else if(k==='crit')S.crit+=v;else if(k==='critD')S.critMul+=v;else if(k==='ls')S.ls+=v;else if(k==='range')S.range*=1+v}if(CL&&CPREF[CL.k]===W.g){S.dmg*=1.15;S.atk/=1.1}}if(!GR)return;let A=0;for(const s in GR.eq){const it=GR.eq[s];if(!it)continue;for(const k in it.st){const v=gVal(it,k);
   if(k==='hp')p.maxHp+=v;else if(k==='regen')S.regen+=v;else if(k==='spd')S.spd*=1+v;else if(k==='dmg')S.dmg*=1+v;else if(k==='atk')S.atk/=1+v;else if(k==='crit')S.crit+=v;else if(k==='critD')S.critMul+=v;else if(k==='xp')S.xpMul*=1+v;else if(k==='armor')A+=v}}
  if(A>0)S.dr+=A/(A+150)*.5}
@@ -3212,29 +3212,29 @@ drawPlayer=function(x,y){try{let best=null,bn=0;for(const k in gSetA)if(gSetA[k]
 // ===== WAFFEN 2: GRUPPEN-MUSTER + UNIKAT-WAFFEN =====
 Object.assign(WG,{armbrust:['Armbrust','🎯','xbow'],wurf:['Wurfwaffe','🪃','throw'],klauen:['Klauen','🐾','claw'],peitsche:['Peitsche','〰','whip']});
 const WPN2=[
- {n:'Leichte Armbrust',g:'armbrust',r:0,dmg:.9,atk:1.2,range:1,arc:1,col:'#a98',d:'Schießt bei jedem Angriff einen Bolzen, der 3 Gegner durchschlägt'},
- {n:'Schwere Armbrust',g:'armbrust',r:1,dmg:1.4,atk:1.5,range:1.1,arc:1,col:'#987',d:'Langsame, wuchtige Bolzen'},
- {n:'Repetierarmbrust',g:'armbrust',r:2,dmg:1.1,atk:1,range:1,arc:1,col:'#cb9',d:'Schießt 2 Bolzen auf einmal',bolts:2},
- {n:'Wurfmesser',g:'wurf',r:0,dmg:.8,atk:.8,range:.9,arc:1.2,col:'#ccd',d:'Wirft 3 Messer im Fächer'},
- {n:'Wurfbeile',g:'wurf',r:1,dmg:1.2,atk:1.1,range:.9,arc:1.4,col:'#b98',d:'Wirft 2 schwere Beile'},
- {n:'Bumerang',g:'wurf',r:2,dmg:1.1,atk:1,range:1,arc:1.2,col:'#c96',d:'Fliegt weit und trifft alles auf dem Weg'},
- {n:'Lederklauen',g:'klauen',r:0,dmg:.6,atk:.5,range:.75,arc:1.3,col:'#a86',d:'Sehr schnell, zusätzliche Krallenhiebe auf den nächsten Gegner'},
- {n:'Eisenklauen',g:'klauen',r:1,dmg:.75,atk:.5,range:.8,arc:1.3,crit:.06,col:'#aab',d:'Schnelle Hiebe, +6% Krit'},
- {n:'Bestienklauen',g:'klauen',r:2,dmg:.9,atk:.5,range:.85,arc:1.4,col:'#c75',d:'Krallenhiebe lassen bluten'},
- {n:'Lederpeitsche',g:'peitsche',r:0,dmg:.85,atk:1.1,range:1.2,arc:.6,col:'#a74',d:'Trifft alles in einer langen Linie'},
- {n:'Dornenpeitsche',g:'peitsche',r:1,dmg:1,atk:1.1,range:1.3,arc:.6,col:'#7a4',d:'Lange Linie, vergiftet'},
- {n:'Kettenpeitsche',g:'peitsche',r:2,dmg:1.25,atk:1.2,range:1.4,arc:.6,col:'#bbc',d:'Sehr lange, schwere Linie'},
- {n:'Drachenzahn',g:'schwert',r:4,uq:1,dmg:3.2,atk:.95,range:1.3,arc:2.2,sp:'burn',col:'#f84',d:'★ UNIKAT: Jeder 3. Angriff speit einen Feuerfächer'},
- {n:'Ahnenfaust',g:'hammer',r:4,uq:1,dmg:3.6,atk:1.4,range:1.3,arc:3.2,sp:'thunder',col:'#9df',d:'★ UNIKAT: Jeder Angriff löst eine Donner-Schockwelle aus'},
- {n:'Mondsichel',g:'sense',r:3,uq:1,dmg:2.2,atk:1,range:1.4,arc:6.3,crit:.1,col:'#ccf',d:'★ UNIKAT: Mäht bei jedem Angriff rundherum, +10% Krit'},
- {n:'Blutdurst',g:'dolch',r:3,uq:1,dmg:1.4,atk:.45,range:.85,arc:1.5,col:'#d22',d:'★ UNIKAT: +5% Lebensraub, Treffer lassen bluten'},
- {n:'Weltenspalter',g:'axt',r:4,uq:1,dmg:3.4,atk:1.5,range:1.3,arc:4.5,col:'#c93',d:'★ UNIKAT: Spaltet den Boden – lange Erdriss-Linie'},
- {n:'Sternenspeer',g:'speer',r:4,uq:1,dmg:2.8,atk:1.05,range:1.9,arc:.9,col:'#ffe08a',d:'★ UNIKAT: Stöße senden 3 zielsuchende Sterne'},
- {n:'Frostseele',g:'stab',r:3,uq:1,dmg:1.9,atk:.9,range:1.4,arc:1.5,sp:'freeze',col:'#aef',d:'★ UNIKAT: Wirkt bei JEDEM Angriff Eissplitter'},
- {n:'Windflüsterer',g:'bogen',r:4,uq:1,dmg:1.9,atk:.8,range:1.8,arc:1,col:'#bfe',d:'★ UNIKAT: 3 Pfeile, die alles durchschlagen'},
- {n:'Schattenkrallen',g:'klauen',r:3,uq:1,dmg:1.2,atk:.45,range:.9,arc:1.5,col:'#a6f',d:'★ UNIKAT: 4 Schattenhiebe pro Angriff, +10% Ausweichen'},
- {n:'Höllenpeitsche',g:'peitsche',r:4,uq:1,dmg:2.4,atk:1,range:1.6,arc:.7,sp:'burn',col:'#f52',d:'★ UNIKAT: Brennende, sehr lange Peitsche'},
- {n:'Splitterbolzer',g:'armbrust',r:4,uq:1,dmg:2.6,atk:1.1,range:1.2,arc:1,col:'#fd8',d:'★ UNIKAT: Bolzen explodieren beim Aufprall'}];
+ {id:'w_leichte_armbrust',n:'Leichte Armbrust',g:'armbrust',r:0,dmg:.9,atk:1.2,range:1,arc:1,col:'#a98',d:'Schießt bei jedem Angriff einen Bolzen, der 3 Gegner durchschlägt'},
+ {id:'w_schwere_armbrust',n:'Schwere Armbrust',g:'armbrust',r:1,dmg:1.4,atk:1.5,range:1.1,arc:1,col:'#987',d:'Langsame, wuchtige Bolzen'},
+ {id:'w_repetierarmbrust',n:'Repetierarmbrust',g:'armbrust',r:2,dmg:1.1,atk:1,range:1,arc:1,col:'#cb9',d:'Schießt 2 Bolzen auf einmal',bolts:2},
+ {id:'w_wurfmesser',n:'Wurfmesser',g:'wurf',r:0,dmg:.8,atk:.8,range:.9,arc:1.2,col:'#ccd',d:'Wirft 3 Messer im Fächer'},
+ {id:'w_wurfbeile',n:'Wurfbeile',g:'wurf',r:1,dmg:1.2,atk:1.1,range:.9,arc:1.4,col:'#b98',d:'Wirft 2 schwere Beile'},
+ {id:'w_bumerang',n:'Bumerang',g:'wurf',r:2,dmg:1.1,atk:1,range:1,arc:1.2,col:'#c96',d:'Fliegt weit und trifft alles auf dem Weg'},
+ {id:'w_lederklauen',n:'Lederklauen',g:'klauen',r:0,dmg:.6,atk:.5,range:.75,arc:1.3,col:'#a86',d:'Sehr schnell, zusätzliche Krallenhiebe auf den nächsten Gegner'},
+ {id:'w_eisenklauen',n:'Eisenklauen',g:'klauen',r:1,dmg:.75,atk:.5,range:.8,arc:1.3,crit:.06,col:'#aab',d:'Schnelle Hiebe, +6% Krit'},
+ {id:'w_bestienklauen',n:'Bestienklauen',g:'klauen',r:2,dmg:.9,atk:.5,range:.85,arc:1.4,col:'#c75',d:'Krallenhiebe lassen bluten'},
+ {id:'w_lederpeitsche',n:'Lederpeitsche',g:'peitsche',r:0,dmg:.85,atk:1.1,range:1.2,arc:.6,col:'#a74',d:'Trifft alles in einer langen Linie'},
+ {id:'w_dornenpeitsche',n:'Dornenpeitsche',g:'peitsche',r:1,dmg:1,atk:1.1,range:1.3,arc:.6,col:'#7a4',d:'Lange Linie, vergiftet'},
+ {id:'w_kettenpeitsche',n:'Kettenpeitsche',g:'peitsche',r:2,dmg:1.25,atk:1.2,range:1.4,arc:.6,col:'#bbc',d:'Sehr lange, schwere Linie'},
+ {id:'w_drachenzahn',n:'Drachenzahn',g:'schwert',r:4,uq:1,dmg:3.2,atk:.95,range:1.3,arc:2.2,sp:'burn',col:'#f84',d:'★ UNIKAT: Jeder 3. Angriff speit einen Feuerfächer'},
+ {id:'w_ahnenfaust',n:'Ahnenfaust',g:'hammer',r:4,uq:1,dmg:3.6,atk:1.4,range:1.3,arc:3.2,sp:'thunder',col:'#9df',d:'★ UNIKAT: Jeder Angriff löst eine Donner-Schockwelle aus'},
+ {id:'w_mondsichel',n:'Mondsichel',g:'sense',r:3,uq:1,dmg:2.2,atk:1,range:1.4,arc:6.3,crit:.1,col:'#ccf',d:'★ UNIKAT: Mäht bei jedem Angriff rundherum, +10% Krit'},
+ {id:'w_blutdurst',n:'Blutdurst',g:'dolch',r:3,uq:1,dmg:1.4,atk:.45,range:.85,arc:1.5,col:'#d22',d:'★ UNIKAT: +5% Lebensraub, Treffer lassen bluten'},
+ {id:'w_weltenspalter',n:'Weltenspalter',g:'axt',r:4,uq:1,dmg:3.4,atk:1.5,range:1.3,arc:4.5,col:'#c93',d:'★ UNIKAT: Spaltet den Boden – lange Erdriss-Linie'},
+ {id:'w_sternenspeer',n:'Sternenspeer',g:'speer',r:4,uq:1,dmg:2.8,atk:1.05,range:1.9,arc:.9,col:'#ffe08a',d:'★ UNIKAT: Stöße senden 3 zielsuchende Sterne'},
+ {id:'w_frostseele',n:'Frostseele',g:'stab',r:3,uq:1,dmg:1.9,atk:.9,range:1.4,arc:1.5,sp:'freeze',col:'#aef',d:'★ UNIKAT: Wirkt bei JEDEM Angriff Eissplitter'},
+ {id:'w_windfluesterer',n:'Windflüsterer',g:'bogen',r:4,uq:1,dmg:1.9,atk:.8,range:1.8,arc:1,col:'#bfe',d:'★ UNIKAT: 3 Pfeile, die alles durchschlagen'},
+ {id:'w_schattenkrallen',n:'Schattenkrallen',g:'klauen',r:3,uq:1,dmg:1.2,atk:.45,range:.9,arc:1.5,col:'#a6f',d:'★ UNIKAT: 4 Schattenhiebe pro Angriff, +10% Ausweichen'},
+ {id:'w_hoellenpeitsche',n:'Höllenpeitsche',g:'peitsche',r:4,uq:1,dmg:2.4,atk:1,range:1.6,arc:.7,sp:'burn',col:'#f52',d:'★ UNIKAT: Brennende, sehr lange Peitsche'},
+ {id:'w_splitterbolzer',n:'Splitterbolzer',g:'armbrust',r:4,uq:1,dmg:2.6,atk:1.1,range:1.2,arc:1,col:'#fd8',d:'★ UNIKAT: Bolzen explodieren beim Aufprall'}];
 WPN2.forEach(w=>{w.wpn=1;w.base=WPN.length;WPN.push(w)});
 Object.assign(PXWN,{'Leichte Armbrust':'g_xbow','Schwere Armbrust':'g_xbow','Repetierarmbrust':'g_xbow','Splitterbolzer':'g_xbow','Wurfmesser':'w_dolch','Wurfbeile':'w_beil','Bumerang':'g_boomer',
  'Lederklauen':'g_gaunt1','Eisenklauen':'g_gaunt2','Bestienklauen':'g_gaunt2','Schattenkrallen':'g_gaunt2','Lederpeitsche':'g_whip','Dornenpeitsche':'g_whip','Kettenpeitsche':'g_whip','Höllenpeitsche':'g_whip',
@@ -4827,6 +4827,46 @@ const renderMenuGW=renderMenu;renderMenu=function(){const r=renderMenuGW.apply(t
 const renderSettingsAU=renderSettings;renderSettings=function(se,inP){renderSettingsAU(se,inP);if(!inP)return;try{const own=AURA.filter(a=>(M.auraOwn||{})[a.id]);const d=document.createElement('div');d.className='item cls';
  d.innerHTML='<b>✨ Aura<br><small>Nur Aussehen – Bonus gilt ab dem nächsten Run</small></b>';const s=document.createElement('select');s.style.cssText='background:#1a1410;color:#eee;border:1px solid #6a4f2c;border-radius:6px;padding:4px';
  s.innerHTML=`<option value="">✨ Automatik</option><option value="off">🚫 Aus</option>`+own.map(a=>`<option value="${a.id}">${a.n}</option>`).join('');s.value=auSel()||'';s.onchange=()=>{M.aura=s.value||null;saveMeta()};d.appendChild(s);se.appendChild(d)}catch(_){}};
+
+// ===== SPIELSTAND-FIX (Update 78, Schritt 2a): GR-Zusatzfelder beim Laden wiederherstellen =====
+// gSave speichert GR komplett ({...GR}), gLoad (Z.2490 + Wrapper Z.3972) übernahm aber nur eq/res/belt/mat/buys/bx.
+// Verloren gingen: pity (Pech-Schutz), tN/tF/tB/tRev (Trophäen-Bonus), arUp (Rüstungs-Verbesserung).
+// Jetzt: nur diese festen GR-Felder werden aus dem Spielstand übernommen und geprüft (Zahl bzw. einfaches Objekt); alles andere wird ignoriert. Neue GR-Felder hier eintragen. Alte Stände ohne diese Felder laden wie bisher.
+const GR_EXTRA={pity:0,tN:0,tF:0,tB:0,tRev:0,arUp:1};   // 0 = endliche Zahl, 1 = Objekt {i,lv,id}
+const gLoad78=gLoad;gLoad=function(o){const g=gLoad78(o);try{if(o&&typeof o==='object')for(const k of Object.keys(GR_EXTRA)){if(k in g||!Object.prototype.hasOwnProperty.call(o,k))continue;const v=o[k];if(!GR_EXTRA[k]){if(typeof v==='number'&&isFinite(v))g[k]=v}else if(v&&typeof v==='object'&&!Array.isArray(v)&&isFinite(v.lv)&&isFinite(v.i))g[k]={...v}}}catch(_){}return g};
+
+// ===== STABILE IDs + SPIELSTAND-MIGRATION (Update 78, Schritt 2b): Waffen und Rüstungen =====
+// Jede Waffe (WPN/WPN2) und Rüstung (ARM) hat eine feste id direkt im Tabelleneintrag (z. B. 'w_kriegsaxt'). Namen dürfen sich ändern, ids nie.
+// WPN_LEGACY/ARM_LEGACY = EINGEFRORENE Reihenfolge von Update 77: so speicherten alte Stände (Position im Array). NIE ändern/umsortieren, nur am Ende anhängen.
+// Spielstände schreiben ab jetzt id UND die alte Position (Doppel-Schreiben, damit ältere Spielversionen sie weiter laden). Beim Laden gewinnt die id.
+// Hinweis: Waffen-Icons (PXWN) und Sondereffekte (grpFx: n==='Drachenzahn' …) hängen weiter am NAMEN, nicht an der id (Waffen-Umbau, spätere Etappe).
+const WPN_LEGACY=['w_rostiges_schwert','w_kriegsaxt','w_zwillingsdolche','w_langspeer','w_flammenschwert','w_eisbrecher','w_henkersbeil','w_donnerhammer','w_sense_des_todes','w_weltenklinge','w_goetterbrecher','w_klinge_des_anbeginns','w_frostzahn','w_hoellenklinge','w_sternensplitter','w_seelenschnitter','w_holzkeule','w_kampfstab','w_handbeil','w_jagdmesser','w_breitschwert','w_streitkolben','w_hellebarde','w_runenstab','w_sichel','w_giftdolch','w_kriegshammer','w_dreizack','w_glutkeule','w_blutsense','w_sturmstab','w_drachenaxt','w_feuerstab','w_froststab','w_arkanstab','w_jagdbogen','w_langbogen','w_elfenbogen','w_sturmbogen','w_leichte_armbrust','w_schwere_armbrust','w_repetierarmbrust','w_wurfmesser','w_wurfbeile','w_bumerang','w_lederklauen','w_eisenklauen','w_bestienklauen','w_lederpeitsche','w_dornenpeitsche','w_kettenpeitsche','w_drachenzahn','w_ahnenfaust','w_mondsichel','w_blutdurst','w_weltenspalter','w_sternenspeer','w_frostseele','w_windfluesterer','w_schattenkrallen','w_hoellenpeitsche','w_splitterbolzer'];
+const ARM_LEGACY=['a_lederwams','a_reisemantel','a_kettenhemd','a_waldlaeufermantel','a_dornenweste','a_plattenpanzer','a_vampirgewand','a_magierrobe','a_schattenumhang','a_drachenschuppen','a_sturmharnisch','a_phoenixgewand','a_goetterharnisch','a_ruestung_der_leere','a_kaiserliche_ornat'];
+function wById(id){return WPN.find(w=>w.id===id)||null}      // function-Deklarationen: auch beim Start (vor diesem Modul) nutzbar
+function aById(id){return ARM.find(a=>a.id===id)||null}
+function wStd(){return wById('w_rostiges_schwert')}           // Standardwaffe (früher WPN[0])
+// Alte Position fürs Doppel-Schreiben (aus der eingefrorenen Liste; neue Einträge ohne Legacy-Position: aktuelle Tabellenposition, sonst 0)
+const wLeg=w=>{const i=WPN_LEGACY.indexOf(w&&w.id);if(i>=0)return i;const b=w?WPN.indexOf(w.base!=null&&WPN[w.base]?WPN[w.base]:w):-1;return b>=0?b:0};
+const aLeg=a=>{const i=ARM_LEGACY.indexOf(a&&a.id);if(i>=0)return i;const b=ARM.indexOf(a);return b>=0?b:0};
+// Auflösen: id → alte Position über die eingefrorene Liste. Nur Positionen JENSEITS der eingefrorenen Liste gelten als aktuelle Tabellenposition.
+// Ist die Legacy-id nicht mehr vorhanden (Eintrag entfernt), gibt es null (nie ein falscher Gegenstand).
+const wFind=(id,idx)=>wById(id)||(idx!=null&&idx>=0&&(idx<WPN_LEGACY.length?wById(WPN_LEGACY[idx]):WPN[idx]))||null;
+const aFind=(id,idx)=>aById(id)||(idx!=null&&idx>=0&&(idx<ARM_LEGACY.length?aById(ARM_LEGACY[idx]):ARM[idx]))||null;
+// Speichern: saveGame (Z.1294) schreibt w/wid, ar/arid, hid direkt in EINEM Schreibvorgang. Hier: Reserve-Einträge und arUp zusätzlich mit id; Position aus der eingefrorenen Liste
+const gSave78=gSave;gSave=function(){const g=gSave78.apply(this,arguments);if(!g)return g;try{
+ g.res=g.res.map((o,i)=>{const s=GR.res[i];if(!o||!s)return o;if(o.w!=null)return{...o,w:wLeg(s),wid:s.id};if(o.a!=null)return{...o,a:aLeg(s),aid:s.id};return o});
+ if(g.arUp&&g.arUp.i!=null){const a=ARM[g.arUp.i];if(a)g.arUp={...g.arUp,i:aLeg(a),id:a.id}}}catch(_){}return g};
+// Laden: macht aus einem Stand (alt ohne ids oder neu mit ids) einen mit gültigen aktuellen Tabellenpositionen; der restliche Ladecode bleibt unverändert.
+// Nicht auflösbare Einträge (Gegenstand entfernt) werden verworfen statt falsch zugeordnet (Waffe -> Standardwaffe, Rüstung -> keine, Reserve-Platz -> leer).
+function ksMigrate(sv){
+ const wb=wFind(sv.wid,sv.w);sv.w=wb?WPN.indexOf(wb):-1;
+ if(sv.arid||(sv.ar!=null&&sv.ar>=0)){const ab=aFind(sv.arid,sv.ar);sv.ar=ab?ARM.indexOf(ab):-1}
+ const g=sv.gear;if(g&&typeof g==='object'){
+  if(Array.isArray(g.res))g.res=g.res.map(x=>{if(!x||typeof x!=='object')return x;if(x.w!=null){const b=wFind(x.wid,x.w);if(!b)return null;x.w=WPN.indexOf(b)}else if(x.a!=null){const b=aFind(x.aid,x.a);if(!b)return null;x.a=ARM.indexOf(b)}return x});
+  if(g.arUp&&typeof g.arUp==='object'){const b=(g.arUp.id&&aById(g.arUp.id))||aFind(null,g.arUp.i);if(b)g.arUp.i=ARM.indexOf(b);else delete g.arUp}}}
+// Schätze: Stände ohne hid (vor Update 78) kennen die Positionen der versteckten Schätze nicht. Fehlende Schätze werden neu verteilt (Anzahl = tN − bereits gefunden), damit die Anzeige "x/tN" erreichbar bleibt. Bonus (tB/tF) bleibt unverändert, kein doppeltes Vergeben.
+function ksFixHidden(sv){if(!sv||Array.isArray(sv.hid)||!FULL()||mode==='sandbox'||!GR||!GR.tN)return;const want=Math.max(0,GR.tN-Math.max(GR.tF||0,hiddenFound));hidden=hidden.filter(h=>h.got);for(let i=0;i<want;i++)hidden.push({...spotInZone(1+Math.floor(Math.random()*6)),rev:false,got:false})}
+const startRun78=startRun;startRun=function(md,clsKey,sv,slot){if(sv){try{ksMigrate(sv)}catch(_){}}const r=startRun78.apply(this,arguments);if(sv){try{ksFixHidden(sv)}catch(_){}}return r};
 </script>
 </body>
 </html>
