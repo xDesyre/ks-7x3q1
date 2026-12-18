@@ -98,6 +98,7 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
 @keyframes rglow{from{filter:brightness(1)}to{filter:brightness(1.25) drop-shadow(0 0 10px var(--rc))}}
 .card .bigico{display:flex;justify-content:center;margin:6px 0}.card .bigico img{width:64px;height:64px;image-rendering:pixelated}.card .bigico span{font-size:48px}
 .card .wbtns{display:flex;gap:6px;margin-top:10px}.card .wbtns button{flex:1;padding:7px 4px;font-size:13px}
+.versionInfo{display:block;color:#b9adb0;font-size:.75rem;line-height:1.35;max-width:100%;overflow-wrap:anywhere;text-align:center}
 </style></head>
 <body>
 <canvas id="c"></canvas>
@@ -117,6 +118,7 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
  <div id="t_play" class="tab">
   <div id="last"></div>
   <button id="startBtn">▶ NEUEN RUN STARTEN</button>
+  <small id="menuVersion" class="versionInfo"></small>
   <details class="fold"><summary>📋 Infos: Tagesaufträge, Slots, Boni</summary><div id="runInfo"></div></details>
   <details class="fold"><summary>❓ Steuerung &amp; Tipps</summary>
   <p class="help">WASD: laufen · Linksklick halten: Klassen-Angriff · Leertaste: Dash · Q: Klassen-Ulti · P: Pause/Speichern · M: Karte · L: Ton an/aus · TAB: Booster · V: Effekte · N: Zahlen</p>
@@ -167,6 +169,52 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
   document.body.appendChild(notice);
   throw new Error(message);
  }
+}
+// Versionsdaten für die ausgelieferte HTML.
+const GAME_VERSION='9.95', UPDATE_NUMBER=79;
+let workerVersion='Kein aktiver Service Worker', workerWaiting=false;
+function renderVersionInfo(){
+ const info=`v${GAME_VERSION} · Update ${UPDATE_NUMBER} · ${workerVersion}`;
+ document.getElementById('menuVersion').textContent=info;
+ for(const el of document.querySelectorAll('.optionsVersion')){
+  el.textContent=`${info} · Browser: ${navigator.onLine?'Online':'Offline'}${workerWaiting?' · Update wartet':''}`;
+ }
+}
+function initVersionInfo(){
+ renderVersionInfo();
+ addEventListener('online',renderVersionInfo);
+ addEventListener('offline',renderVersionInfo);
+ const sw=navigator.serviceWorker;
+ if(!sw)return;
+ let generation=0, registration;
+ function refresh(){
+  const request=++generation, worker=sw.controller;
+  workerVersion=worker?'Service-Worker-Version unbekannt':'Kein aktiver Service Worker';
+  workerWaiting=!!registration?.waiting;
+  renderVersionInfo();
+  if(!worker)return;
+  const channel=new MessageChannel();
+  const timer=setTimeout(()=>channel.port1.close(),1500);
+  channel.port1.onmessage=({data})=>{
+   clearTimeout(timer);
+   channel.port1.close();
+   if(request!==generation||sw.controller!==worker||!Number.isInteger(data?.version))return;
+   workerVersion=`Service Worker v${data.version}`;
+   renderVersionInfo();
+  };
+  worker.postMessage({type:'KS_VERSION'},[channel.port2]);
+ }
+ function observe(reg){
+  if(!reg||reg===registration)return;
+  registration=reg;
+  const watch=()=>{reg.installing?.addEventListener('statechange',refresh);refresh()};
+  reg.addEventListener('updatefound',watch);
+  watch();
+ }
+ sw.addEventListener('controllerchange',refresh);
+ sw.getRegistration().then(observe).catch(()=>{});
+ sw.ready.then(observe);
+ refresh();
 }
 const $=id=>document.getElementById(id);
 const cv=$('c');let ctx=cv.getContext('2d');
@@ -470,7 +518,7 @@ function renderMenu(){$('souls').textContent=`👻 ${fmt(M.souls)} Seelen`;
   d.innerHTML=`<b style="color:${c.col}">${ULTS[c.k].n}</b> <small>(${l}/5)</small><br><small>${c.n} · pro Stufe +30% Ulti-Stärke, +10% Ladetempo</small>`;
   d.appendChild(mkBtn(max?'MAX':!own?'Klasse gesperrt':`Kaufen: ${fmt(cost)} 👻`,()=>buy(cost,()=>{M[k]=l+1}),max||!own||M.souls<cost));us.appendChild(d)}}
 // Optionen: im Menü (Tab) und im Pausemenü (inP=1)
-function renderSettings(se,inP){se.innerHTML='';const re=()=>inP?renderSettings(se,1):renderMenu();
+function renderSettings(se,inP){se.innerHTML='';const versionNode=document.createElement('small');versionNode.className='versionInfo optionsVersion';se.appendChild(versionNode);renderVersionInfo();const re=()=>inP?renderSettings(se,1):renderMenu();
  const sl2=(lab,key)=>{const d=document.createElement('div');d.className='item cls';d.innerHTML=`<b>${lab}</b><br><input type="range" min="0" max="100" value="${M[key]}"><small> ${M[key]}%</small>`;
   const inp=d.querySelector('input'),sm=d.querySelector('small');inp.oninput=()=>{M[key]=+inp.value;sm.textContent=' '+inp.value+'%';applyVol()};inp.onchange=()=>{saveMeta();audioInit();snd('pick')};se.appendChild(d)};
  sl2('🔊 Soundeffekte','sfx');sl2('🎵 Musik','mus');
@@ -4341,7 +4389,7 @@ const renderSettingsM=renderSettings;renderSettings=function(se,inP){renderSetti
  const so=$('t_set');if(so){const dn=$('dnBox');if(dn&&dn.parentNode!==se)se.appendChild(dn)}
  let bar=$('optBar');if(!bar){bar=document.createElement('div');bar.id='optBar';bar.className='subbar2';se.parentNode.insertBefore(bar,se)}bar.innerHTML='';
  for(const[k,n]of OPTG){const b=document.createElement('button');b.className='subt'+(cur===k?' on':'');b.textContent=n;b.onclick=()=>{M.sub.opt=k;saveMeta();renderMenu()};bar.appendChild(b)}
- for(const it of se.children){const b=it.querySelector('b');const g=optGrp((b?b.textContent:it.textContent)||'');it.style.display=g===cur?'':'none'}}catch(_){}};
+ for(const it of se.children){if(it.classList.contains('optionsVersion'))continue;const b=it.querySelector('b');const g=optGrp((b?b.textContent:it.textContent)||'');it.style.display=g===cur?'':'none'}}catch(_){}};
 const renderMenuA=renderMenu;renderMenu=function(){renderMenuA();try{
  // Shop: Knopf statt Box
  const ph=document.querySelector('#t_shop .ss[data-s="perm"] h3');if(ph&&!ph.querySelector('.rsBtn')){const b=mkBtn('♻ Neu verteilen',rsOpen);b.className='rsBtn';ph.appendChild(b)}
@@ -4860,6 +4908,7 @@ function restoreHidden(list){
  for(let i=0;i<want;i++)hidden.push({...spotInZone(1+Math.floor(Math.random()*6)),rev:false,got:false});
 }
 const startRun78=startRun;startRun=function(md,clsKey,sv,slot){if(sv){try{ksMigrate(sv)}catch(_){}}return startRun78.apply(this,arguments)};
+initVersionInfo();
 </script>
 </body>
 </html>
