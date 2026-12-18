@@ -1,12 +1,42 @@
 // Klingensturm Service Worker
 // Bei jedem Update VERSION hochzählen, dann laden Handys die neue Version.
-const VERSION = 39;
+const VERSION = 41;
 const CORE = 'ks-core-v' + VERSION;
 const MUSIK = 'ks-musik-v1'; // Musik bleibt über Updates gespeichert (nur ändern, wenn sich Musik ändert)
-const CORE_FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './daten/grafik.js', './daten/sounds.js', './daten/bosse.js'];
+const CORE_FILES = [
+  './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
+  './daten/grafik.js', './daten/sounds.js', './daten/bosse.js'
+];
+// HTML und ausgelagerte Tabellen bilden einen Stand. SHA-256 über UTF-8-Text mit LF.
+const INDEX_DIGEST = 'f8139907bf70a69f28ca6db208409347a15a82669c408cfd27b6be1a58f3c79a';
+const CORE_DIGESTS = {
+  './': INDEX_DIGEST,
+  './index.html': INDEX_DIGEST,
+  './daten/loot.js': '43da753ce034f25c71be1e5cdb95ccdad928397d01e5a1801f123dccbafb8026',
+  './daten/modi.js': '891d7b637701c0b110991f895b5f6923a185f704d55b22740efd0bb09df06c59',
+  './daten/gegner.js': '449d60842cfe676b16d248f4ff4c44c0bd71e74a6a7f51599e7b46c01e64965b'
+};
+
+const reload = path => new Request(path, { cache: 'reload' });
+
+async function precache() {
+  const verified = await Promise.all(Object.entries(CORE_DIGESTS).map(async ([path, expected]) => {
+    const request = reload(path);
+    const response = await fetch(request);
+    if (!response.ok) throw new Error(`Precache ${path}: HTTP ${response.status}`);
+    const body = (await response.clone().text()).replace(/\r\n/g, '\n');
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
+    const actual = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+    if (actual !== expected) throw new Error(`Precache ${path}: unerwarteter Dateistand`);
+    return [request, response];
+  }));
+  const cache = await caches.open(CORE);
+  await cache.addAll(CORE_FILES.map(reload));
+  await Promise.all(verified.map(([request, response]) => cache.put(request, response)));
+}
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CORE).then(c => c.addAll(CORE_FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -54,16 +84,17 @@ async function music(req) {
 }
 
 async function core(req) {
-  const hit = await caches.match(req, { ignoreSearch: true });
+  const cache = await caches.open(CORE);
+  const hit = await cache.match(req, { ignoreSearch: true });
   if (hit) return hit;
   try {
     const net = await fetch(req);
     if (net.ok && new URL(req.url).origin === location.origin) {
-      const c = await caches.open(CORE); c.put(req, net.clone());
+      cache.put(req, net.clone());
     }
     return net;
   } catch (err) {
-    if (req.mode === 'navigate') return caches.match('./index.html');
+    if (req.mode === 'navigate') return cache.match('./index.html');
     throw err;
   }
 }

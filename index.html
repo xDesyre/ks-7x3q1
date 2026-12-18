@@ -144,41 +144,30 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
   <div id="io" style="display:none;flex-direction:column;align-items:center;gap:8px"><textarea id="ioTxt" spellcheck="false"></textarea><div class="row" id="ioBtns"></div><div id="ioMsg" class="help"></div></div>
  </div>
 </div>
-<script src="daten/grafik.js"></script><script src="daten/sounds.js"></script><script src="daten/bosse.js"></script>
+<script src="daten/grafik.js"></script><script src="daten/sounds.js"></script><script src="daten/bosse.js"></script><script src="daten/loot.js"></script><script src="daten/modi.js"></script><script src="daten/gegner.js"></script>
 <script>
-// ===== LOOT (Update 77): ALLE Loot-/Seltenheitswerte zentral. Stufen r: 0 Gewöhnlich · 1 Selten · 2 Legendär · 3 Mythisch · 4 Göttlich (Namen/Farben: WRN/WCOL, Booster-Stufen: RN/RCOL)
-// Glück (S.luck) kommt von Meta-Upgrade, Shop, Erfolgen, Boostern, Pets usw. – hier steht nur, WIE es wirkt.
-const LOOT={
- // Waffen & Rüstungen (rollWeapon/rollArmor): Start bei Stufe a, je step-Chance eine Stufe höher bis b
- step:.4,
- wUqKeep:.2,wUqTries:6,       // einzigartige Waffen: nur zu 20% behalten, sonst neu würfeln (max. 6×)
- // Ausrüstung (gR): Start bei m, pro Stufe Chance gStep + Glück×gStepLuck, höchstens gMax
- gStep:.3,gStepLuck:.1,gMax:4,
- unq:.14,unqMin:3,             // Chance ×(1+Glück), dass ein Teil ab Mythisch zum Unikat wird
- set:.16,setMin:2,             // Chance ×(1+Glück), dass ein Teil ab Legendär (Set-Slot) zum Set-Teil wird
- pity:{need:30,elite:1,boss:4,r:3}, // Pech-Schutz: Punkte je Elite/Boss, bei need garantiertes Teil der Stufe r
- // Booster-Karten (rollRarity): Gewichte je Quelle für Stufe 0–4; Gewicht_i × (1 + min(luckCap, Glück) × luckPer × i)
- RW:{start:[0,40,55,5,0],lvl:[70,25,4.5,.45,.05],bronze:[80,18,2,.05,0],chest:[50,38,11,1,.02],boss:[0,45,45,9,1],ultra:[0,0,50,38,12],divine:[0,0,0,40,60],relic:[0,0,0,40,60]},
- cap:{start:2,lvl:3,bronze:2,chest:3,boss:4,ultra:6,divine:8,relic:8}, // höchste Stufe bereits gelernter Booster je Quelle
- luckCap:2,luckPer:.35,
- // Waffen-/Rüstungsdrops je Quelle: w/a = Chance, wr/ar = Stufenbereich [a,b]
- drop:{
-  normal:{ch:.0004,r:[1,2]},                                    // normale Gegner (dropGear, Waffe und Rüstung je ch)
-  gold:{ch:.3,r:[2,4],bossCh:.6,bossR:[3,4],bossAr:[3,4]},       // goldene Gegner / goldene Bosse
-  boss:{w:.25,wr:[1,2],a:.2,ar:[1,3]},
-  ultra:{w:.5,wr:[2,3],a:.35,ar:[2,4],divine:.05},              // divine = Chance auf göttliche Truhe
-  end:{wr:[3,4],ar:[3,4]},                                     // Endbosse (immer beides)
-  wboss:{ar:[3,4],w:.5,wr:[3,4]},                               // Weltenwanderer (Rüstung immer)
-  tguard:{a:.3,w:.3,chest:.12,r:[2,4]},                         // Schatzwächter: Rüstung / Waffe / Gold-Truhe (nacheinander)
-  hidden:{wr:[4,4],ar:[4,4]},                                   // versteckte Truhe
-  smith:3},                                                    // Omen „Schmied“: × auf Ausrüstungsdrops
- // Ausrüstung (Helm, Ringe …) je Kill, Index = Elite-Stufe 0/1/2, × (1+Glück)
- gear:{ch:[.003,.1,.35],cons:[.012,.12,.3],spl:.35,boss:.5},   // cons = Gürtel-Verbrauchsgegenstand, spl = Splitter, boss = Bossdrop-Chance
- // Truhen von Gegnern
- chest:{e2:.15,e2Silver:.3,e2Ultra:.006,e1:.025,normBronze:.0008,normUltra:.00085,impossible:.3},
- // feste Mindeststufen (Startwert für gR bzw. feste Stufe). Achtung: Shop-/Kisten-Texte („mindestens selten“) bei Änderung mit anpassen
- min:{base:0,crate:0,bossGear:2,bossGearUltra:1,shopBox:1,hunter:1,trophy:2,trophyMin:3,expTreasure:2,expCurse:3,merchant:3,
-  arena:[1,3],arenaW:.4}};                                     // Arena: Waffen-Stufenbereich, arenaW = Chance auf Waffe beim Arena-Ende
+{
+ const hasAsset = id => typeof KS !== 'undefined' && typeof KS?.[id] === 'string';
+ const missing = [
+  ['daten/grafik.js', hasAsset(0)],
+  ['daten/sounds.js', hasAsset(1)],
+  ['daten/bosse.js', hasAsset(53)],
+  ['daten/loot.js', typeof LOOT !== 'undefined' && LOOT?.RW && LOOT?.cap],
+  ['daten/modi.js', typeof MODES !== 'undefined' && MODES?.normal && MODES?.daily],
+  ['daten/gegner.js', typeof ET !== 'undefined' && ET?.archer && ET?.imp?.sh]
+ ].filter(([, ready]) => !ready).map(([file]) => file);
+ if (missing.length) {
+  const message = 'Klingensturm kann nicht starten. Spieldaten fehlen oder sind unvollständig: ' + missing.join(', ') +
+   '. Prüfe, ob die Dateien im Ordner daten liegen, oder lade die Seite online neu.';
+  const notice = document.createElement('p');
+  notice.id = 'ks-load-error';
+  notice.setAttribute('role', 'alert');
+  notice.style.cssText = 'position:fixed;inset:1rem 1rem auto;z-index:10000;padding:1rem;background:#23191a;color:#fff';
+  notice.textContent = message;
+  document.body.appendChild(notice);
+  throw new Error(message);
+ }
+}
 const $=id=>document.getElementById(id);
 const cv=$('c');let ctx=cv.getContext('2d');
 function TCHQ(){return(('ontouchstart' in window)||navigator.maxTouchPoints>0)&&matchMedia('(pointer:coarse)').matches}function HUDC(){return window.TCHM&&!(typeof M!=='undefined'&&M.hudF)}
@@ -297,14 +286,6 @@ function rollWeapon(a,b){let r=a;while(r<b&&Math.random()<LOOT.step)r++;return w
 const wdesc=w=>`<small style="opacity:.7">${(WG[w.g]||WG.schwert)[1]} ${(WG[w.g]||WG.schwert)[0]}${typeof CL!=='undefined'&&CL&&CPREF[CL.k]===w.g?' · <span style="color:#fc3">★ Klassen-Waffe: +15% Schaden, +10% Tempo</span>':''}</small><br>${w.d}<br><small>Schaden ×${w.dmg} · Tempo ×${(1/w.atk).toFixed(1)} · Reichweite ×${w.range}</small>${wAffTxt(w)}`;
 
 // ===== MODI =====
-const MODES={
- normal:{n:'⚔ Normal',d:'Alles: versiegelte Gebiete, Quests, Artefakte, Tempel, Geheimnisse, 4 Endbosse, DAS ENDE und endlose Zyklen.'},
- hardcore:{n:'💀 Hardcore',d:'Wie Normal, aber nur 1 Leben, keine Wiederbelebung, kein Speichern. 3× Seelen.'},
- impossible:{n:'☠ Impossible',d:'Kaum Truhen, Gegner 3× zäher & 2× härter, 5 zufällige Start-Booster. Bei 10:00 kommt DER UNMÖGLICHE. 5× Seelen.'},
- bossrush:{n:'👑 Boss-Rush',d:'Nur Bosse in einer kompakten Arena, immer stärker und mit immer mehr Zaubern. Alle 10 ein Endboss. Heilquellen, Heilung pro Boss-Kill und versteckte Truhen.'},
- endless:{n:'♾ Endlos-Dungeon',d:'Endlose Wellen in der Arena. Alle 5 Wellen ein Wächter, alle 10 ein Ultra-Boss.'},
- daily:{n:'📅 Tages-Challenge',d:'Jeden Tag neu: feste Klasse, 2 Spezialregeln, 10 Minuten. Ohne Shop-Boni, Erfolge & Verbrauchsgüter. Wer holt die meisten Punkte? 1,5× Seelen.'},
- sandbox:{n:'🧪 Sandbox',d:'Taste B: alles frei wählbar. Keine Seelen, keine Erfolge.'}};
 const TIER=[{n:'Normal',d:'Der Standard. Etwas zäher als früher. Bosse normal.',hp:1.2,dmg:1.1,el:0,souls:1},{n:'⚔ Schwer',d:'Gegner 70% zäher, 40% härter, mehr Elite. Bosse halten ~1,9× so lange. 1,6× Seelen.',hp:2,dmg:1.55,el:.08,souls:1.6},
  {n:'☠ Elite',d:'Für Profis: Gegner 2,8× zäher, 2× härter, viel mehr Elite. Bosse halten ~3,8× so lange. 2,5× Seelen, Uralt-Fähigkeiten häufiger.',hp:3.4,dmg:2.2,el:.18,souls:2.5,lock:'Besiege DAS ENDE auf Schwer'}];
 let tier=0;const TI=()=>TIER[tier]||TIER[0];
@@ -845,31 +826,6 @@ addEventListener('contextmenu',e=>{if(state==='play')e.preventDefault()});
 function inp(){return[(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)]}
 
 // ===== GEGNER =====
-const ET={
- archer:{r:10,hp:20,spd:95,dmg:7,col:'#b85',xp:1,ranged:1},
- slime:{r:13,hp:22,spd:75,dmg:8,col:'#5c5',xp:1},bat:{r:9,hp:12,spd:150,dmg:5,col:'#b6f',xp:1},
- spider:{r:10,hp:18,spd:165,dmg:7,col:'#543',xp:1,zig:1},imp:{r:11,hp:35,spd:115,dmg:10,col:'#f44',xp:2},
- brute:{r:20,hp:90,spd:52,dmg:16,col:'#d73',xp:4},treant:{r:24,hp:300,spd:40,dmg:22,col:'#6b4a2b',xp:6},
- shaman:{r:12,hp:40,spd:85,dmg:9,col:'#3cf',xp:3,ranged:1},salamander:{r:12,hp:70,spd:120,dmg:16,col:'#f72',xp:4,ranged:2},
- bomber:{r:12,hp:30,spd:140,dmg:30,col:'#333',xp:2,bomb:1},golem:{r:22,hp:260,spd:45,dmg:26,col:'#7ac',xp:7},
- yeti:{r:19,hp:180,spd:95,dmg:24,col:'#eef',xp:5},wraith:{r:12,hp:55,spd:175,dmg:14,col:'#aaf',xp:3,alpha:.7},
- necro:{r:13,hp:80,spd:70,dmg:12,col:'#425',xp:5,ranged:3},skeleton:{r:10,hp:25,spd:120,dmg:10,col:'#ddd',xp:1},
- voidspawn:{r:15,hp:90,spd:110,dmg:20,col:'#62c',xp:3,split:2},knight:{r:17,hp:200,spd:100,dmg:22,col:'#aab',xp:6},
- reaper:{r:16,hp:280,spd:155,dmg:38,col:'#2a2235',xp:10},mimic:{r:16,hp:400,spd:190,dmg:30,col:'#c8901e',xp:15,mimic:1},
- goblin:{r:12,hp:150,spd:250,dmg:0,col:'#6b3',xp:40,flee:1}};
-Object.assign(ET,{
- beschwoerer:{r:14,hp:110,spd:60,dmg:12,col:'#3a2a50',xp:5,beh:'raise',ranged:3,noRS:1},frostgeist:{r:14,hp:90,spd:85,dmg:12,col:'#bdf',xp:4,beh:'chill',alpha:.8},
- kriegstotem:{r:18,hp:240,spd:0,dmg:0,col:'#8a5',xp:6,beh:'totem'},irrlicht:{r:9,hp:30,spd:190,dmg:26,col:'#ffa',xp:2,beh:'wisp',zig:1},
- keiler:{r:15,hp:70,spd:95,dmg:14,col:'#8a5a3a',xp:2,sh:'dash'},
- brutmutter:{r:20,hp:160,spd:55,dmg:12,col:'#6a3a6a',xp:5,beh:'brood'},
- druide:{r:12,hp:60,spd:80,dmg:8,col:'#3a8',xp:4,beh:'heal',ranged:1,noRS:1},
- scharfschuetze:{r:11,hp:45,spd:85,dmg:18,col:'#a86',xp:4,ranged:1,noRS:1,sh:'snipe'},
- sandwurm:{r:18,hp:150,spd:110,dmg:22,col:'#c9a45a',xp:5,beh:'burrow'},
- sturmmagier:{r:12,hp:70,spd:80,dmg:20,col:'#59f',xp:5,ranged:1,noRS:1,beh:'storm'},
- phantom:{r:12,hp:75,spd:140,dmg:18,col:'#ccf',xp:4,alpha:.75,beh:'blink'},
- magmabrocken:{r:19,hp:220,spd:60,dmg:26,col:'#d43',xp:6,beh:'magma'},
- crystal:{r:18,hp:120,spd:0,dmg:0,col:'#8ff',xp:3}});
-Object.assign(ET.imp,{sh:'fire'});Object.assign(ET.wraith,{sh:'ghost'});Object.assign(ET.golem,{sh:'rock'});Object.assign(ET.yeti,{sh:'ice'});Object.assign(ET.voidspawn,{sh:'void'});Object.assign(ET.reaper,{sh:'scythe'});Object.assign(ET.knight,{sh:'dash'});
 const TN={beschwoerer:'Beschwörer',frostgeist:'Frostgeister',kriegstotem:'Kriegstotems',irrlicht:'Irrlichter',keiler:'Keiler',brutmutter:'Brutmütter',druide:'Druiden',scharfschuetze:'Scharfschützen',sandwurm:'Sandwürmer',sturmmagier:'Sturmmagier',phantom:'Phantome',magmabrocken:'Magmabrocken',archer:'Goblin-Schützen',slime:'Schleime',bat:'Fledermäuse',spider:'Spinnen',imp:'Imps',brute:'Brutalos',treant:'Baumriesen',shaman:'Schamanen',salamander:'Salamander',
  bomber:'Bomber',golem:'Golems',yeti:'Yetis',wraith:'Geister',necro:'Nekromanten',skeleton:'Skelette',voidspawn:'Leerenwesen',knight:'Ritter',reaper:'Sensenmänner'};
 const ZTYPES=[
