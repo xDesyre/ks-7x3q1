@@ -1,0 +1,9 @@
+// Ausrüstungssets (sieben Grunddefinitionen)
+const GSETS={
+ blut:{n:'Blutfürst',col:'#ff4040',fit:'Berserker, Blutmagier · Blut-Fähigkeiten',b:[[2,'+4% Lebensraub',()=>{S.ls+=.04}],[4,'Nahkampf lässt bluten, Kills heilen 0,5%',()=>{S.bleed=(S.bleed||0)+.06;S.killHeal+=.005}],[5,'+20% Schaden, +4% Lebensraub',()=>{S.dmg*=1.2;S.ls+=.04}]]},
+ drache:{n:'Drachenjäger',col:'#ff9a2a',fit:'Krieger, Paladin · gegen Bosse/Drachen',b:[[2,'+12% Schaden gegen Bosse',()=>{S.bossDmg*=1.12}],[4,'−10% erlittener Schaden',()=>{S.dr+=.1}],[5,'+30% Schaden gegen Bosse, +80 Max-HP',()=>{S.bossDmg*=1.3;p.maxHp+=80}]]},
+ sturm:{n:'Sturmrufer',col:'#5cd0ff',fit:'Magier · Sturm-Fähigkeiten',b:[[2,'+8% Angriffstempo',()=>{S.atk/=1.08}],[4,'+1 Kettenblitz',()=>{S.bolt+=1}],[5,'Kettenblitze +50% Schaden, +2 Sprünge',()=>{S.boltMul*=1.5;S.boltJ+=2}]]},
+ frost:{n:'Frostwächter',col:'#a8e8ff',fit:'Paladin, Ewiger · Frost & Zeit',b:[[2,'−5% erlittener Schaden',()=>{S.dr+=.05}],[4,'Frost-Aura (verlangsamt)',()=>{S.frost=Math.max(S.frost,120)}],[5,'Zeitstopp alle 9 s',()=>{S.freeze=true;S.frzI=Math.min(S.frzI,9)}]]},
+ flamme:{n:'Flammenherz',col:'#ff6a3a',fit:'Magier · Feuer-Fähigkeiten',b:[[2,'+8% Schaden',()=>{S.dmg*=1.08}],[4,'+1 Feuerball',()=>{S.fire+=1}],[5,'Feuerbälle 20% schneller und explodieren',()=>{S.fireRate*=.8;S.fireBoom=true}]]},
+ schatten:{n:'Schattenpirscher',col:'#b77cff',fit:'Assassine · Klingen & Dash',b:[[2,'+5% Krit-Chance',()=>{S.crit+=.05}],[4,'+8% Ausweichen',()=>{S.dodge+=.08}],[5,'+60% Krit-Schaden, Dash 30% schneller bereit',()=>{S.critMul+=.6;S.dcd*=.7}]]},
+ hain:{n:'Hüter des Hains',col:'#6fe04a',fit:'Waldläufer, Nekromant · Begleiter',b:[[2,'+1 HP/s',()=>{S.regen+=1}],[4,'+30% Verbündeten-Schaden',()=>{S.allyDmg*=1.3}],[5,'+60 Max-HP, Treffer vergiften',()=>{p.maxHp+=60;S.poison+=.15}]]}};

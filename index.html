@@ -146,7 +146,7 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
   <div id="io" style="display:none;flex-direction:column;align-items:center;gap:8px"><textarea id="ioTxt" spellcheck="false"></textarea><div class="row" id="ioBtns"></div><div id="ioMsg" class="help"></div></div>
  </div>
 </div>
-<script src="daten/grafik.js"></script><script src="daten/sounds.js"></script><script src="daten/bosse.js"></script><script src="daten/loot.js"></script><script src="daten/modi.js"></script><script src="daten/gegner.js"></script><script src="daten/waffen.js"></script><script src="daten/ruestungen.js"></script><script src="daten/unikate.js"></script>
+<script src="daten/grafik.js"></script><script src="daten/sounds.js"></script><script src="daten/bosse.js"></script><script src="daten/loot.js"></script><script src="daten/modi.js"></script><script src="daten/gegner.js"></script><script src="daten/waffen.js"></script><script src="daten/ruestungen.js"></script><script src="daten/unikate.js"></script><script src="daten/sets.js"></script>
 <script>
 {
  const hasAsset = id => typeof KS !== 'undefined' && typeof KS?.[id] === 'string';
@@ -188,6 +188,23 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
    return false;
   }
  };
+ const hasSets = () => {
+  try {
+   if (typeof GSETS === 'undefined' || !GSETS || Object.getPrototypeOf(GSETS) !== Object.prototype) return false;
+   const entries = Object.entries(GSETS);
+   return entries.length > 0 && entries.every(([key, set]) =>
+    /^[a-z][a-z0-9_]*$/.test(key) && set &&
+    typeof set.n === 'string' && set.n.length > 0 &&
+    typeof set.col === 'string' && /^#[0-9a-f]{3,8}$/i.test(set.col) &&
+    typeof set.fit === 'string' && set.fit.length > 0 &&
+    Array.isArray(set.b) && set.b.length > 0 &&
+    set.b.every((bonus, i) => Array.isArray(bonus) && Number.isInteger(bonus[0]) && bonus[0] > 0 &&
+     (i === 0 || bonus[0] > set.b[i - 1][0]) &&
+     typeof bonus[1] === 'string' && bonus[1].length > 0 && typeof bonus[2] === 'function'));
+  } catch {
+   return false;
+  }
+ };
  const missing = [
   ['daten/grafik.js', hasAsset(0)],
   ['daten/sounds.js', hasAsset(1)],
@@ -197,7 +214,8 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
   ['daten/gegner.js', typeof ET !== 'undefined' && ET?.archer && ET?.imp?.sh],
   ['daten/waffen.js', typeof WPN !== 'undefined' && typeof WPN2 !== 'undefined' && hasWeapons(WPN, WPN2)],
   ['daten/ruestungen.js', hasArmor()],
-  ['daten/unikate.js', hasUniques()]
+  ['daten/unikate.js', hasUniques()],
+  ['daten/sets.js', hasSets()]
  ].filter(([, ready]) => !ready).map(([file]) => file);
  if (missing.length) {
   const message = 'Klingensturm kann nicht starten. Spieldaten fehlen oder sind unvollständig: ' + missing.join(', ') +
@@ -3152,14 +3170,6 @@ const GV={head:[['Stoffkapuze','g_hood','hood',0,1],['Wanderhut','hd_hat','hood'
  amulet:[['Holzamulett','am0',0,1],['Gebetskette','g_beads',0,2],['Silberamulett','am1',1,2],['Scheibenanhänger','am17d',1,3],['Kreuzanhänger','am17e',1,3],['Krallenkette','g_tribal',1,3],['Goldamulett','am2',2,3],['Goldkette','g_neck',2,4],['Seelenamulett','am3',3,4],['Götteramulett','am4',4,4]]};
 const GSUF={hp:'des Bären',regen:'der Heilung',spd:'der Eile',dmg:'der Wut',atk:'der Raserei',crit:'des Falken',critD:'der Vernichtung',xp:'der Weisheit',armor:'des Wächters'};
 const GSLOTS=['head','legs','feet','belt','amulet'],GSPN={head:'Helm',legs:'Beinschutz',feet:'Stiefel',belt:'Gurt',amulet:'Amulett'},GSICO={head:'g_cross',legs:'legs',feet:'g_boots2',belt:'g_belt',amulet:'am3'};
-const GSETS={
- blut:{n:'Blutfürst',col:'#ff4040',fit:'Berserker, Blutmagier · Blut-Fähigkeiten',b:[[2,'+4% Lebensraub',()=>{S.ls+=.04}],[4,'Nahkampf lässt bluten, Kills heilen 0,5%',()=>{S.bleed=(S.bleed||0)+.06;S.killHeal+=.005}],[5,'+20% Schaden, +4% Lebensraub',()=>{S.dmg*=1.2;S.ls+=.04}]]},
- drache:{n:'Drachenjäger',col:'#ff9a2a',fit:'Krieger, Paladin · gegen Bosse/Drachen',b:[[2,'+12% Schaden gegen Bosse',()=>{S.bossDmg*=1.12}],[4,'−10% erlittener Schaden',()=>{S.dr+=.1}],[5,'+30% Schaden gegen Bosse, +80 Max-HP',()=>{S.bossDmg*=1.3;p.maxHp+=80}]]},
- sturm:{n:'Sturmrufer',col:'#5cd0ff',fit:'Magier · Sturm-Fähigkeiten',b:[[2,'+8% Angriffstempo',()=>{S.atk/=1.08}],[4,'+1 Kettenblitz',()=>{S.bolt+=1}],[5,'Kettenblitze +50% Schaden, +2 Sprünge',()=>{S.boltMul*=1.5;S.boltJ+=2}]]},
- frost:{n:'Frostwächter',col:'#a8e8ff',fit:'Paladin, Ewiger · Frost & Zeit',b:[[2,'−5% erlittener Schaden',()=>{S.dr+=.05}],[4,'Frost-Aura (verlangsamt)',()=>{S.frost=Math.max(S.frost,120)}],[5,'Zeitstopp alle 9 s',()=>{S.freeze=true;S.frzI=Math.min(S.frzI,9)}]]},
- flamme:{n:'Flammenherz',col:'#ff6a3a',fit:'Magier · Feuer-Fähigkeiten',b:[[2,'+8% Schaden',()=>{S.dmg*=1.08}],[4,'+1 Feuerball',()=>{S.fire+=1}],[5,'Feuerbälle 20% schneller und explodieren',()=>{S.fireRate*=.8;S.fireBoom=true}]]},
- schatten:{n:'Schattenpirscher',col:'#b77cff',fit:'Assassine · Klingen & Dash',b:[[2,'+5% Krit-Chance',()=>{S.crit+=.05}],[4,'+8% Ausweichen',()=>{S.dodge+=.08}],[5,'+60% Krit-Schaden, Dash 30% schneller bereit',()=>{S.critMul+=.6;S.dcd*=.7}]]},
- hain:{n:'Hüter des Hains',col:'#6fe04a',fit:'Waldläufer, Nekromant · Begleiter',b:[[2,'+1 HP/s',()=>{S.regen+=1}],[4,'+30% Verbündeten-Schaden',()=>{S.allyDmg*=1.3}],[5,'+60 Max-HP, Treffer vergiften',()=>{p.maxHp+=60;S.poison+=.15}]]}};
 const GUCOL='#ff8a1a';
 function gCol(it){return !it?'#4a3f33':it.u?GUCOL:it.set&&GSETS[it.set]?GSETS[it.set].col:WCOL[it.r]}
 function gRar(it){return it.u?'★ Unikat':it.set&&GSETS[it.set]?'◆ Set: '+GSETS[it.set].n:WRN[it.r]}
