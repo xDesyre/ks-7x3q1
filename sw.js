@@ -1,6 +1,6 @@
 // Klingensturm Service Worker
 // Bei jedem Update VERSION hochzählen, dann laden Handys die neue Version.
-const VERSION = 46;
+const VERSION = 47;
 const CORE = 'ks-core-v' + VERSION;
 const MUSIK = 'ks-musik-v1'; // Musik bleibt über Updates gespeichert (nur ändern, wenn sich Musik ändert)
 const CORE_FILES = [
@@ -8,7 +8,7 @@ const CORE_FILES = [
   './daten/grafik.js', './daten/sounds.js', './daten/bosse.js'
 ];
 // HTML und ausgelagerte Tabellen bilden einen Stand. SHA-256 über UTF-8-Text mit LF.
-const INDEX_DIGEST = '5489dadeefcf92974d84b8a23607ba0915737d7b2b0715a433eab24a18818b05';
+const INDEX_DIGEST = '2f65032404a4af4736cad537f693b504cf09e163ee60af4ad26f93f7ab615acc';
 const CORE_DIGESTS = {
   './': INDEX_DIGEST,
   './index.html': INDEX_DIGEST,

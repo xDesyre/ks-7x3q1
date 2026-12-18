@@ -188,35 +188,58 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
    return false;
   }
  };
- const hasSets = () => {
+ // Ein Prüfer, der wirft (z. B. ReferenceError durch TDZ nach Laufzeitfehler in der Datendatei), gilt als "nicht bereit".
+ const ready = check => {
   try {
-   if (typeof GSETS === 'undefined' || !GSETS || Object.getPrototypeOf(GSETS) !== Object.prototype) return false;
-   const entries = Object.entries(GSETS);
-   return entries.length > 0 && entries.every(([key, set]) =>
-    /^[a-z][a-z0-9_]*$/.test(key) && set &&
-    typeof set.n === 'string' && set.n.length > 0 &&
-    typeof set.col === 'string' && /^#[0-9a-f]{3,8}$/i.test(set.col) &&
-    typeof set.fit === 'string' && set.fit.length > 0 &&
-    Array.isArray(set.b) && set.b.length > 0 &&
-    set.b.every((bonus, i) => Array.isArray(bonus) && Number.isInteger(bonus[0]) && bonus[0] > 0 &&
-     (i === 0 || bonus[0] > set.b[i - 1][0]) &&
-     typeof bonus[1] === 'string' && bonus[1].length > 0 && typeof bonus[2] === 'function'));
+   return !!check();
   } catch {
    return false;
   }
  };
+ // Muss mit GSLOTS (weiter unten im Skript, hier noch in der TDZ) übereinstimmen; Gleichheitstest in tests/runner.html.
+ const SLOTS = ['head', 'legs', 'feet', 'belt', 'amulet'];
+ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // ES5 statt Object.hasOwn (ältere Safari-Versionen)
+ // Dichtes, schlichtes Array: jeder Index ist eine eigene Eigenschaft (keine Lücke, nichts geerbt) und es gibt keine weiteren
+ // eigenen Schlüssel außer length (keine überschriebenen Methoden wie every, kein eigener Symbol.iterator).
+ const isDense = a => {
+  if (!Array.isArray(a) || !a.length || Reflect.ownKeys(a).length !== a.length + 1) return false;
+  for (let i = 0; i < a.length; i++) if (!own(a, i)) return false;
+  return true;
+ };
+ const setSlots = set => {
+  // Ein geerbtes sl gilt zur Laufzeit (GSETS[k].sl||GSLOTS), würde hier aber nicht geprüft: ablehnen.
+  if (!own(set, 'sl')) return 'sl' in set ? null : SLOTS;
+  const sl = set.sl;
+  return isDense(sl) && sl.every(s => SLOTS.includes(s)) && new Set(sl).size === sl.length ? sl : null;
+ };
+ const hasSets = () => {
+  if (typeof GSETS === 'undefined' || !GSETS || Object.getPrototypeOf(GSETS) !== Object.prototype) return false;
+  const entries = Object.entries(GSETS);
+  return entries.length > 0 && entries.every(([key, set]) => {
+   if (!/^[a-z][a-z0-9_]*$/.test(key) || !set || typeof set !== 'object' ||
+    typeof set.n !== 'string' || !set.n.length ||
+    typeof set.col !== 'string' || !/^#[0-9a-f]{3,8}$/i.test(set.col) ||
+    typeof set.fit !== 'string' || !set.fit.length || !isDense(set.b)) return false;
+   const slots = setSlots(set);
+   if (!slots) return false;
+   return set.b.every((bonus, i) => isDense(bonus) && bonus.length === 3 &&
+    Number.isInteger(bonus[0]) && bonus[0] > 0 && bonus[0] <= slots.length &&
+    (i === 0 || bonus[0] > set.b[i - 1][0]) &&
+    typeof bonus[1] === 'string' && bonus[1].length > 0 && typeof bonus[2] === 'function');
+  });
+ };
  const missing = [
-  ['daten/grafik.js', hasAsset(0)],
-  ['daten/sounds.js', hasAsset(1)],
-  ['daten/bosse.js', hasAsset(53)],
-  ['daten/loot.js', typeof LOOT !== 'undefined' && LOOT?.RW && LOOT?.cap],
-  ['daten/modi.js', typeof MODES !== 'undefined' && MODES?.normal && MODES?.daily],
-  ['daten/gegner.js', typeof ET !== 'undefined' && ET?.archer && ET?.imp?.sh],
-  ['daten/waffen.js', typeof WPN !== 'undefined' && typeof WPN2 !== 'undefined' && hasWeapons(WPN, WPN2)],
-  ['daten/ruestungen.js', hasArmor()],
-  ['daten/unikate.js', hasUniques()],
-  ['daten/sets.js', hasSets()]
- ].filter(([, ready]) => !ready).map(([file]) => file);
+  ['daten/grafik.js', ready(() => hasAsset(0))],
+  ['daten/sounds.js', ready(() => hasAsset(1))],
+  ['daten/bosse.js', ready(() => hasAsset(53))],
+  ['daten/loot.js', ready(() => LOOT?.RW && LOOT?.cap)],
+  ['daten/modi.js', ready(() => MODES?.normal && MODES?.daily)],
+  ['daten/gegner.js', ready(() => ET?.archer && ET?.imp?.sh)],
+  ['daten/waffen.js', ready(() => hasWeapons(WPN, WPN2))],
+  ['daten/ruestungen.js', ready(hasArmor)],
+  ['daten/unikate.js', ready(hasUniques)],
+  ['daten/sets.js', ready(hasSets)]
+ ].filter(([, isReady]) => !isReady).map(([file]) => file);
  if (missing.length) {
   const message = 'Klingensturm kann nicht starten. Spieldaten fehlen oder sind unvollständig: ' + missing.join(', ') +
    '. Prüfe, ob die Dateien im Ordner daten liegen, oder lade die Seite online neu.';
@@ -228,9 +251,11 @@ body.wf .card:not(.rare):not(.leg):not(.myth):not(.div):not(.evo):not(.ura):not(
   document.body.appendChild(notice);
   throw new Error(message);
  }
+ Object.setPrototypeOf(GUNQ, null);
+ Object.setPrototypeOf(GSETS, null);
 }
 // Versionsdaten für die ausgelieferte HTML.
-const GAME_VERSION='9.98', UPDATE_NUMBER=81;
+const GAME_VERSION='9.99', UPDATE_NUMBER=82;
 let workerVersion='Kein aktiver Service Worker', workerWaiting=false;
 function renderVersionInfo(){
  const info=`v${GAME_VERSION} · Update ${UPDATE_NUMBER} · ${workerVersion}`;
@@ -3171,8 +3196,10 @@ const GV={head:[['Stoffkapuze','g_hood','hood',0,1],['Wanderhut','hd_hat','hood'
 const GSUF={hp:'des Bären',regen:'der Heilung',spd:'der Eile',dmg:'der Wut',atk:'der Raserei',crit:'des Falken',critD:'der Vernichtung',xp:'der Weisheit',armor:'des Wächters'};
 const GSLOTS=['head','legs','feet','belt','amulet'],GSPN={head:'Helm',legs:'Beinschutz',feet:'Stiefel',belt:'Gurt',amulet:'Amulett'},GSICO={head:'g_cross',legs:'legs',feet:'g_boots2',belt:'g_belt',amulet:'am3'};
 const GUCOL='#ff8a1a';
-function gCol(it){return !it?'#4a3f33':it.u?GUCOL:it.set&&GSETS[it.set]?GSETS[it.set].col:WCOL[it.r]}
-function gRar(it){return it.u?'★ Unikat':it.set&&GSETS[it.set]?'◆ Set: '+GSETS[it.set].n:WRN[it.r]}
+function gUniqueDef(key){return typeof key==='string'?GUNQ[key]:undefined}
+function gSetDef(key){return typeof key==='string'?GSETS[key]:undefined}
+function gCol(it){return !it?'#4a3f33':gUniqueDef(it.u)?GUCOL:gSetDef(it.set)?.col||WCOL[it.r]}
+function gRar(it){const set=gSetDef(it.set);return gUniqueDef(it.u)?'★ Unikat':set?'◆ Set: '+set.n:WRN[it.r]}
 function gMakeSet(k,s,r,z){const it=gRoll0(s,Math.max(3,r==null?3:r),z),S0=GSETS[k];it.set=k;it.n=S0.n+'-'+GSPN[s];it.ico=GSICO[s];if(s==='head')it.hat='helm';return it}
 function gMakeUnq(k,z){const U=GUNQ[k],it=gRoll0(U.s,4,z);it.u=k;it.n=U.n;it.ico=U.ico;if(U.hat)it.hat=U.hat;return it}
 const gRoll0=gRoll;
@@ -3183,17 +3210,17 @@ gRoll=function(s,r,z){const it=gRoll0(s,r,z);if(!it||it.set||it.u)return it;cons
  if(it.r>=LOOT.unqMin&&Math.random()<LOOT.unq*L){const ks=Object.keys(GUNQ).filter(k=>GUNQ[k].s===t);if(ks.length)return gMakeUnq(choice(ks),z)}
  if(it.r>=LOOT.setMin&&GSLOTS.includes(t)&&Math.random()<LOOT.set*L)return gMakeSet(choice(Object.keys(GSETS)),t,it.r,z);
  return it};
-let gSetA={},gSetOld={};
-function gSetCount(){const c={};if(!GR)return c;for(const s in GR.eq){const it=GR.eq[s];if(it&&it.set)c[it.set]=(c[it.set]||0)+1}return c}
+let gSetA=Object.create(null),gSetOld=Object.create(null);
+function gSetCount(){const c=Object.create(null);if(!GR)return c;for(const s in GR.eq){const k=GR.eq[s]?.set;if(gSetDef(k))c[k]=(c[k]||0)+1}return c}
 const applyGear0=applyGear;
-applyGear=function(){applyGear0();if(!GR)return;for(const s in GR.eq){const it=GR.eq[s];if(it&&it.u&&GUNQ[it.u])GUNQ[it.u].f()}
+applyGear=function(){applyGear0();if(!GR)return;for(const s in GR.eq){const unique=gUniqueDef(GR.eq[s]?.u);if(unique)unique.f()}
  gSetA=gSetCount();for(const k in gSetA){const n=gSetA[k],St=GSETS[k];if(!St)continue;for(const b of St.b)if(n>=b[0]){b[2]();if((gSetOld[k]||0)<b[0]&&state==='play'&&time>1){banner=`◆ SET-BONUS ${St.n} (${b[0]}): ${b[1]}`;bannerT=3.5;try{snd('evo')}catch(_){}}}}
  gSetOld=gSetA};
-function gSetLines(k,n){const St=GSETS[k];return St.b.map(b=>`<div style="color:${n>=b[0]?St.col:'#888'}">${n>=b[0]?'✔':'○'} (${b[0]}) ${b[1]}</div>`).join('')}
+function gSetLines(k,n){const St=gSetDef(k);if(!St)return '';return St.b.map(b=>`<div style="color:${n>=b[0]?St.col:'#888'}">${n>=b[0]?'✔':'○'} (${b[0]}) ${b[1]}</div>`).join('')}
 function gSetHtml(){const c=gSetCount(),ks=Object.keys(c);if(!ks.length)return '';return '<h3>Sets</h3>'+ks.map(k=>`<div style="margin-bottom:6px"><b style="color:${GSETS[k].col}">◆ ${GSETS[k].n} ${c[k]}/5</b>${gSetLines(k,c[k])}</div>`).join('')}
 const gDesc0=gDesc;
-gDesc=function(it){let h=gDesc0(it);if(it&&it.u&&GUNQ[it.u])h+=`<div style="color:${GUCOL};margin-top:4px">★ ${GUNQ[it.u].d}</div>`;
- if(it&&it.set&&GSETS[it.set]){const St=GSETS[it.set],n=gSetCount()[it.set]||0;h+=`<div style="margin-top:6px;color:${St.col}"><b>◆ ${St.n} (${n}/5)</b><br><small style="opacity:.8">Passt zu: ${St.fit}</small></div>`+gSetLines(it.set,n)}return h};
+gDesc=function(it){let h=gDesc0(it);const unique=gUniqueDef(it?.u),St=gSetDef(it?.set);if(unique)h+=`<div style="color:${GUCOL};margin-top:4px">★ ${unique.d}</div>`;
+ if(St){const n=gSetCount()[it.set]||0;h+=`<div style="margin-top:6px;color:${St.col}"><b>◆ ${St.n} (${n}/5)</b><br><small style="opacity:.8">Passt zu: ${St.fit}</small></div>`+gSetLines(it.set,n)}return h};
 const drawPlayer0=drawPlayer;
 drawPlayer=function(x,y){try{let best=null,bn=0;for(const k in gSetA)if(gSetA[k]>bn){bn=gSetA[k];best=k}
  if(best&&bn>=2){const col=GSETS[best].col,t=time||0;ctx.save();ctx.globalAlpha=bn>=4?.55:.3;ctx.strokeStyle=col;ctx.lineWidth=bn>=5?3:2;ctx.beginPath();ctx.ellipse(x,y+p.r*.9,p.r*1.9,p.r*.75,0,0,TAU);ctx.stroke();
@@ -3845,12 +3872,17 @@ const renderMenuI=renderMenu;renderMenu=function(){renderMenuI();try{const e=$('
 // ===== NEUE ICONS 2: Unikate, Kronen, Amulette, Bombe (selbst gezeichnet / icons\\) =====
 const ICX={"p_bomb": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAABHUlEQVR42uXXv87BUBzG8W9FYusgZRCDQcRkcAVGfxYxSUhel+MiDAaDyUaMrsDQScRgEAsx2Ew1NEfeNsShJT3HM56cpuknT37nFL4Uy0w6lpl0nu2LEbEY35ABOBxnAKSsOgDH88lQQij+cZlV1V0Y9PBJOfek9Be6yfTTrkRxzn8p5TpkhCUiUs4kAFjuLx4Jse+RjH5C4osr1ZZn/WxPATBLDQAW8wkyMuoL+buSK5Skntuubc2FhIysSFApdYT8Mu2uexb9dZoA1GrNj0ipf5a9KyOb6As96s54NAz0ot12451fa1uT+1BQGf06FHZEd5QVkp7UQWWyufyPTOqwO6PffehVAdnu/N6dWoiI6P/X8UzMH1mRyAtdAZypfvSCfUPRAAAAAElFTkSuQmCC", "i_krone": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACIAAAAiCAYAAAA6RwvCAAAA9klEQVR42mNgGAWjYBSQCUT4hP6L8An9Hyh9TIMlIFhgrro0R4yBgYGBQS+F4T8DAwPDm0/vGAn5iJr6Bk+IoAu8ftTCwMDAwCAqV4PVh+g+knTLY4DwJ+ENGZg+mPnPd01CsXfwhggMoMchujgsJGAAV8ig68MFBn+IoPsQXRwG7jpB5JX35ZGkb+iFCLE+gYUEqfqGTogsLKljYGBgYIjvaaKJhTDz3dxEhlgagbmcXmDwhsgco9cMDAwMDIejpuMtL2DAdlkmWerdGDQHZ4gwotemu3a9oYvFsFyjl/JqkIUIenuB3gDWbhk0ITIKRsEoIBUAAM7yaMj1rU7HAAAAAElFTkSuQmCC", "i_toten": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAABY0lEQVR42u2Wr07DUBSHvxGCWiaWPgAhiAkeoCEVULEgEA2GiYUQMoGYWhAVZGJBVJApBIIQQhDDEASCTACiIX0ABIIQHmBBIDFFlEvohf5DbC25n+vpOaf398u5vRcUCsWY0CpVX6tU/UnXTeXNmJJYpd3rA+B0OwCM3l5LSQoBPPcUAN3YyFQX9b3cOTQtB5ZW1gC4u77wf1MsKxR8UxxbJ/pHkX+HohTLccvUABgOb4Pn+vJnRnydd+/+E4eEEnlWRNwyLQDqX86kq0uiOA5FKXN2rdDs9JxzALr2eui9vXf5pwXl36GX5ycAZufmYwvF7MgzlITory8axXDox1k2ODtJVTg43gHAMLcBcG8OAWhs7WdaQKO5GTrT8u/Qkf4IwEJ/FEpcfbcBuJpxUjWOyn/oBH/4llcr6GlfbnvBbpDiB7QyNY7KL7eDXUazVpBdJt9Xxo18b8qdQwqFQjFpPgCbkoq4ng7eBwAAAABJRU5ErkJggg==", "i_dorn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAABI0lEQVR42u2XsQ6CQAyGfwyJGyaEODiwuDA7+Sw8iY/gk/AsTswsLg4MhpicmxMOWId65SAq1uT+8doU+rWlB+Dl5fVjJVHcJlHcTuU30wYg7MsEAPLtEgBQHNACQHO9BN/000uIMuBvXJ0MbJmR6Jz8XKS5H3+uOkLBa23PVsfNag4AyNIFbARJZKc4nExZ32AjTP76CPFajiXBJfnRuRSXyOmbMomMK9MqTzrD/thLTpo+TqystfaQ9J3g0/Bp8YqonbJQqilghvXEbt3bS67p4vH0EaIdUoLuKGZUgKxoukwdUyQRpl5Vu8tC1y7LUjimz1inRbLLu6y7RejtIX6D4/deXuvn+aP3iCSJ96Zk589VR2iyv46hcf6PkJeX15u6A/ul0RXdK1QwAAAAAElFTkSuQmCC", "i_auge": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAuElEQVR42mNgGAUjHTASq1CET+g/KQa/+fSOKLOZBm0IoPuYhY2LJIP//PpGVIgMvhCA+Rzdx5evXyHJYF1NHawhgh4SgycE0H2Oy8fG0bvwGnh2qRveEEEPiYEPAVJ9LhcQitfARxtWkxQSAx4CLIQUoPs8CuqxZTiSAkydcTT+kBg0uYCFVA0wn9+pk0URV2l6TJYDBjwERh1AdElIaTkweEtCUmtDYuuCoVcbjraIRmyreBSMAgBx4GN+qEIspAAAAABJRU5ErkJggg==", "i_feder": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA7UlEQVR42mNkoCEQ4RP6jy725tM7RmQ+E8MAA0Za+vz1DQ8kwTwGBgYGBlERL5SQGPAQYKGpzzecQ0gGTMKqZ3iEANznHWI41dz1OTc4Q2BoRwFG0AcYoSS+u3OGawjAfH5CRWyEpQFKfG5x59XgrIxYqOpzaOpvrvvGwMDAwDDp1xec1fDgDwHkxkQeGw9RhqH7HJevh0aDBF8IRMlxofCXPSLd54M3BGA+xxbvMJ/DfAwD5Ph8aJUD8Pz8iIFqPh9tkGAkQnhxe2QRpPKwicMoRtF7OpQE/eAJAVw+p4bvhkQIoBRA2Hqzwz4EAJQxagd4r6b/AAAAAElFTkSuQmCC", "i_gold": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAABAklEQVR42mNgGAWjYBTQFjCSq1GET+g/Mv/Np3eM1HAQ05APIVjIvH7UgiIuKldDlZAauiGEHjLPd01Ckd+16w0DAwMDQ8mqf1hDCqafUAgOvRDCFTLfOlDVcVVgDykYgOknlNYGXQixkJtmlj36xsDAwMAQJceFIu7mJsLAwMDA0MOAPaQuzRFjYGBgYNBLYcCapgZ/GsJVzqCHECEg6ZaHVRxmDq5cOXhDiFCaQfc5ujx6iBAboughNfhyGbEhA/OJG8MkotIGLLcRCtmhVw7h8mF8TxNRIYHOh4GFJXV45QdvOQRLQz1hA+u2QZvLGHG1kekNBm1JPQpGwSgYBQMNAB+VhvPjRr8ZAAAAAElFTkSuQmCC", "i_herz": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA+UlEQVR42tWXoQ7CMBCG/xGCIKRiWZAYPI/BQ6CneQ40epqH4DHwmMqFIAiZwBSziTY9eruE7Pq7rbsl39fu2gHMVKZ0lSmddJzKDBNnziEHgFuzBgDsajgAeLyeBWdcvYFizBrwSVvErrnk+g2EK5qe8zY6Htbl8xUMBMfFyrt/NnCcNULVUSb0GAgJDpul/6TtiT7v6IuSdYSJ6Q1Q5Nt9DQC4XxufzDLJ+4R1oQn9ewFF1J3wkzz/3XCY+39Hz16Q7APCXGzn9Q91faBI9XSpiRR5PueBsSa45PmcCbkmxpLneyoOTUjJ8zNAmZCSqzEgjvRvWJ2BL+ZljxUxhMSoAAAAAElFTkSuQmCC", "i_uhr": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAzElEQVR42mNkgAIRPqH/DHQEbz69Y2RgYGBgYhhgwAjzeU8Yfd1Ssuofw6AIgQF3AAs2wfieJppYtrCkbvCFACO2bBhlIcbAwMDAsOzEK7jCpnNvybakzkgYxVxks0cTIQupwUhsVMDUD58QgJXddUbC//ElTJjPYeoJ1TOjiXDUAUQnQlhCQk542LIaTB45sY5GAVWiAClo4WIaHW+JKjHxlYpDJwSW7cLta2QAk4epH02EZDXL6dEmHDTNchZiW6+jlRFdm+UjqncMACwZSFSysZVCAAAAAElFTkSuQmCC", "i_stiefel": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAzElEQVR42mNkoAMQ4RP6jy725tM7RgYGBgYmhgEGjKS6HBuA+QaXnut372Ho0VRWYhgUITDgDmDBF/RRFmJEGbLsBMN/fMENAwuXbhgiIQADNx59JMoQfL5G9nlHXdHgy4aDOwo05Pjxaq5deoKohAYLeuTyYtCEACM1sqGcVwVOX+Py+aAJgeERBail4iuCwT4aBaMOILokJAfAEi5yFY2vPBg82RC5LUdO9iMli45WxyhRQEmpR43oGDzZkNj232hJSJdygB5g0JQDAD2GTvkS4BzJAAAAAElFTkSuQmCC", "i_godam": KS[138], "i_seelam": KS[139]};const ICXI={};for(const k in ICX){const im=new Image();im.src=ICX[k];ICXI[k]=im}Object.assign(PXU,ICX);
 const ICXU={sturmauge:'i_auge',phoenix:'i_feder',gier:'i_gold',drachenherz:'i_herz',zeitsplitter:'i_uhr',totenkrone:'i_toten',dornenkrone:'i_dorn',meilen:'i_stiefel'};
-for(const k in ICXU)if(GUNQ[k])GUNQ[k].ico=ICXU[k];
+for(const [k,ico] of Object.entries(ICXU))if(GUNQ[k])GUNQ[k].ico=ico;
 const ICXN={'Krone':'i_krone','Götteramulett':'i_godam','Seelenamulett':'i_seelam'};
 for(const s in GV)for(const v of GV[s])if(ICXN[v[0]])v[1]=ICXN[v[0]];
 const ICXNT=new Set(['Auge des Sturms','Phönixfeder','Gier des Drachen','Herz des Drachen','Zeitsplitter','Krone des Totenkönigs','Dornenkrone','Siebenmeilenstiefel','Krone','Götteramulett','Seelenamulett']);
-function icxFix(it){if(!it||typeof it!=='object')return;if(it.u&&ICXU[it.u])it.ico=ICXU[it.u];else if(it.n&&!it.u){for(const n in ICXN)if(it.n===n||it.n.startsWith(n+' '))it.ico=ICXN[n]}if(it.t==='head'&&!it.ico&&it.hat==='crown')it.ico='i_krone'}
-const itTintX=itTint;itTint=function(it){if(it&&it.n&&!it.set){if(ICXNT.has(it.n))return '';for(const n of ICXNT)if(it.n.startsWith(n+' '))return ''}return itTintX(it)};
+function icxFix(it){if(!it||typeof it!=='object')return;
+ const unique=gUniqueDef(it.u);
+ if(it.u!=null&&!unique)return;
+ if(unique&&Object.prototype.hasOwnProperty.call(ICXU,it.u))it.ico=ICXU[it.u];
+ else if(it.set!=null&&!gSetDef(it.set))return;
+ else if(it.n&&!unique){for(const n in ICXN)if(it.n===n||it.n.startsWith(n+' '))it.ico=ICXN[n]}if(it.t==='head'&&!it.ico&&it.hat==='crown')it.ico='i_krone'}
+const itTintX=itTint;itTint=function(it){if(it&&it.n&&!gSetDef(it.set)){if(ICXNT.has(it.n))return '';for(const n of ICXNT)if(it.n.startsWith(n+' '))return ''}return itTintX(it)};
 const gIcoHX=gIcoH;gIcoH=function(it){icxFix(it);return gIcoHX(it)};
 const pxDX=pxD;pxD=function(n,x,y,h,f,fl){const im=n&&ICXI[n];if(im&&im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.save();ctx.translate(x,y);if(f<0)ctx.scale(-1,1);if(fl)ctx.filter=fl;ctx.drawImage(im,-h/2,-h,h,h);ctx.restore();return true}return pxDX(n,x,y,h,f,fl)};
 
@@ -3996,7 +4028,7 @@ const invRenderDS=invRender;invRender=function(){if(invSel!==dsLastInv&&invSel){
 const UPMI={spl:'🔹',erz:'🪨',kri:'💠',fell:'🟫',tro:'🏅'},UPMAX=5;
 function upKind(it){return !it?null:(it.wpn||WPN.includes(it))?'w':ARM.includes(it)?'a':'g'}
 function upLv(it){const k=upKind(it);return k==='w'?((it.aff&&it.aff._lv)||0):k==='a'?((GR&&GR.arUp&&GR.arUp.i===ARM.indexOf(it)&&it===AR)?GR.arUp.lv:0):(it.lv||0)}
-upCost=function(it){const l=upLv(it),r=it.u?4:Math.min(4,it.r||0),c={spl:2+2*l,erz:0,kri:0};
+upCost=function(it){const l=upLv(it),r=gUniqueDef(it.u)?4:Math.min(4,it.r||0),c={spl:2+2*l,erz:0,kri:0};
  if(r>=1){c.spl=3+2*l;c.erz=Math.floor((l+1)/2)}if(r>=2){c.spl=4+3*l;c.erz=1+l;c.kri=l>=3?1:0}if(r>=3){c.spl=5+3*l;c.kri=1+Math.floor(l/2)}if(r>=4){c.spl=6+4*l;c.erz=2+l;c.fell=2;c.tro=1}return c};
 canPay=function(c){for(const k in c)if((GR.mat[k]||0)<c[k])return false;return true};
 function upCostTxt(c){return Object.keys(c).filter(k=>c[k]>0).map(k=>c[k]+UPMI[k]).join(' ')}
@@ -4050,7 +4082,7 @@ const invRenderUP=invRender;invRender=function(){invRenderUP();try{const r=$('in
 `;document.head.appendChild(st)}
 gSetHtml=function(){const c=gSetCount(),ks=Object.keys(c);if(!ks.length)return '';return '<h3>Sets</h3>'+ks.map(k=>{const S0=GSETS[k],n=c[k],act=S0.b.filter(b=>n>=b[0]).map(b=>b[1]);
  return `<details class="gsd"><summary><b style="color:${S0.col}">◆ ${S0.n} ${n}/5</b>${act.length?`<span class="gsa">✓ ${act.join(' · ')}</span>`:''}</summary>${gSetLines(k,n)}</details>`}).join('')};
-const gDescK=gDesc;gDesc=function(it){let h=gDescK(it);try{if(it&&it.set&&GSETS[it.set]){const n=gSetCount()[it.set]||0,L=gSetLines(it.set,n);if(L&&h.includes(L))h=h.replace(L,`<details class="gsd"><summary><small>Set-Boni anzeigen</small></summary>${L}</details>`)}}catch(_){}return h};
+const gDescK=gDesc;gDesc=function(it){let h=gDescK(it);try{if(gSetDef(it?.set)){const n=gSetCount()[it.set]||0,L=gSetLines(it.set,n);if(L&&h.includes(L))h=h.replace(L,`<details class="gsd"><summary><small>Set-Boni anzeigen</small></summary>${L}</details>`)}}catch(_){}return h};
 {const st=document.createElement('style');st.textContent='#inv .upab{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}#inv .upab span{background:#1b140e;border:1px solid #6a4f2c;border-radius:6px;padding:2px 6px;font-size:12px}';document.head.appendChild(st)}
 const invRenderAB=invRender;invRender=function(){invRenderAB();try{const r=$('inv'),tab=r.querySelector('.ipan .itab');if(!tab)return;const ab=Object.keys(lv).filter(n=>BYN[n]&&BYN[n].c),stv=Object.keys(lv).filter(n=>BYN[n]&&BYN[n].stat);
  const d=document.createElement('div');d.innerHTML=`<h3>Fähigkeiten ${ab.length}/${slotMax()}</h3><div class="upab">${ab.map(n=>`<span style="color:${RCOL[BYN[n].r]}">${n} ${lv[n]}</span>`).join('')||'<i style="opacity:.6">noch keine</i>'}</div>${stv.length?`<h3>Werte-Boni</h3><div class="upab">${stv.map(n=>`<span>${n} ${lv[n]}</span>`).join('')}</div>`:''}`;
@@ -4070,7 +4102,7 @@ const invRenderAB=invRender;invRender=function(){invRenderAB();try{const r=$('in
 .rsl .rsi{flex:0 0 32px}.rsl .rsi img{width:30px!important;height:30px!important}.rsl .rst{flex:1;line-height:1.25}.rsl button{font-size:11px;padding:3px 7px;margin:0}
 `;document.head.appendChild(st)}
 // --- Zerlegen: minimal besserer Bonus je Seltenheit ---
-function gSalvGain(it){const r=Math.min(4,it.u?4:(it.r||0)),l=it.lv||0;return{spl:(it.g===1?(r+1)*(1+l):r+1)+(r>=2?1:0),erz:r>=2?1+(r>=4?1:0):0,kri:r>=3?1:0}}
+function gSalvGain(it){const r=Math.min(4,gUniqueDef(it.u)?4:(it.r||0)),l=it.lv||0;return{spl:(it.g===1?(r+1)*(1+l):r+1)+(r>=2?1:0),erz:r>=2?1+(r>=4?1:0):0,kri:r>=3?1:0}}
 gSalv=function(it){const g=gSalvGain(it);for(const k in g)GR.mat[k]=(GR.mat[k]||0)+g[k];banner='♻ Zerlegt: '+upCostTxt(g);bannerT=1.6};
 function gStatLine(it){if(!it)return '';try{return Object.keys(it.st||{}).map(k=>`${GST[k][0]} ${gFmt(k,gVal(it,k))}`).join(' · ')}catch(_){return ''}}
 // --- Fund-Fenster: Gesamtwerte vorher → nachher, Reserve ansehen + ersetzen ---
@@ -4432,7 +4464,7 @@ const gDescIT=gDesc;gDesc=function(it){let h=gDescIT(it);try{if(!it||it.wpn||WPN
  h=`<div style="font-size:12px;opacity:.9">${tag.join(' · ')}</div>`+h;
  if(it.fx!=null){const F=GFX[it.fx];h+=`<div style="color:#f8e;margin-top:4px">✦ ${F[0]}: ${F[1]}</div>`}
  if(it.cu!=null){const C=GCUR[it.cu];h+=!it.cuR?`<div style="color:#c9f;margin-top:4px">💀 Verflucht – der Fluch zeigt sich erst beim Anlegen. Ablegen nur nach Reinigung.</div>`:it.cuB?`<div style="color:#7fffd4;margin-top:4px">✨ ${C[2]}: ${C[3]}</div>`:`<div style="color:#c9f;margin-top:4px">💀 ${C[0]}: ${C[1]}<br><small>Wird nach ${Math.max(0,400-(it.cuK||0))} Kills zum Segen · Reinigen beim Händler: 2 💠</small></div>`}
- if(it.set){h=h.replace(/\((\d)\/5\)/,'($1/'+gsN(it.set)+')');if((GSCLS[it.set]||[]).includes(CL&&CL.k))h+='<div style="font-size:12px;color:#7f7">★ Passt zu deiner Klasse: +3% Schaden pro Teil</div>'}}catch(_){}return h};
+ if(gSetDef(it.set)){h=h.replace(/\((\d)\/5\)/,'($1/'+gsN(it.set)+')');if((GSCLS[it.set]||[]).includes(CL&&CL.k))h+='<div style="font-size:12px;color:#7f7">★ Passt zu deiner Klasse: +3% Schaden pro Teil</div>'}}catch(_){}return h};
 let gCap={crit:.75,ls:.15,dr:.6};
 const applyGearIT=applyGear;applyGear=function(){applyGearIT();try{if(!GR)return;const c=gSetCount();for(const k in c)if((GSCLS[k]||[]).includes(CL&&CL.k))S.dmg*=1+.03*c[k];
  for(const s in GR.eq){const it=GR.eq[s];if(!it)continue;if(it.fx!=null)GFX[it.fx][2]();if(it.cu!=null){it.cuR=1;const b=it.cuB;
@@ -4447,7 +4479,9 @@ const killIT=kill;kill=function(e){const was=e&&e.killed;const r=killIT.apply(th
 function ilAvg(){if(!GR)return 1;const v=Object.values(GR.eq).filter(x=>x&&x.il);return v.length?v.reduce((a,b)=>a+b.il,0)/v.length:1}
 const hurtIT=hurt;hurt=function(e,base){try{if(e&&!e.ally)base/=1+.05*(ilAvg()-1)}catch(_){}return hurtIT.apply(this,[e,base,...[].slice.call(arguments,2)])};
 // Kein Fenster beim Aufheben, Auto-Zerlegen
-const offerGearIT=offerGear;offerGear=function(it){if(M.gWin)return offerGearIT(it);try{const t=M.autoS||0,keep=it.set||it.u||it.cu!=null||it.fx!=null;
+const offerGearIT=offerGear;offerGear=function(it){if(M.gWin)return offerGearIT(it);try{const t=M.autoS||0;
+ // Auch unbekannte Markierungen schützen vor der Auto-Zerlege-Schwelle.
+ const keep=it.set!=null||it.u!=null||it.cu!=null||it.fx!=null;
  if(!keep&&it.r<t){gSalv(it);banner=`♻ Auto-Zerlegt: ${gName(it)} (${WRN[it.r]})`;bannerT=1.6;return}
  if(gResAdd(it)){banner=`🎒 ${gName(it)} → Reserve (I)`;bannerT=2;try{snd('pick')}catch(_){}}else{gSalv(it);banner=`Reserve voll – ${gName(it)} zerlegt`;bannerT=2}}catch(e){offerGearIT(it)}};
 const renderSettingsIT=renderSettings;renderSettings=function(se,inP){renderSettingsIT(se,inP);try{const tg=(lab,get,set)=>{const d=document.createElement('div');d.className='item cls';d.innerHTML=`<b>${lab}</b>`;d.appendChild(mkBtn(get(),()=>{set();saveMeta();inP?renderSettings(se,1):renderMenu()}));se.appendChild(d)};
@@ -4693,7 +4727,7 @@ function auActive(){const L=[];try{
  if(typeof WE!=='undefined'&&WE.k){const a=AUID['e_'+WE.k];if(a)L.push({...a,p:AUV.prio.evt})}
  if(typeof gSetA!=='undefined'&&gSetA)for(const k in gSetA){const St=GSETS[k];if(St&&St.b&&St.b.length&&gSetA[k]>=St.b[St.b.length-1][0]&&AUID['s_'+k])L.push({...AUID['s_'+k],p:AUV.prio.set})}
  if(W&&W.r>=3)L.push({...AUID.i_myth,p:AUV.prio.item});
- if(GR&&Object.values(GR.eq).some(it=>it&&it.u))L.push({...AUID.i_unik,p:AUV.prio.item-1});
+ if(GR&&Object.values(GR.eq).some(it=>gUniqueDef(it?.u)))L.push({...AUID.i_unik,p:AUV.prio.item-1});
  if(CL&&((M.cstar||{})[CL.k]||0)>=5&&AUID['c_'+CL.k])L.push({...AUID['c_'+CL.k],p:AUV.prio.cls});
  }catch(_){}return L.sort((a,b)=>b.p-a.p)}
 // Haupt-Aura + Nebenquellen: Garderobe (M.aura = id) legt die Haupt-Aura fest, 'off' = keine, sonst Automatik
@@ -4733,7 +4767,7 @@ function auUnlock(id,quiet){if(!AUID[id])return;M.auraOwn=M.auraOwn||{};if(M.aur
 function auCheck(quiet){try{if(typeof mode!=='undefined'&&mode==='sandbox'&&state==='play')return;
  const cs=M.cstar||{};let tot=0;for(const k in cs){tot+=cs[k]||0;if(cs[k]>=5)auUnlock('c_'+k,quiet)}if(tot>=10)auUnlock('p_10',quiet);if(tot>=25)auUnlock('p_25',quiet);
  if(state==='play'){if(typeof gSetA!=='undefined'&&gSetA)for(const k in gSetA){const St=GSETS[k];if(St&&St.b&&St.b.length&&gSetA[k]>=St.b[St.b.length-1][0])auUnlock('s_'+k,quiet)}
-  if(W&&W.r>=3)auUnlock('i_myth',quiet);if(GR&&Object.values(GR.eq).some(it=>it&&it.u))auUnlock('i_unik',quiet)}}catch(_){}}
+  if(W&&W.r>=3)auUnlock('i_myth',quiet);if(GR&&Object.values(GR.eq).some(it=>gUniqueDef(it?.u)))auUnlock('i_unik',quiet)}}catch(_){}}
 let AUCT=0;function auTick(){if(state!=='play')return;if(time>AUCT||time<AUCT-3){AUCT=time+2;auCheck()}if(!AUQ.length)return;if((time<AUQT&&AUQT-time<10)||bannerT>0)return;const id=AUQ.shift(),a=AUID[id];banner=`✨ NEUE AURA: ${a.n} – in der Garderobe auswählbar`;bannerT=4;AUQT=time+4.5;try{snd('evo')}catch(_){}}
 const applyGearAU=applyGear;applyGear=function(){const r=applyGearAU.apply(this,arguments);auCheck();return r};
 const weTickAU=weTick;weTick=function(dt){const k0=WE.k;weTickAU(dt);try{if(k0&&!WE.k&&WE.t<=0&&state==='play'&&p.hp>0)auUnlock('e_'+k0)}catch(_){}};
