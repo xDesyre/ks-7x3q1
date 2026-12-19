@@ -1,15 +1,16 @@
 // Klingensturm Service Worker
 // Bei jedem Update VERSION hochzählen, dann laden Handys die neue Version.
-const VERSION = 48;
-const CORE = 'ks-core-v' + VERSION;
+const VERSION = 49;
 const MUSIK = 'ks-musik-v1'; // Musik bleibt über Updates gespeichert (nur ändern, wenn sich Musik ändert)
 const CORE_FILES = [
   './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './daten/grafik.js', './daten/sounds.js', './daten/bosse.js'
 ];
 // HTML und ausgelagerte Tabellen bilden einen Stand. SHA-256 über UTF-8-Text mit LF.
-const INDEX_DIGEST = '84b240cc79753d8a6ee00467a1d27f1461682467fbc0de2a697ca690363ffe8d';
+const INDEX_DIGEST = 'bec3f5538a29d6422ddc2fe9ebcd2d662a183bff6a1994f26726247634224d92';
 const CORE_DIGESTS = {
+  './daten/hud-editor.css': '31f935033011bffd6e6cc81fec4924ce5d7d1dc6c3c2dc1a26b6a503070e40d7',
+  './daten/hud-editor.js': '5c8bf539996f55477440c5cefe667eb07d3d8b0a86daa42035aedd0d1cddb8ad',
   './': INDEX_DIGEST,
   './index.html': INDEX_DIGEST,
   './daten/loot.js': '43da753ce034f25c71be1e5cdb95ccdad928397d01e5a1801f123dccbafb8026',
@@ -20,6 +21,9 @@ const CORE_DIGESTS = {
   './daten/unikate.js': '1ec2fc96f60d413ebaa37fd9316ba30c02313227d1d76b9db6ea9ff75ea3e923',
   './daten/sets.js': '6f0c06df429f095037bebb1aade0dee76e8a489c5b980b4c0c20c36c0d316c5c'
 };
+// Installierende Worker schreiben getrennt vom Cache des noch aktiven Stands.
+const CORE_PREFIX = 'ks-core-v';
+const CORE = CORE_PREFIX + VERSION + '-' + INDEX_DIGEST;
 
 const reload = path => new Request(path, { cache: 'reload' });
 
@@ -40,12 +44,13 @@ async function precache() {
 }
 
 self.addEventListener('install', e => {
-  e.waitUntil(precache().then(() => self.skipWaiting()));
+  // The old release still saves on unload. Let all its controlled pages close first.
+  e.waitUntil(precache());
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(k => k !== CORE && k !== MUSIK).map(k => caches.delete(k))
+    keys.filter(k => k.startsWith(CORE_PREFIX) && k !== CORE).map(k => caches.delete(k))
   )).then(() => self.clients.claim()));
 });
 
@@ -111,5 +116,5 @@ self.addEventListener('fetch', e => {
 });
 
 self.addEventListener('message', e => {
-  if (e.data?.type === 'KS_VERSION') e.ports[0]?.postMessage({ version: VERSION });
+  if (e.data?.type === 'KS_VERSION') e.ports[0]?.postMessage({ version: VERSION, saveHandoff: 1 });
 });
