@@ -33,6 +33,7 @@
 #hudEditTargets {
   z-index: 60;
   overflow: clip;
+  --he-edge: 0px;
   padding: var(--he-top) var(--he-right) var(--he-bottom) var(--he-left);
   touch-action: none;
 }
@@ -43,9 +44,21 @@
   grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
   justify-items: center;
   gap: 6px;
-  padding: var(--he-top) var(--he-right) var(--he-bottom) var(--he-left);
+  padding: var(--he-edge);
   pointer-events: none;
 }
+
+#hudEditor .he-visibility {
+  grid-area: 1 / 1;
+  justify-self: center;
+  pointer-events: auto;
+}
+
+#hudEditor:not([data-view="tools"]) :is(.he-toolbar, .he-inspector, .he-status) {
+  display: none;
+}
+
+#hudEditTargets.he-clean > * { display: none !important; }
 
 #hudEditor .he-toolbar,
 #hudEditor .he-inspector {
@@ -380,9 +393,10 @@
 @media (max-width: 690px), (max-height: 470px) {
   #hudEditor,
   #hudEditTargets {
-    --he-edge: 5px;
     font-size: 13px;
   }
+
+  #hudEditor { --he-edge: 4px; }
 
   #hudEditor .he-toolbar,
   #hudEditor .he-inspector {
@@ -398,6 +412,53 @@
     max-height: min(53dvh, 100%);
   }
 }
+
+#hudEditor.he-touch .he-toolbar {
+  justify-self: start;
+  width: min(430px, 100%);
+  max-height: 100%;
+  overflow: auto;
+}
+
+#hudEditor.he-touch.he-dock-right .he-toolbar { justify-self: end; }
+#hudEditor.he-touch .he-visibility {
+  justify-self: start;
+  min-width: 44px;
+  margin-inline-start: clamp(140px, 22vw, 190px);
+}
+#hudEditor.he-touch.he-dock-right .he-visibility {
+  justify-self: end;
+  margin-inline-start: 0;
+  margin-inline-end: clamp(125px, 22vw, 190px);
+}
+
+#hudEditor.he-touch .he-inspector {
+  grid-row: 2 / span 2;
+  align-self: start;
+  max-height: 100%;
+}
+
+#hudEditor.he-touch .he-inspector:not([open]) {
+  width: max-content;
+  max-width: 100%;
+}
+
+#hudEditor.he-touch .he-inspector summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 5px;
+}
+
+#hudEditor.he-touch .he-inspector summary::before { content: "▸"; }
+#hudEditor.he-touch .he-inspector[open] summary::before { content: "▾"; }
+
+#hudEditor.he-touch .he-status {
+  grid-row: 3;
+  align-self: end;
+}
+
+#hudEditor.he-touch .he-nudge button { min-width: 44px; }
 
 @media (min-width: 500px) and (max-height: 350px) {
   #hudEditor .he-toolbar {
