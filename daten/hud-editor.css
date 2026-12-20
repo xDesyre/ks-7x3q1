@@ -496,3 +496,66 @@
     justify-self: start;
   }
 }
+
+#hudEditor.he-touch {
+  --he-edge: 4px;
+  top: var(--menu-visible-top, 0px);
+  bottom: auto;
+  height: var(--menu-visible-height, 100dvh);
+  padding: var(--he-top) var(--he-right) var(--he-bottom) var(--he-left);
+  gap: 3px;
+  font: 11px/1.2 system-ui, sans-serif;
+}
+
+#hudEditor.he-touch[data-view="tools"] .he-visibility {
+  display: none;
+}
+
+#hudEditor.he-touch .he-toolbar {
+  width: min(350px, 100%);
+  gap: 3px;
+  padding: 3px 4px;
+}
+
+#hudEditor.he-touch .he-inspector {
+  width: min(218px, 100%);
+  gap: 3px;
+  padding: 3px 5px;
+}
+
+#hudEditor.he-touch .he-title { font-size: 13px; }
+#hudEditor.he-touch .he-fields,
+#hudEditor.he-touch :is(.he-topline, .he-buttons, .he-footer, .he-row) { gap: 3px; }
+#hudEditor.he-touch :is(button, select, summary) { min-height: 38px; padding: 2px 4px; }
+#hudEditor.he-touch .he-visibility,
+#hudEditor.he-touch :is(.he-nudge, .he-footer) button { min-height: 44px; }
+#hudEditor.he-touch .he-toolbar > .he-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, .9fr) minmax(0, 1fr) 40px;
+  align-items: end;
+}
+#hudEditor.he-touch .he-toolbar > .he-row > label { display: grid; gap: 1px; }
+#hudEditor.he-touch [data-hud-edit="dock"] { width: 40px; font-size: 0; }
+#hudEditor.he-touch [data-hud-edit="dock"]::before { content: "⇆"; font-size: 15px; }
+#hudEditor.he-touch input[type="range"] { margin: 0; }
+#hudEditor.he-touch .he-status { max-width: min(140px, 38vw); padding: 3px; }
+
+@media (pointer: coarse) {
+  #hudEditTargets [data-hud-handle] {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 15px;
+  }
+  #hudEditTargets [data-hud-handle] > span {
+    display: grid;
+    width: 29px;
+    height: 29px;
+    place-items: center;
+    border: 1px solid #f6d790;
+    border-radius: 5px;
+    background: #e6bc6d;
+    box-shadow: 0 2px 6px #000b;
+    pointer-events: none;
+  }
+}

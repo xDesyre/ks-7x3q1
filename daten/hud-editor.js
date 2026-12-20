@@ -207,10 +207,19 @@
         const x=scaleBox.x+size/2,y=scaleBox.y+size/2,step=size+4;
         alternatives.unshift([x-step,y],[x,y-step],[x+step,y],[x,y+step]);
       }
-      const options=alternatives.map(([x,y])=>({x:clamp(x-size/2,area.x,area.x+area.w-size),
-        y:clamp(y-size/2,area.y,area.y+area.h-size),w:size,h:size}));
-      const free=options.find(p=>obstacles.every(o=>p.x+p.w<=o.x||p.x>=o.x+o.w||p.y+p.h<=o.y||p.y>=o.y+o.h));
-      const chosen=free||options[0];
+      const handleAt=(x,y)=>({x:clamp(x,area.x,area.x+area.w-size),
+        y:clamp(y,area.y,area.y+area.h-size),w:size,h:size});
+      const options=alternatives.map(([x,y])=>handleAt(x-size/2,y-size/2));
+      const fits=p=>obstacles.every(o=>Math.round(p.x)+p.w<=o.x||Math.round(p.x)>=o.x+o.w||
+        Math.round(p.y)+p.h<=o.y||Math.round(p.y)>=o.y+o.h);
+      let chosen=options.find(fits);
+      if(!chosen&&touch.matches){
+        const xs=[area.x,area.x+area.w-size,...obstacles.flatMap(o=>[o.x-size-2,o.x+o.w+2])];
+        const ys=[area.y,area.y+area.h-size,...obstacles.flatMap(o=>[o.y-size-2,o.y+o.h+2])];
+        const distance=p=>Math.hypot(p.x+size/2-corner[0],p.y+size/2-corner[1]);
+        chosen=xs.flatMap(x=>ys.map(y=>handleAt(x,y))).filter(fits).sort((a,b)=>distance(a)-distance(b))[0];
+      }
+      chosen??=options[0];
       if(type==='scale')scaleBox=chosen;
       obstacles.push(chosen);
       position(button,chosen);
@@ -415,7 +424,7 @@
     targets=document.createElement('div');
     targets.id='hudEditTargets';
     targets.hidden=true;
-    targets.innerHTML='<div class="he-guides" hidden></div><button type="button" data-hud-handle="move" aria-label="Ausgewählte Anzeige verschieben" title="Ziehen zum Verschieben">✥</button><button type="button" data-hud-handle="scale" aria-label="Ausgewählte Anzeige skalieren" title="Ecke ziehen zum Skalieren">⤡</button>';
+    targets.innerHTML='<div class="he-guides" hidden></div><button type="button" data-hud-handle="move" aria-label="Ausgewählte Anzeige verschieben" title="Ziehen zum Verschieben"><span aria-hidden="true">✥</span></button><button type="button" data-hud-handle="scale" aria-label="Ausgewählte Anzeige skalieren" title="Ecke ziehen zum Skalieren"><span aria-hidden="true">⤡</span></button>';
     for(const [id,[label]] of Object.entries(components)){
       const button=document.createElement('button');
       button.type='button';
@@ -455,7 +464,12 @@
     field('cancel').onclick=close;
     field('apply').onclick=apply;
     field('dock').onclick=()=>{editor.classList.toggle('he-dock-right');schedule()};
-    field('tools').onclick=()=>{setView('tools');field('component').focus({preventScroll:true})};
+    field('tools').onclick=()=>{
+      setView('tools');
+      field('component').focus({preventScroll:true});
+      // Showing the toolbar immediately changes the safe positions of both touch handles.
+      refresh();
+    };
     field('fold').onclick=()=>setView('folded');
     field('previewClean').onclick=()=>setView('preview');
     field('left').onclick=()=>nudge(-4,0);

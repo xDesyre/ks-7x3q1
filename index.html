@@ -191,7 +191,7 @@ body.wf .upside{border-width:16px!important}body.wf .kmFrame{border-width:3px}
 <div id="kmenu" class="ov"></div>
 <div id="knav" role="tablist" aria-label="Spielmenü"></div>
 <div id="mapUI" class="ov"><div class="iwin kF"><div class="ihead"><b>🗺 Weltkarte</b><span class="ihelp">M oder Esc schließt</span><button type="button" id="mapQB" aria-expanded="false" onclick="mapQToggle()">📜 Aufgaben</button><span class="knavSlot"></span></div><div class="kBody mapBody"><div id="mapHole"></div><aside id="mapQ" class="ipan"></aside></div></div></div>
-<div id="pause" class="ov"><div class="iwin kF"><div class="ihead"><b>⏸ Pause</b><span class="ihelp">P oder Esc: weiterspielen</span><div id="poptBar" class="subbar2"></div><span class="knavSlot"></span></div>
+<div id="pause" class="ov"><div class="iwin kF"><div class="ihead"><b>⏸ Pause</b><span id="pauseProfileName" class="profile-name"></span><span class="ihelp">P oder Esc: weiterspielen</span><div id="poptBar" class="subbar2"></div><span class="knavSlot"></span></div>
  <div class="kBody optBody"><div id="pquests" class="help"></div><div id="popt" class="row"></div></div>
  <div class="kFoot"><div id="pinfo" class="help" role="status"></div><div id="psave" class="row"></div>
  <div class="row"><button onclick="setPause(false)">▶ Weiterspielen</button><button onclick="toMenu()">🏠 Hauptmenü<span class="lg"> (speichert automatisch)</span></button><button id="vicBtn" onclick="victory()" style="display:none;border-color:#fc3">👑 Siegreich beenden (Sieg-Bonus)</button><button onclick="giveUp()" style="border-color:#f55">🏳 Aufgeben<span class="lg"> (Seelen kassieren)</span></button></div></div>
@@ -250,6 +250,11 @@ body.wf .upside{border-width:16px!important}body.wf .kmFrame{border-width:3px}
  <header id="menuHeader">
  <h1>KLINGENSTURM XV</h1>
  <div id="souls"></div>
+ <div id="profilePicker" role="group" aria-label="Spielprofil">
+  <button type="button" data-save-profile="classic" aria-pressed="true" title="Klassisches Spielgefühl und bisherige Spielstände">Classic</button>
+  <button type="button" data-save-profile="standard" aria-pressed="false" title="Eigenes Profil mit neuem Fortschritt">Standard</button>
+  <small id="profilePickerStatus" role="status"></small>
+ </div>
  <nav id="tabs" class="tabs" aria-label="Hauptmenü"></nav>
  </header>
  <div id="t_play" class="tab">
@@ -262,7 +267,7 @@ body.wf .upside{border-width:16px!important}body.wf .kmFrame{border-width:3px}
   <details class="fold"><summary>❓ Steuerung &amp; Tipps</summary>
   <p class="help">WASD: laufen · Linksklick halten: Klassen-Angriff · Leertaste: Dash · Q: Klassen-Ulti · P: Pause/Speichern · M: Karte · L: Ton an/aus · Tab: Fähigkeiten · V: Effekte · N: Zahlen</p>
   <p class="help">Gebiete sind versiegelt, bis du dich bewiesen hast · Die Karte deckt sich beim Erkunden auf · Endbosse sind immun – schmiede den Götterbrecher aus 3 Artefakten · 10 Sternsplitter für den Tempel · Nach DAS ENDE: nächster Zyklus, siegreich beenden – oder das Ritual der 5 Steine wagen … · 🩸 Pakt-Schreine: härtere Welt, bessere Beute · ⛈ Wetter wechselt</p></details>
-  <section id="quickSlots"><h3>Spielstände</h3><div id="slots" class="row"></div></section>
+  <section id="quickSlots"><h3>Spielstände <span id="slotProfileName" class="profile-name"></span></h3><div id="slots" class="row"></div></section>
  </div>
  <div id="t_modes" class="tab"><div id="modes" class="row"></div></div>
  <div id="t_cls" class="tab"><p class="help">Jede Klasse hat einen eigenen Angriff (Linksklick halten) und eine eigene Ulti (Q). Deine Waffe bestimmt Schaden, Tempo, Reichweite und Spezialeffekt. Ulti-Stufen kaufst du im Shop.</p><div id="classes" class="row"></div></div>
@@ -397,7 +402,8 @@ body.wf .upside{border-width:16px!important}body.wf .kmFrame{border-width:3px}
  Object.setPrototypeOf(GSETS, null);
 }
 // Versionsdaten für die ausgelieferte HTML.
-const GAME_VERSION='10.02', UPDATE_NUMBER=85;
+const GAME_VERSION='10.03', UPDATE_NUMBER=86;
+const SAVE_HANDOFF_VERSION=2;
 let workerVersion='Kein aktiver Service Worker', workerWaiting=false;
 function renderVersionInfo(){
  const info=`v${GAME_VERSION} · Update ${UPDATE_NUMBER} · ${workerVersion}`;
@@ -445,7 +451,7 @@ function initVersionInfo(){
 const $=id=>document.getElementById(id);
 const cv=$('c');let ctx=cv.getContext('2d');
 function TCHQ(){return(('ontouchstart' in window)||navigator.maxTouchPoints>0)&&matchMedia('(pointer:coarse)').matches}function HUDC(){return window.TCHM}
-let WW,H,menuFrameKey='';var DPR=1,RSC=1;function rs(){const z=(TCHQ()?Math.min(innerWidth/1280,innerHeight/600):Math.max(1,Math.min(innerWidth/1500,innerHeight/850)))*zoomU();ZOOMZ=z;DPR=Math.min(TCHQ()?3:2,window.devicePixelRatio||1)*RSC;cv.width=Math.round(innerWidth*DPR);cv.height=Math.round(innerHeight*DPR);WW=innerWidth/z;H=innerHeight/z;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';menuFrameKey=''}rs();addEventListener('resize',rs);
+let WW,H,menuFrameKey='';var DPR=1,RSC=1;function rs(){const z=(TCHQ()?Math.min(innerWidth/1280,innerHeight/600):Math.max(1,Math.min(innerWidth/1500,innerHeight/850)))*zoomU();ZOOMZ=z;DPR=Math.min(TCHQ()?3:2,window.devicePixelRatio||1)*RSC;cv.width=Math.round(innerWidth*DPR);cv.height=Math.round(innerHeight*DPR);WW=innerWidth/z;H=innerHeight/z;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';menuFrameKey=''}addEventListener('resize',rs);
 const WORLD=24000,C=WORLD/2,TAU=Math.PI*2,AX=WORLD+4000,AY=C;let ARR=750;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),choice=a=>a[Math.floor(Math.random()*a.length)];
 function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,Math.max(0,r),0,TAU);ctx.fill()}
@@ -505,25 +511,105 @@ function rollWeapon(a,b){let r=a;while(r<b&&Math.random()<LOOT.step)r++;return w
 const wdesc=w=>`<small style="opacity:.7">${(WG[w.g]||WG.schwert)[1]} ${(WG[w.g]||WG.schwert)[0]}${typeof CL!=='undefined'&&CL&&CPREF[CL.k]===w.g?' · <span style="color:#fc3">★ Klassen-Waffe: +15% Schaden, +10% Tempo</span>':''}</small><br>${w.d}<br><small>Schaden ×${w.dmg} · Tempo ×${(1/w.atk).toFixed(1)} · Reichweite ×${w.range}</small>${wAffTxt(w)}`;
 
 // ===== MODI =====
-const TIER=[{n:'Normal',d:'Der Standard. Etwas zäher als früher. Bosse normal.',hp:1.2,dmg:1.1,el:0,souls:1},{n:'⚔ Schwer',d:'Gegner 70% zäher, 40% härter, mehr Elite. Bosse halten ~1,9× so lange. 1,6× Seelen.',hp:2,dmg:1.55,el:.08,souls:1.6},
- {n:'☠ Elite',d:'Für Profis: Gegner 2,8× zäher, 2× härter, viel mehr Elite. Bosse halten ~3,8× so lange. 2,5× Seelen, Uralt-Fähigkeiten häufiger.',hp:3.4,dmg:2.2,el:.18,souls:2.5,lock:'Besiege DAS ENDE auf Schwer'}];
-let tier=0;const TI=()=>TIER[tier]||TIER[0];
-const FULL=()=>mode==='normal'||mode==='hardcore'||mode==='sandbox';
+const TIER=Object.freeze([{n:'Normal',d:'Der Standard. Etwas zäher als früher. Bosse normal.',hp:1.2,dmg:1.1,el:0,souls:1},{n:'⚔ Schwer',d:'Gegner 70% zäher, 40% härter, mehr Elite. Bosse halten ~1,9× so lange. 1,6× Seelen.',hp:2,dmg:1.55,el:.08,souls:1.6},
+ {n:'☠ Elite',d:'Für Profis: Gegner 2,8× zäher, 2× härter, viel mehr Elite. Bosse halten ~3,8× so lange. 2,5× Seelen, Uralt-Fähigkeiten häufiger.',hp:3.4,dmg:2.2,el:.18,souls:2.5,lock:'Besiege DAS ENDE auf Schwer'},
+ {n:'💀 Unmöglich',d:'Für Normal/Hardcore: kaum Truhen, Gegner 3× zäher & 2× härter, 5 zufällige Start-Booster, bei 10:00 kommt DER UNMÖGLICHE. 5× Seelen. (Ersetzt den alten Impossible-Modus)',hp:1,dmg:1,el:0,souls:1}].map(Object.freeze));
+const COMMON_MODE_RULES=Object.freeze({
+ normal:Object.freeze({fullWorld:true,worldEndgame:true}),
+ hardcore:Object.freeze({fullWorld:true,worldEndgame:true,canSaveRun:false,soulFactor:3}),
+ impossible:Object.freeze({soulFactor:5}),
+ bossrush:Object.freeze({preferSetLoot:true}),
+ daily:Object.freeze({fixedDailyClass:true,canSaveRun:false,soulFactor:1.5}),
+ sandbox:Object.freeze({fullWorld:true,worldEndgame:true,soulFactor:0})
+});
+const COMMON_PLAY_RULES=Object.freeze({fullWorld:false,worldEndgame:false,preferSetLoot:false,fixedDailyClass:false,canSaveRun:true,soulFactor:1});
+// Die Overrides gehören jeweils einem Profil. Gemeinsame Werte sind schreibgeschützt.
+const PLAY_RULE_PROFILES=Object.freeze({
+ classic:Object.freeze({modes:Object.freeze({}),difficulties:Object.freeze({})}),
+ standard:Object.freeze({modes:Object.freeze({}),difficulties:Object.freeze({})})
+});
+let tier=0,EXP=null;
+function playRule(name,gameMode=EXP?'expedition':mode,difficulty=tier,profileId=activeSaveProfile.id){
+ const profile=PLAY_RULE_PROFILES[profileId];
+ return profile?.difficulties[gameMode]?.[difficulty]?.[name]??profile?.modes[gameMode]?.[name]??
+  COMMON_MODE_RULES[gameMode]?.[name]??COMMON_PLAY_RULES[name];
+}
+const TI=()=>playRule('tierStats')||TIER[tier]||TIER[0];
+const FULL=()=>playRule('fullWorld');
 const questsOn=()=>FULL()||mode==='impossible'||mode==='daily';
 
 // ===== META =====
 const META=[{k:'hp',n:'Vitalität',d:'+10 Start-HP'},{k:'dmg',n:'Stärke',d:'+8% Schaden'},{k:'spd',n:'Ausdauer',d:'+4% Lauftempo'},
  {k:'xp',n:'Weisheit',d:'+8% XP'},{k:'luck',n:'Glück',d:'Seltene Booster öfter'},{k:'reroll',n:'Schicksal',d:'+1× Neu würfeln pro Run'},{k:'soul',n:'Seelenfänger',d:'+10% Seelen pro Run'},{k:'anvil',n:'⚒ Amboss',d:'+2% Krit-Chance, +10% Krit-Schaden'}];
 let M,fxLvl=1,showList=false,showDmg=true,sbxTrialProfile=null,sbxTrialStarting=false;
-function loadMeta(){M={souls:0,cls:'krieger',mode:'normal',ach:{},achOn:{},cons:{},clsBest:{},will:0,tab:'play',bst:{},allyOwn:{},allyStart:'',sfx:70,mus:50,mute:false};try{M=Object.assign(M,(()=>{let o=null;try{o=JSON.parse(localStorage.getItem('klingensturm_meta')||'null')}catch(e){}if(!o||typeof o!=='object'){try{o=JSON.parse(localStorage.getItem('klingensturm_meta_bak')||'{}')}catch(e){o={}}}return o||{}})())}catch(e){}
- M.ach=M.ach||{};M.achOn=M.achOn||{};M.cons=M.cons||{};M.clsBest=M.clsBest||{};M.will=M.will||0;M.tab=M.tab||'play';M.bst=M.bst||{};M.allyOwn=M.allyOwn||{};if(M.sfx==null)M.sfx=70;if(M.mus==null)M.mus=50;fxLvl=M.fx!=null?M.fx:1;showList=!!M.list;showDmg=M.dmg!==false}
+const SAVE_SLOTS=Object.freeze([1,2,3,4]);
+function makeSaveProfile(id,meta,backup,journal,slotPrefix){
+ const slots=Object.freeze(SAVE_SLOTS.map(slot=>slotPrefix+slot));
+ return Object.freeze({id,meta,backup,journal,slots,keys:Object.freeze([meta,backup,...slots])});
+}
+const SAVE_PROFILES=Object.freeze({
+ classic:makeSaveProfile('classic','klingensturm_meta','klingensturm_meta_bak','klingensturm_u84_pending_save','klingensturm6_slot'),
+ standard:makeSaveProfile('standard','klingensturm_standard_meta','klingensturm_standard_meta_bak','klingensturm_standard_pending_save','klingensturm_standard_slot')
+});
+const GLOBAL_SETTINGS_KEY='klingensturm_settings';
+const SELECTED_PROFILE_KEY='klingensturm_selected_profile';
+// Preferences that depend on earned content (e.g. the synth jukebox) stay in the profile.
+const GLOBAL_SETTINGS_FIELDS=Object.freeze([
+ 'sfx','mus','mute','sfxReal','musReal','voice','jbR',
+ 'fx','fig','fps','rres','hfeel','wf','vfx','pix','g25','amb','menuMotion','zoomB','pdW',
+ 'list','dmg','dnS','ntP','ntS','ntF','ntD','ntX','ntY','zgOff','tutOff',
+ 'hudSize','hudOpacity','hudMapSize','hudTouchSize','hudAlly','hudHelp','apAuto','tcAuto'
+]);
+function preferredSaveProfile(){
+ try{
+  const id=localStorage.getItem(SELECTED_PROFILE_KEY);
+  if(Object.hasOwn(SAVE_PROFILES,id))return SAVE_PROFILES[id];
+ }catch(_){}
+ return SAVE_PROFILES.classic;
+}
+let activeSaveProfile=preferredSaveProfile(),saveProfileGeneration=0,saveOperations=0;
+let saveMetaKey=activeSaveProfile.meta,saveMetaBackupKey=activeSaveProfile.backup;
+let saveJournalKey=activeSaveProfile.journal,saveWriterKeys=activeSaveProfile.keys;
+const saveSlotKey=(slot,profile=activeSaveProfile)=>profile.slots[slot-1];
+function readSaveObject(raw){
+ const value=JSON.parse(raw);
+ return value&&typeof value==='object'&&!Array.isArray(value)?value:null;
+}
+function readSaveAccount(profile=activeSaveProfile){
+ return readStoredMeta(profile.meta)||readStoredMeta(profile.backup);
+}
+function readVerifiedSaveAccount(profile){
+ const account=readSaveAccount(profile);
+ if(!account&&[profile.meta,profile.backup].some(key=>localStorage.getItem(key)!==null))
+  throw Error('Profilkonto ist nicht lesbar');
+ return account||{};
+}
+function extractGlobalSettings(source){
+ return Object.fromEntries(GLOBAL_SETTINGS_FIELDS.filter(key=>Object.hasOwn(source,key)).map(key=>[key,source[key]]));
+}
+function profileAccount(source){
+ const account={...source};
+ for(const key of GLOBAL_SETTINGS_FIELDS)delete account[key];
+ return account;
+}
+function loadMeta(account,settings){
+ M={souls:0,cls:'krieger',mode:'normal',ach:{},achOn:{},cons:{},clsBest:{},will:0,tab:'play',bst:{},allyOwn:{},allyStart:'',sfx:70,mus:50,mute:false};
+ account??=readSaveAccount()||{};
+ if(settings===undefined){
+  try{settings=readSaveObject(localStorage.getItem(GLOBAL_SETTINGS_KEY))}
+  catch(_){settings=null}
+ }
+ Object.assign(M,profileAccount(account),extractGlobalSettings(settings||account));
+ M.ach??={};M.achOn??={};M.cons??={};M.clsBest??={};M.bst??={};M.allyOwn??={};
+ M.will??=0;M.tab||='play';M.sfx??=70;M.mus??=50;
+ if(M.mode==='impossible'){M.mode='normal';M.tier=3}
+ fxLvl=M.fx??1;showList=!!M.list;showDmg=M.dmg!==false;
+}
 loadMeta();
-const saveMetaKey='klingensturm_meta',saveMetaBackupKey='klingensturm_meta_bak';
-const saveSlotKey=slot=>'klingensturm6_slot'+slot;
-const saveJournalKey='klingensturm_u84_pending_save';
-const saveWriterKeys=[saveMetaKey,saveMetaBackupKey,...[1,2,3,4].map(saveSlotKey)];
+rs();
 const localSaveWriter=location.protocol==='file:';
 let saveWriterStatus='waiting',saveWriterSnapshotBytes=null,saveWriterRelease=null,saveWriterRequest=null,saveLoadIntent=0;
+let saveSettingsSnapshot=null,saveWorkerController=null;
 function saveWriterMessage(){
  const lines={
   waiting:'Der Schreibzugriff wird geprüft. Wenn ein anderer Spielkontext geöffnet ist, schließe ihn. Dieses Fenster übernimmt automatisch.',
@@ -571,9 +657,24 @@ function readSaveForExport(){
  const entries=saveWriterKeys.map(key=>[key,localStorage.getItem(key)]);
  if(localStorage.getItem(saveJournalKey)!==null||entries.some(([key,value])=>localStorage.getItem(key)!==value))
   throw Error('Ein anderer Spielkontext speichert gerade. Versuche es danach erneut.');
- const data=Object.fromEntries(entries.filter(([,value])=>value!==null));
- if(!Object.keys(data).length)throw Error('In diesem Browser sind keine Klingensturm-Spielstände gespeichert.');
- return data;
+ const bytes=new Map(entries);
+ const account=decodeKs1Account(bytes.get(saveMetaKey),bytes.get(saveMetaBackupKey));
+ if(account&&Object.hasOwn(account,'merchantReservation')){
+  if(!saveInt(account.merchantReservation,1)||!saveInt((account.souls??0)+account.merchantReservation,0))
+   throw Error('Die Händlerzahlung konnte für den Export nicht sicher aufgelöst werden.');
+  account.souls=(account.souls??0)+account.merchantReservation;
+  delete account.merchantReservation;
+ }
+ const slots={};
+ for(const slot of SAVE_SLOTS){
+  const raw=bytes.get(saveSlotKey(slot));
+  if(raw===null)continue;
+  const run=saveSlotData(raw);
+  if(!run)throw Error('Platz '+slot+': '+saveSlotProblem(raw)+'.');
+  slots[slot]=run;
+ }
+ if(!account&&!Object.keys(slots).length)throw Error('In diesem Profil sind keine Spielstände gespeichert.');
+ return ks1Document(activeSaveProfile,account,slots);
 }
 function saveExportCode(data){return 'KS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(data))))}
 function downloadSaveText(text,name,type){
@@ -587,13 +688,16 @@ function setSaveWriterStatus(next){
 }
 function saveWriterSnapshot(){
  saveWriterSnapshotBytes=new Map(saveWriterKeys.map(key=>[key,localStorage.getItem(key)]));
+ saveSettingsSnapshot=localStorage.getItem(GLOBAL_SETTINGS_KEY);
 }
 function saveWriterMatches(){
- return saveWriterSnapshotBytes&&saveWriterKeys.every(key=>localStorage.getItem(key)===saveWriterSnapshotBytes.get(key));
+ return saveWriterSnapshotBytes&&localStorage.getItem(GLOBAL_SETTINGS_KEY)===saveSettingsSnapshot&&
+  saveWriterKeys.every(key=>localStorage.getItem(key)===saveWriterSnapshotBytes.get(key));
 }
 function saveWriterReady(){
  if(saveWriterStatus!=='ready')return false;
  try{
+  if(saveWorkerController&&navigator.serviceWorker.controller!==saveWorkerController){setSaveWriterStatus('update');return false}
   if(saveWriterMatches()&&localStorage.getItem(saveJournalKey)===null)return true;
   setSaveWriterStatus('conflict');
  }catch(_){setSaveWriterStatus('error')}
@@ -603,12 +707,12 @@ function applySaveValue(key,value){
  if(value===null)localStorage.removeItem(key);
  else localStorage.setItem(key,value);
 }
-function recoverSaveWrites(){
- const raw=localStorage.getItem(saveJournalKey);
+function recoverSaveWrites(profile=activeSaveProfile){
+ const raw=localStorage.getItem(profile.journal);
  if(raw===null)return true;
  const entries=JSON.parse(raw);
  if(!Array.isArray(entries)||!entries.length||new Set(entries.map(e=>e?.key)).size!==entries.length||
-  !entries.every(e=>saveWriterKeys.includes(e?.key)&&[e.old,e.value].every(v=>v===null||typeof v==='string')))return false;
+  !entries.every(e=>profile.keys.includes(e?.key)&&[e.old,e.value].every(v=>v===null||typeof v==='string')))return false;
  if(entries.some(({key,old,value})=>{const current=localStorage.getItem(key);return current!==old&&current!==value}))return false;
  for(const {key,old,value} of entries){
   const current=localStorage.getItem(key);
@@ -616,7 +720,7 @@ function recoverSaveWrites(){
   if(current!==value)applySaveValue(key,value);
  }
  if(entries.some(({key,value})=>localStorage.getItem(key)!==value))return false;
- localStorage.removeItem(saveJournalKey);
+ localStorage.removeItem(profile.journal);
  return true;
 }
 function commitSaveWrites(writes,{journal=writes.length>1}={}){
@@ -654,20 +758,77 @@ function saveWriterRevision(key){
   return Number.isSafeInteger(last)&&last>=0&&last<Number.MAX_SAFE_INTEGER?last+1:1;
  }catch(_){return 1}
 }
-async function publishedWorkerReady(){
- if(!document.querySelector('meta[name="ks-worker-handoff"]'))return true;
+function publishedWorkerReady(){
+ if(localSaveWriter||!document.querySelector('meta[name="ks-worker-handoff"]'))return true;
  const sw=navigator.serviceWorker;
- const registration=sw&&await sw.getRegistration();
- if(!registration&&location.protocol!=='https:')return true;
  const worker=sw?.controller;
  if(!worker)return false;
  return new Promise(resolve=>{
   const channel=new MessageChannel();
   const finish=accepted=>{clearTimeout(timer);channel.port1.close();resolve(accepted)};
   const timer=setTimeout(()=>finish(false),1200);
-  channel.port1.onmessage=({data})=>finish(sw.controller===worker&&data?.saveHandoff===1);
+  channel.port1.onmessage=({data})=>finish(sw.controller===worker&&data?.saveHandoff===SAVE_HANDOFF_VERSION?worker:false);
   try{worker.postMessage({type:'KS_VERSION'},[channel.port2])}catch(_){finish(false)}
  });
+}
+function recoverGlobalSettings(){
+ const raw=localStorage.getItem(GLOBAL_SETTINGS_KEY);
+ if(raw!==null){
+  const saved=readSaveObject(raw);
+  if(!saved)throw Error('Einstellungen sind nicht lesbar');
+  return saved;
+ }
+ const settings=extractGlobalSettings(readVerifiedSaveAccount(SAVE_PROFILES.classic));
+ localStorage.setItem(GLOBAL_SETTINGS_KEY,JSON.stringify(settings));
+ return settings;
+}
+function applyLoadedSettings(){
+ ZU=null;
+ tcAuto=M.tcAuto!==0;
+ document.body.classList.toggle('wf',M.wf!==0);
+ applyVol();
+ rs();
+}
+function saveGlobalSettings(){
+ if(!saveWriterReady()||sbxTrialProfile||window.KSHudEditor?.active)return false;
+ const raw=JSON.stringify(extractGlobalSettings(M));
+ if(raw===saveSettingsSnapshot)return true;
+ try{
+  localStorage.setItem(GLOBAL_SETTINGS_KEY,raw);
+  saveSettingsSnapshot=raw;
+  return true;
+ }catch(_){
+  setSaveWriterStatus('error');
+  return false;
+ }
+}
+function rememberSaveProfile(id){
+ if(id!==activeSaveProfile.id||!saveWriterReady())return false;
+ try{localStorage.setItem(SELECTED_PROFILE_KEY,id);return true}catch(_){return false}
+}
+function switchSaveProfile(id){
+ const next=Object.hasOwn(SAVE_PROFILES,id)?SAVE_PROFILES[id]:null;
+ if(!next||!saveWriterReady()||state!=='menu'||saveOperations||whSpin||rsArm||sbxTrialProfile||
+    expeditionEndCommit||worldEndCommit||ordinaryEndCommit||window.KSHudEditor?.active)return false;
+ if(next===activeSaveProfile)return true;
+ try{
+  if(!recoverSaveWrites(next)){setSaveWriterStatus('conflict');return false}
+  const account=readVerifiedSaveAccount(next);
+  const settings=readSaveObject(saveSettingsSnapshot);
+  const snapshot=new Map(next.keys.map(key=>[key,localStorage.getItem(key)]));
+  saveProfileGeneration++;
+  saveLoadIntent++;
+  activeSaveProfile=next;
+  saveMetaKey=next.meta;saveMetaBackupKey=next.backup;saveJournalKey=next.journal;saveWriterKeys=next.keys;
+  saveWriterSnapshotBytes=snapshot;
+  loadMeta(recoverMerchantReservation(account),settings);
+  curSlot=0;
+  if(tutS){tutS=null;tutEl().style.display='none'}
+  $('last').textContent='';
+  applyLoadedSettings();
+  renderMenu();
+  return true;
+ }catch(_){setSaveWriterStatus('error');return false}
 }
 async function acquireSaveWriter(){
  if(saveWriterRequest||window.KSHudEditor?.readOnly||localSaveWriter&&document.hidden)return;
@@ -686,17 +847,24 @@ async function acquireSaveWriter(){
    clearTimeout(timer);
    if(controller.signal.aborted)return;
    try{
+    if(permitted!==true&&navigator.serviceWorker.controller!==permitted){setSaveWriterStatus('update');return}
     if(saveWriterSnapshotBytes&&!saveWriterMatches()||!recoverSaveWrites()){setSaveWriterStatus('conflict');return}
+    const account=readVerifiedSaveAccount(activeSaveProfile);
+    if(activeSaveProfile!==SAVE_PROFILES.classic&&localStorage.getItem(GLOBAL_SETTINGS_KEY)===null&&!recoverSaveWrites(SAVE_PROFILES.classic)){
+     setSaveWriterStatus('conflict');return;
+    }
+    const settings=recoverGlobalSettings();
     saveWriterSnapshot();
-    if(state==='menu'){loadMeta();if(M.mode==='impossible'){M.mode='normal';M.tier=3}}
+    saveWorkerController=permitted===true?null:permitted;
     setSaveWriterStatus('ready');
-    if(state==='menu')renderMenu();
+    if(state==='menu'){loadMeta(recoverMerchantReservation(account),settings);applyLoadedSettings();renderMenu()}
     await new Promise(resolve=>{saveWriterRelease=resolve});
    }catch(_){setSaveWriterStatus('error')}
   }).catch(denied).finally(done);
  }catch(_){denied();done()}
 }
 function suspendSaveWriter(){
+ saveLoadIntent++;
  saveWriterRequest?.abort();saveWriterRequest=null;
  saveWriterRelease?.();saveWriterRelease=null;
  if(saveWriterStatus==='ready')saveWriterStatus='waiting';
@@ -704,10 +872,11 @@ function suspendSaveWriter(){
 function saveAndSuspendWriter(){
  try{autoSave()}finally{suspendSaveWriter()}
 }
-addEventListener('storage',e=>{if(e.key===null||saveWriterKeys.includes(e.key)||e.key===saveJournalKey)saveWriterReady()});
+addEventListener('storage',e=>{if(e.key===null||e.key===GLOBAL_SETTINGS_KEY||saveWriterKeys.includes(e.key)||e.key===saveJournalKey)saveWriterReady()});
 addEventListener('pageshow',acquireSaveWriter);
 if(document.querySelector('meta[name="ks-worker-handoff"]'))navigator.serviceWorker?.addEventListener('controllerchange',()=>{
- if(saveWriterStatus==='update')acquireSaveWriter();
+ suspendSaveWriter();
+ acquireSaveWriter();
 });
 addEventListener('pagehide',saveAndSuspendWriter);
 addEventListener('keydown',e=>{
@@ -720,15 +889,18 @@ queueMicrotask(acquireSaveWriter);
 let expeditionEndCommit=false,worldEndCommit=false,ordinaryEndCommit=false;
 const rewardLockName='klingensturm_meta_expedition';
 function withRewardWrite(task,retry,done){
- // Calling through a promise handles a synchronous throw and a rejected lock alike.
+ const generation=saveProfileGeneration;
+ const sameContext=()=>saveProfileGeneration===generation;
  const award=()=>{
-  if(window.KSHudEditor?.active||localSaveWriter&&!saveWriterReady())throw Error('Profil-Sperre für Belohnung vorübergehend nicht verfügbar');
+  if(!sameContext())return;
+  if(window.KSHudEditor?.active||!saveWriterReady())throw Error('Profil-Sperre für Belohnung vorübergehend nicht verfügbar');
   return task();
  };
- Promise.resolve().then(()=>navigator.locks.request(rewardLockName,award)).catch(retry).finally(done);
+ Promise.resolve().then(()=>navigator.locks.request(rewardLockName,award))
+  .catch(error=>{if(sameContext())retry(error)}).finally(()=>{if(sameContext())done?.()});
 }
-function readStoredMeta(key='klingensturm_meta'){
- try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}
+function readStoredMeta(key){
+ try{return readSaveObject(localStorage.getItem(key??saveMetaKey))}catch(_){return null}
 }
 function mergeExpeditionClaims(current,stored){
  const result={...current};
@@ -740,6 +912,7 @@ function mergeExpeditionClaims(current,stored){
 function syncExpeditionClaims(meta,claims){
  if(!claims)return;
  for(const [id,claim] of Object.entries(claims)){
+  if(claim?.importConsumed)continue;
   const known=meta.expeditionClaims?.[id];
   if(!known&&Number.isFinite(claim?.bonus))meta.souls=(meta.souls||0)+claim.bonus;
   if(!known?.closed&&claim?.closed&&Number.isFinite(claim.endSouls))meta.souls=(meta.souls||0)+claim.endSouls;
@@ -749,6 +922,7 @@ function syncExpeditionClaims(meta,claims){
 function syncWorldRewards(meta,stored){
  if(stored?.realmClaims){
   for(const [id,claim] of Object.entries(stored.realmClaims)){
+   if(claim?.importConsumed)continue;
    if(!Object.hasOwn(meta.realmClaims||{},id)&&Number.isFinite(claim?.souls))meta.souls=(meta.souls||0)+claim.souls;
    if(RLM.some(r=>r.k===claim?.realm))meta.realms={...meta.realms,[claim.realm]:1};
   }
@@ -756,6 +930,7 @@ function syncWorldRewards(meta,stored){
  }
  if(stored?.worldFinishes){
   for(const [id,finish] of Object.entries(stored.worldFinishes)){
+   if(finish?.importConsumed)continue;
    if(!Object.hasOwn(meta.worldFinishes||{},id)&&Number.isFinite(finish?.souls))meta.souls=(meta.souls||0)+finish.souls;
    if(finish?.origin)meta.origin=1;
   }
@@ -764,25 +939,57 @@ function syncWorldRewards(meta,stored){
 }
 function prepareSaveMeta(){
  if(!saveWriterReady())return null;
- const stored=readStoredMeta()||readStoredMeta(saveMetaBackupKey);
+ const stored=readSaveAccount();
  syncWorldRewards(M,stored);
  syncExpeditionClaims(M,stored?.expeditionClaims);
  const raw=saveWriterSnapshotBytes.get(saveMetaKey);
  if(raw!==null&&stored){
   const content=o=>JSON.stringify(Object.fromEntries(Object.keys(o).sort().filter(k=>k!=='saveRevision').map(k=>[k,o[k]])));
-  if(content(M)===content(stored))return raw;
+  if(content(profileAccount(M))===content(stored))return raw;
  }
- return JSON.stringify({...M,saveRevision:saveWriterRevision(saveMetaKey)});
+ return JSON.stringify({...profileAccount(M),saveRevision:saveWriterRevision(saveMetaKey)});
 }
-function saveMetaWithWrites(extra=[]){if(window.KSHudEditor?.active||sbxTrialProfile||expeditionEndCommit||worldEndCommit||ordinaryEndCommit)return false;
+let merchantGrant=null,pendingRunSoulAward=null;
+function hasPendingRunSoulAward(){return state==='play'&&pendingRunSoulAward!==null&&pendingRunSoulAward===rewardRunId}
+function earnRunSouls(amount){
+ M.souls+=amount;
+ pendingRunSoulAward=rewardRunId;
+}
+function saveMetaWithWrites(extra=[],{settleMerchant=false}={}){
+ if(merchantGrant||window.KSHudEditor?.active||sbxTrialProfile||expeditionEndCommit||worldEndCommit||ordinaryEndCommit)return false;
  try{
-  const value=prepareSaveMeta();
-  if(value===null||!commitSaveWrites([{key:saveMetaKey,value},...extra]))return false;
-  commitSaveWrites([{key:saveMetaBackupKey,value}]);
+  let value=prepareSaveMeta();
+  if(value===null)return false;
+  // Nur eine ausgewiesene Laufzahlung oder ein Abschluss rechnet den Kauf ab.
+  const settle=settleMerchant||hasPendingRunSoulAward();
+  if(settle&&Object.hasOwn(M,'merchantReservation')){
+   const account=JSON.parse(value);
+   delete account.merchantReservation;
+   value=JSON.stringify(account);
+  }
+  if(!commitSaveWrites([{key:saveMetaKey,value},{key:saveMetaBackupKey,value},...extra]))return false;
+  if(settle){delete M.merchantReservation;pendingRunSoulAward=null}
   return true;
  }catch(_){return false}
 }
 function saveMeta(){return saveMetaWithWrites()}
+function refundMerchantReservation(account){
+ const {merchantReservation:amount,...refunded}=account;
+ if(!Object.hasOwn(account,'merchantReservation'))return account;
+ if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(refunded.souls+amount))
+  throw Error('Händlerreservierung ist nicht lesbar');
+ refunded.souls+=amount;
+ return refunded;
+}
+function recoverMerchantReservation(account){
+ const refunded=refundMerchantReservation(account);
+ if(refunded===account)return account;
+ refunded.saveRevision=saveWriterRevision(saveMetaKey);
+ const value=JSON.stringify(refunded);
+ if(!commitSaveWrites([{key:saveMetaKey,value},{key:saveMetaBackupKey,value}]))
+  throw Error('Händlerreservierung konnte nicht zurückgebucht werden');
+ return refunded;
+}
 const mlv=k=>M[k]||0,mcost=k=>Math.round(25*Math.pow(1.35,mlv(k))/5)*5;
 const ELITE=[
  {k:'e_rev',n:'Zweites Leben',d:'Start mit 1 Wiederbelebung (nicht im Hardcore)',c:[4000]},
@@ -849,18 +1056,24 @@ function applyAch(full){if(mode==='daily')return;for(const a of ACH)if(M.ach[a.i
 function checkAch(){if(mode==='sandbox')return;for(const a of ACH)if(!M.ach[a.id]&&a.c()){M.ach[a.id]=true;M.achOn[a.id]=true;saveMeta();snd('ach');banner=`🏆 ERFOLG: ${a.n} – Bonus ab nächstem Run: ${a.b}`;bannerT=5}}
 
 // ===== MENÜ =====
-function slotInfo(i){try{return saveSlotData(localStorage.getItem('klingensturm6_slot'+i))}catch(_){return null}}
+function slotInfo(i){try{return saveSlotData(localStorage.getItem(saveSlotKey(i)))}catch(_){return null}}
 function saveSlotDate(d){
  return typeof d.date==='string'?d.date.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]):'';
 }
 function mkBtn(txt,f,dis){const b=document.createElement('button');b.textContent=txt;b.onclick=f;b.disabled=!!dis;return b}
 const TABS=[['play','▶ Spielen'],['modes','🎮 Modi'],['cls','🧙 Klassen'],['ally','🐾 Begleiter'],['shop','🛒 Shop'],['prest','⭐ Prestige'],['ach','🏆 Erfolge'],['best','📖 Bestiarium'],['set','⚙ Optionen'],['save','📦 Sichern']];
-function showTab(t){M.tab=t;saveMeta();for(const[k]of TABS)$('t_'+k).style.display=k===t?'flex':'none';for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===t)}
-function buy(cost,f){if(M.souls<cost)return;M.souls-=cost;f();saveMeta();renderMenu()}
+function showTab(t,persist=true){M.tab=t;if(persist)saveMeta();for(const[k]of TABS)$('t_'+k).style.display=k===t?'flex':'none';for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===t)}
+function buy(cost,f){
+ if(!saveWriterReady()||M.souls<cost)return;
+ const before=structuredClone(M);
+ M.souls-=cost;f();
+ if(!saveMeta())M=before;
+ renderMenu();
+}
 function subBar(par,key,tabs){M.sub=M.sub||{};const cur=M.sub[key]||tabs[0][0],b=document.createElement('div');b.className='subbar';
  for(const[k,n]of tabs){const x=document.createElement('button');x.className='subt'+(cur===k?' on':'');x.innerHTML=n;x.onclick=()=>{M.sub[key]=k;saveMeta();renderMenu()};b.appendChild(x)}par.appendChild(b)}
 function renderMenu(){$('souls').textContent=`👻 ${fmt(M.souls)} Seelen`;
- const tb=$('tabs');tb.innerHTML='';for(const[k,n]of TABS){const b=mkBtn(n,()=>showTab(k));b.dataset.t=k;tb.appendChild(b)}showTab(M.tab||'play');
+ const tb=$('tabs');tb.innerHTML='';for(const[k,n]of TABS){const b=mkBtn(n,()=>showTab(k));b.dataset.t=k;tb.appendChild(b)}showTab(M.tab||'play',false);
  const cl0=CLS.find(c=>c.k===M.cls)||CLS[0],cs=Object.entries(M.cons).filter(x=>x[1]>0);
  $('runInfo').innerHTML=ctrHTML()+((M.skulls||[]).length?`<br>💀 <b>Totenköpfe aktiv: ${M.skulls.map(k=>(SKULLS.find(x=>x.k===k)||{n:k}).n).join(', ')}</b>`:'')+(M.stars?`<br>⭐ Prestige: ${M.stars} Stern${M.stars>1?'e':''}`:'')+`<br>🎒 <b>Fähigkeiten-Slots: ${4+mlv('e_slot')}/7</b> + Joker ${jokersMeta()}/3 <small>(Slots im Shop unter Elite · Joker: ✴ Ursprung besiegen · einen Rekord auf ☠ Elite · eine Klasse auf Meisterschaft 10)</small><br>`+`Modus: <b>${MODES[M.mode].n}</b>${M.tier?` · <b>${TIER[M.tier].n}</b>`:''} · Klasse: <b style="color:${cl0.col}">${cl0.n}</b>`+
   (M.will?`<br>🕯 <b>Wille der Gefallenen ×${M.will}</b>: +${M.will*2}% Schaden, +${M.will*3}% HP, +${M.will*2}% XP (nur Normal/Hardcore, verfällt nach DAS ENDE)`:'')+
@@ -871,7 +1084,10 @@ function renderMenu(){$('souls').textContent=`👻 ${fmt(M.souls)} Seelen`;
    div.innerHTML=`<b>${sn}</b><br><small>${MODES[d.mode].n} · ${c.n}<br>${Number.isSafeInteger(d.tier)&&d.tier&&TIER[d.tier]?TIER[d.tier].n+' · ':''}Lv ${d.p.lvl} · ⏱ ${fmtT(d.time)}${Number.isSafeInteger(d.wave)&&d.wave?` · Welle ${d.wave}`:''}${Number.isSafeInteger(d.cycle)&&d.cycle>1?` · Zyklus ${d.cycle}`:''}<br>${saveSlotDate(d)}${Number.isSafeInteger(d.deaths)&&d.deaths?`<br><b style="color:#f66">💀 ${d.deaths}/3 Tode</b>`:''}</small>`;
    div.appendChild(mkBtn('▶ Laden',()=>loadGame(i)));
    const del=mkBtn('🗑 Löschen',()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='⚠ Sicher? Nochmal klicken';del.style.borderColor='#f55';setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='🗑 Löschen';del.style.borderColor=''}},3000);return}if(commitSaveWrites([{key:saveSlotKey(i),value:null}]))renderMenu()});div.appendChild(del)}
-  else div.innerHTML=`<b>${sn}</b><br><small>${localStorage.getItem(saveSlotKey(i))===null?'leer':'Belegt · Spielstand nicht lesbar'}</small>`;
+  else{
+   const raw=localStorage.getItem(saveSlotKey(i));
+   div.innerHTML=`<b>${sn}</b><br><small>${raw===null?'leer':'Belegt · '+saveSlotProblem(raw)}</small>`;
+  }
   sl.appendChild(div)}
  const md=$('modes');md.innerHTML='';M.sub=M.sub||{};const ms=M.sub.modes||'mode';M.skulls=M.skulls||[];
  {const sm=document.createElement('div');sm.className='help';sm.style.width='100%';const tn=TIER[M.tier||0].n;
@@ -964,11 +1180,11 @@ function renderMenu(){$('souls').textContent=`👻 ${fmt(M.souls)} Seelen`;
 // Optionen: im Menü (Tab) und im Pausemenü (inP=1)
 function renderSettings(se,inP){se.innerHTML='';const versionNode=document.createElement('small');versionNode.className='versionInfo optionsVersion';se.appendChild(versionNode);renderVersionInfo();const re=()=>inP?renderSettings(se,1):renderMenu();
  const sl2=(lab,key)=>{const d=document.createElement('div');d.className='item cls';d.innerHTML=`<b>${lab}</b><br><input type="range" min="0" max="100" value="${M[key]}"><small> ${M[key]}%</small>`;
-  const inp=d.querySelector('input'),sm=d.querySelector('small');inp.oninput=()=>{M[key]=+inp.value;sm.textContent=' '+inp.value+'%';applyVol()};inp.onchange=()=>{saveMeta();audioInit();snd('pick')};se.appendChild(d)};
+  const inp=d.querySelector('input'),sm=d.querySelector('small');inp.oninput=()=>{M[key]=+inp.value;sm.textContent=' '+inp.value+'%';applyVol()};inp.onchange=()=>{saveGlobalSettings();audioInit();snd('pick')};se.appendChild(d)};
  sl2('🔊 Soundeffekte','sfx');sl2('🎵 Musik','mus');
- const tg=(lab,get,set)=>{const d=document.createElement('div');d.className='item cls';d.innerHTML=`<b>${lab}</b>`;d.appendChild(mkBtn(get(),()=>{set();saveMeta();re()}));se.appendChild(d);return d};
+ const tg=(lab,get,set,save=saveGlobalSettings)=>{const d=document.createElement('div');d.className='item cls';d.innerHTML=`<b>${lab}</b>`;d.appendChild(mkBtn(get(),()=>{set();save();re()}));se.appendChild(d);return d};
  if(!inP&&M.musReal!==0){tg(`🎶 Jukebox<br><small>${RMF.length} Stücke · Musik: Three Red Hearts</small>`,()=>M.jbR||'Hauptmenü',()=>{M.jbR=['',...RMF][(['',...RMF].indexOf(M.jbR||'')+1)%(RMF.length+1)];audioInit()})}
- if(!inP&&M.musReal===0){const ks=['',...Object.keys(THEMES).filter(k=>k!=='menu'&&M.heard&&M.heard[k])];tg(`🎶 Jukebox: Menü-Musik<br><small>${ks.length-1}/${Object.keys(THEMES).length-1} freigeschaltet – neue Stücke hörst du im Spiel</small>`,()=>M.jb?MUSN(M.jb):'Hauptmenü',()=>{M.jb=ks[(ks.indexOf(M.jb||'')+1)%ks.length];audioInit()})}
+ if(!inP&&M.musReal===0){const ks=['',...Object.keys(THEMES).filter(k=>k!=='menu'&&M.heard&&M.heard[k])];tg(`🎶 Jukebox: Menü-Musik<br><small>${ks.length-1}/${Object.keys(THEMES).length-1} freigeschaltet – neue Stücke hörst du im Spiel</small>`,()=>M.jb?MUSN(M.jb):'Hauptmenü',()=>{M.jb=ks[(ks.indexOf(M.jb||'')+1)%ks.length];audioInit()},saveMeta)}
  tg('🔇 Ton (Taste L)',()=>M.mute?'AUS – einschalten':'AN – stummschalten',()=>{M.mute=!M.mute;audioInit();applyVol()});
  {const d=tg('🔔 Meldungen: Position',()=>({top:'Oben',player:'Unter dem Spieler',custom:'✋ Eigene Stelle'})[M.ntP]||'Unten',()=>{M.ntP=({bottom:'player',player:'top',top:M.ntX!=null?'custom':'bottom',custom:'bottom'})[M.ntP||'bottom']});
   d.appendChild(mkBtn('✋ Selbst verschieben …',()=>ntPlace(re)))}
@@ -991,7 +1207,7 @@ function ntPlace(done0){const hid=['pause','menu'].map(id=>$(id)).filter(e=>e.st
  b.onpointerdown=e=>{e.stopPropagation();b.setPointerCapture(e.pointerId);b.style.cursor='grabbing';const ox=e.clientX-x,oy=e.clientY-y;
   b.onpointermove=m=>{x=clamp(m.clientX-ox,40,W0-40);y=clamp(m.clientY-oy,20,H0-20);put()};b.onpointerup=()=>{b.onpointermove=null;b.style.cursor='grab'}};
  const bar=document.createElement('div');bar.style.cssText='position:absolute;left:50%;bottom:30px;transform:translateX(-50%);display:flex;gap:10px';
- bar.append(mkBtn('✔ Position speichern',()=>{M.ntP='custom';M.ntX=x/W0;M.ntY=y/H0;saveMeta();ov.remove();done()}),mkBtn('✖ Abbrechen',()=>{ov.remove();done()}));
+ bar.append(mkBtn('✔ Position speichern',()=>{M.ntP='custom';M.ntX=x/W0;M.ntY=y/H0;saveGlobalSettings();ov.remove();done()}),mkBtn('✖ Abbrechen',()=>{ov.remove();done()}));
  ov.append(b,bar);document.body.appendChild(ov)}
 // ===== SOUND =====
 const RND0=Math.random;let AC=null,sfxG,musG,musF,NB=null,musNext=0,musStep=0;const sndLast={};
@@ -1166,28 +1382,74 @@ function drawAlly(x,y){const a=ally,T=ALLY[a.t],st=allyStage(a),r=ASZ[st],c=T.co
 // ===== HÄNDLER, GLÜCKSRAD, KOPFGELD =====
 let toasts=[],lastBan='',hbT=0,paintT=[],skulls=new Set(),curse=null,wRef=0,aRef=0,SYN={},wbT=900,sbxSpd=1,runInfT=0,omen=null,RMUT={},AR=null,brandQ=[],handT=0,loopT=0,rwellsDummy=0,rwells=[],rstash=null,pact=0,pacts=[],wx=null,wxT=200,rausch=0,rauschCd=0,kingS=null,echoC=null,ritual=null,bossWarn=null,calmT=0,RS={dmg:{},hurt:{}},dTag='Angriff',pools=[],poolT=0,rivalDone=false,rivalN=0,merchant=null,merStock=[],merT=0,wheels=[],bountyT=260,bountyN=0,zeitlosN=0,slowT=0,parts=[],DM=new Set(),bstT=15;
 const merMul=()=>mode==='sandbox'?0:(1+.5*(cycle-1))*(1+.12*(GR?GR.buys:0));
-function giveRandUp(r){for(let rr=r;rr>=0;rr--){const c=UP[rr].filter(x=>(lv[x.n]||0)<x.max&&!banned(x)&&!needSwap(x)&&(!x.needAlly||ally));if(c.length){const u=choice(c);applyUp(u.n,1);banner=`🛒 Gekauft: ${u.n}`;bannerT=2.5;return}}applyUp(FB[0].n,1)}
+function giveRandUp(r){for(let rr=r;rr>=0;rr--){const c=UP[rr].filter(x=>(lv[x.n]||0)<x.max&&!banned(x)&&!needSwap(x)&&(!x.needAlly||ally));if(c.length){const u=choice(c);applyUp(u.n,1);banner=`🛒 Gekauft: ${u.n}`;bannerT=2.5;return true}}const before=hist.length;applyUp(FB[0].n,1);return hist.length>before}
 function merRoll(){const pool=[
- {n:'Heiltrank',d:'Volle Heilung',c:30,f:()=>{p.hp=p.maxHp}},
- {n:'🎒 Gürtel-Vorrat',d:'2 zufällige Verbrauchsgegenstände für den Gürtel',c:45,f:()=>{for(let i=0;i<2;i++)addCons(choice(Object.keys(BELTI)))}},{n:'📦 Ausrüstungskiste',d:'Zufällige Ausrüstung (mindestens selten)',c:220,f:()=>queue.push({gear:gRoll(null,gR(LOOT.min.shopBox))})},{n:'🪨 Erz',d:'+2 Erz zum Verbessern',c:160,f:()=>{GR.mat.erz+=2}},
+ {n:'Heiltrank',d:'Volle Heilung',c:30,f:()=>{if(p.hp>=p.maxHp)return false;p.hp=p.maxHp}},
+ {n:'🎒 Gürtel-Vorrat',d:'2 zufällige Verbrauchsgegenstände für den Gürtel',c:45,f:()=>{const kinds=Object.keys(BELTI);return addCons(choice(kinds))&&addCons(choice(kinds))}},{n:'📦 Ausrüstungskiste',d:'Zufällige Ausrüstung (mindestens selten)',c:220,f:()=>queue.push({gear:gRoll(null,gR(LOOT.min.shopBox))})},{n:'🪨 Erz',d:'+2 Erz zum Verbessern',c:160,f:()=>{GR.mat.erz+=2}},
  {n:'Würfelbeutel',d:'+3× Neu würfeln',c:80,f:()=>{rerolls+=3}},
  {n:'Legendärer Booster',d:'Zufälliger legendärer Booster',c:150,f:()=>giveRandUp(2)},
  {n:'Mythischer Booster',d:'Zufälliger mythischer Booster',c:600,f:()=>giveRandUp(3)},
  {n:'Göttlicher Booster',d:'Zufälliger göttlicher Booster',c:1800,f:()=>giveRandUp(4)},
  {n:'Gold-Truhe',d:'Sofort öffnen',c:120,f:()=>queue.push('boss')},
  {n:'Ultra-Truhe',d:'Sofort öffnen',c:500,f:()=>queue.push('ultra')},
- {n:'Verbündeten-Ei',d:'Zufälliger Verbündeter (ersetzt deinen)',c:350,f:()=>takeAlly(randAlly(false),2+(area==='world'?zoneAt(p.x,p.y):0)*2)},
- {n:'Trainingsbuch',d:'Dein Verbündeter +5 Level',c:250,need:1,f:()=>allyAddLvl(5)},
+ {n:'Verbündeten-Ei',d:'Zufälliger Verbündeter (ersetzt deinen)',c:350,f:()=>takeAlly(randAlly(false),2+(area==='world'?zoneAt(p.x,p.y):0)*2,true)},
+ {n:'Trainingsbuch',d:'Dein Verbündeter +5 Level',c:250,need:1,f:()=>{if(!ally||ally.lvl>=40)return false;allyAddLvl(5)}},
  {n:'Relikt-Truhe',relic:true,c:3000,f:()=>queue.push('relic')}].filter(x=>!x.need||ally);
  merStock=[pool[0]];const rest=pool.slice(1);while(merStock.length<5&&rest.length)merStock.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);merStock.forEach(x=>x.sold=false)}
+function captureMerchantPurchase(){
+ // Händlerwaren ändern nur die folgende Lauf- und Kontomenge. Der Frame-Loop kann während der Buchung nicht dazwischenlaufen.
+ const account=structuredClone(M),player={...p},stats={...S},levels={...lv},rarities={...lvR},history=hist.slice();
+ const companion=ally&&{...ally},materials={...GR.mat},belt=GR.belt.map(item=>item&&{...item}),queued=queue.slice();
+ const gear={bx:GR.bx,buys:GR.buys,arUp:GR.arUp};
+ const counters={rerolls,shieldC,SYN,setB,gSetA,gSetOld,gCap,banner,bannerT};
+ const effects=fx.length,auraNotices=AUQ.length;
+ return ()=>{
+  M=account;Object.assign(p,player);S=stats;lv=levels;lvR=rarities;hist=history;
+  ally=companion;GR.mat=materials;GR.belt=belt;Object.assign(GR,gear);queue=queued;
+  ({rerolls,shieldC,SYN,setB,gSetA,gSetOld,gCap,banner,bannerT}=counters);
+  fx.length=effects;AUQ.length=auraNotices;
+ };
+}
+function commitMerchantPurchase(item,cost){
+ if(merchantGrant)return false;
+ const saveRun=cost>0&&playRule('canSaveRun');
+ const slot=saveRun?(curSlot||[4,1,2,3].find(i=>localStorage.getItem(saveSlotKey(i))===null)):null;
+ if(saveRun&&!slot){$('upT').textContent='Wähle zuerst im Pausenmenü einen Speicherplatz für diesen Lauf.';return false}
+ // Bereits verdiente Seelen werden vor der neuen Reservierung gebucht.
+ if(cost>0&&hasPendingRunSoulAward()&&!saveMeta()){
+  $('upT').textContent='Der Kauf konnte nicht gespeichert werden. Versuche es erneut.';return false;
+ }
+ const undo=captureMerchantPurchase();
+ try{
+  M.souls-=cost;
+  GR.buys++;
+  let granted;
+  merchantGrant=saveRun?'checkpoint':'temporary';
+  try{granted=item.f()}finally{merchantGrant=null}
+  if(granted===false){undo();$('upT').textContent='Diese Ware kann in diesem Lauf gerade nicht genutzt werden.';return false}
+  if(cost===0)return true;
+  if(saveRun){
+   const run=prepareSaveGame(slot);
+   if(run&&saveMetaWithWrites([{key:saveSlotKey(slot),value:JSON.stringify(run)}])){curSlot=slot;return true}
+  }else{
+   // Hardcore und Tages-Challenge bleiben ohne fortsetzbaren Lauf. Bei Abbruch erstatten wir die vorläufige Abbuchung.
+   M.merchantReservation=(M.merchantReservation||0)+cost;
+   if(saveMetaWithWrites())return true;
+  }
+ }catch(_){/* Der gemeinsame Fehlerpfad setzt den gesamten Kauf zurück. */}
+ undo();
+ $('upT').textContent='Der Kauf konnte nicht gespeichert werden. Versuche es erneut.';
+ return false;
+}
 function openMerchant(){paused=true;mouse.down=false;mouse.r=false;if(!merStock.length)merRoll();const el=$('cards');el.innerHTML='';
  $('upT').textContent=`🛒 HÄNDLER – du hast ${fmt(M.souls)} 👻 (neue Ware in ${Math.ceil(merT)} s)`;
  const buyIt=it=>{
-  if(cur!==actions||!merStock.includes(it)||it.sold)return;
+  if(cur!==actions||!merStock.includes(it)||it.sold||!saveWriterReady()&&!sbxTrialProfile)return;
   const c=Math.round(it.c*merMul());
   if(M.souls<c)return;
   if(it.relic&&!relicShopPool().available){openMerchant();return}
-  M.souls-=c;saveMeta();it.sold=true;if(GR)GR.buys++;it.f();snd('coin');openMerchant();
+  if(!commitMerchantPurchase(it,c))return;
+  it.sold=true;snd('coin');openMerchant();
  };
  const pools=merStock.map(it=>it.relic?relicShopPool():null);
  const actions=merStock.map((it,i)=>()=>{if(!pools[i]||pools[i].available)buyIt(it)});
@@ -1280,7 +1542,7 @@ function nearbyInteraction(){
  candidate(ngPortal,'Zyklusportal',56,askCycle,true);
  if(ritual&&!ritual.done&&!ritual.started&&ritual.st.every(st=>st.lit))candidate(ritual.alt,'Ritualaltar',65,askRitual);
  candidate(secretP,'Geheimes Portal',48,enterSecret,true);
- if(FULL())for(const r of RLM){
+ if(playRule('worldEndgame'))for(const r of RLM){
   const locked=mode==='sandbox'||r.req()?'':r.rq;
   candidate(r,locked?'Versiegeltes Portal':'Reich betreten',56,()=>enterRealm(r),true,locked);
  }
@@ -1389,7 +1651,7 @@ addEventListener('keydown',e=>{if(window.KSHudEditor?.active||e.target?.closest?
  if(k==='escape'&&activeGearOffer?.cancel?.()){e.preventDefault();return}
  if(invOpen&&(k==='escape'||k==='i')){if(k==='escape'&&invMove)invMoveAction();else invClose();return}if(k==='i'&&state==='play'&&!paused){invToggle();return}if(state==='play'&&!paused&&k.length===1&&k>='1'&&k<='6')useBelt(+k-1);
  if(k==='m'&&state==='play'&&!e.repeat){if(HAS('blind')){banner='🌫 Blindflug – keine Karte!';bannerT=1.5}else if(mode==='endless'&&!showMap){}else kmToggle('map')}
- if(k==='l'){M.mute=!M.mute;saveMeta();applyVol();if(state==='menu')renderMenu()}
+ if(k==='l'){M.mute=!M.mute;saveGlobalSettings();applyVol();if(state==='menu')renderMenu()}
  if(e.code==='Space'&&state==='play'&&!paused&&!userPause&&!e.target?.closest?.(menuControl)){e.preventDefault();dash()}
  if(k==='q')ult();
  if(k==='tab'&&state==='play'){
@@ -1398,8 +1660,8 @@ addEventListener('keydown',e=>{if(window.KSHudEditor?.active||e.target?.closest?
   else if(!paused&&!userPause){e.preventDefault();if(!e.repeat&&kmGo('abil'))$('knav').querySelector('.on').focus()}
  }
  if((k==='+'||k==='=')&&state==='play')setZoom(1);if(k==='-'&&state==='play')setZoom(-1);
- if(k==='v'){fxLvl=(fxLvl+1)%3;M.fx=fxLvl;saveMeta()}
- if(k==='n'){showDmg=!showDmg;M.dmg=showDmg;saveMeta()}
+ if(k==='v'){fxLvl=(fxLvl+1)%3;M.fx=fxLvl;saveGlobalSettings()}
+ if(k==='n'){showDmg=!showDmg;M.dmg=showDmg;saveGlobalSettings()}
  if(k==='b'&&!held&&!e.repeat&&mode==='sandbox'&&state==='play'&&!userPause){if(sbxOpen)closeSbx();else if(!paused)openSbx()}
  if(state==='play'&&!paused&&(k==='p'||k==='escape'))setPause(!userPause);
  if(((activeGearOffer&&cur===activeGearOffer.actions)||(activeWeaponOffer&&cur===activeWeaponOffer.actions)||(rewardActions&&cur===rewardActions))&&(held||e.repeat))return;
@@ -1449,7 +1711,7 @@ function realmRewards(r,point,weaponId){
  return {boxes,weapon:{...point(3),w:wById(weaponId)||WPN[r.wpn],dungeonRecovered:true}};
 }
 function installRealmRewards({boxes,weapon}){chests.push(...boxes);loot.push(weapon)}
-const realmClaims=()=>(readStoredMeta()||readStoredMeta('klingensturm_meta_bak'))?.realmClaims;
+const realmClaims=()=>readSaveAccount()?.realmClaims;
 function recoverRealmRewards(r,receipt,position){
  return realmRewards(r,i=>{
   const saved=receipt?.positions?.[i];
@@ -1463,7 +1725,8 @@ function restoreRealmClaims(saved){
  for(const r of RLM){
   if(realmDone[r.k]||!Object.hasOwn(claims||{},realmClaimId(r)))continue;
   realmDone[r.k]=true;
-  installRealmRewards(recoverRealmRewards(r,claims[realmClaimId(r)],p));
+  const receipt=claims[realmClaimId(r)];
+  if(!receipt.importConsumed)installRealmRewards(recoverRealmRewards(r,receipt,p));
  }
 }
 function claimRealm(r,e){
@@ -1474,6 +1737,7 @@ function claimRealm(r,e){
   const inRealm=area==='realm'&&arena.realm===r;
   const returnTo=inRealm?arena.ret:p;
   const receipt=realmClaims()?.[marker];
+  if(receipt?.importConsumed){realmDone[r.k]=true;banner='Diese Dimensionsbelohnung wurde bereits gebucht.';bannerT=5;return}
   const slot=curSlot||[4,1,2,3].find(i=>localStorage.getItem(saveSlotKey(i))===null);
   const saveable=!['hardcore','daily','sandbox'].includes(mode);
   const retry=label=>{banner=label;bannerT=3;gT(()=>claimRealm(r,e),2000)};
@@ -1496,12 +1760,8 @@ function claimRealm(r,e){
   let committed=mode==='sandbox';
   try{
    const snapshot=saveable?prepareSaveGame(slot):null;
-   const meta=committed?null:prepareSaveMeta();
-   if(meta&&(!saveable||snapshot)){
-    const writes=[{key:saveMetaKey,value:meta},{key:saveMetaBackupKey,value:meta}];
-    if(snapshot)writes.push({key:saveSlotKey(slot),value:JSON.stringify(snapshot)});
-    committed=commitSaveWrites(writes);
-   }
+   if(!committed&&(!saveable||snapshot))
+    committed=saveMetaWithWrites(snapshot?[{key:saveSlotKey(slot),value:JSON.stringify(snapshot)}]:[],{settleMerchant:!receipt});
   }catch(_){}
   if(!committed){
    Object.assign(M,previous);delete realmDone[r.k];
@@ -1922,9 +2182,9 @@ async function identifyHistoricalSave(raw){
  const hex=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
  return {...d,rewardRunId:`legacy-${full?'run':'checkpoint'}-${hex}`};
 }
-function startRun(md,clsKey,sv,slot){if(!saveWriterReady())return;saveLoadIntent++;if(!sbxTrialStarting)sbxTrialExit();tier=sv?(sv.tier||0):md==='daily'||md==='sandbox'?0:(M.tier||0);if(tier===2&&!M.tierUnl&&!sv)tier=1;Math.random=RND0;DM=new Set();if(md==='daily'&&!sv){const di=dailyInfo();clsKey=di.cls.k;DM=new Set(di.mods.map(x=>x.k));Math.random=mulberry32(chSeed()*7+13)}
+function startRun(md,clsKey,sv,slot){if(!saveWriterReady())return;saveLoadIntent++;if(!sbxTrialStarting)sbxTrialExit();tier=sv?(sv.tier||0):md==='daily'||md==='sandbox'?0:(M.tier||0);if(tier===2&&!M.tierUnl&&!sv)tier=1;Math.random=RND0;DM=new Set();if(playRule('fixedDailyClass',EXP?'expedition':md)&&!sv){const di=dailyInfo();clsKey=di.cls.k;DM=new Set(di.mods.map(x=>x.k));Math.random=mulberry32(chSeed()*7+13)}
  mode=md;reset(clsKey,!!sv);curSlot=slot||0;slotDeaths=sv&&sv.deaths||0;
- rewardRunId=readRewardRunId(sv)||newRewardRunId();worldEndPending=null;worldEndBusy=false;
+ rewardRunId=readRewardRunId(sv)||newRewardRunId();pendingRunSoulAward=null;worldEndPending=null;worldEndBusy=false;
  if(sv){skulls=new Set(sv.sk||[]);curse=sv.curse||null;wRef=saveInt(sv.wRef,0,3)?sv.wRef:0;aRef=sv.aRef||0;wbT=sv.wbT||900;omen=sv.omen||null;RMUT=sv.rmut||{};if(sv.zt)for(let z=0;z<ZTYPES.length;z++)if(sv.zt[z])ZTYPES[z]=sv.zt[z];AR=ARM[sv.ar]||null;GR=gLoad(sv.gear);restorePendingOffers(sv.gear);
   RB=sv.rb||{};applyRB();for(const n of sv.hist)applyUp(n,1);const base=WPN[sv.w]||wStd();W=wMk(base,readWeaponAffixes(base,sv.waff));
   time=sv.time;kills=sv.kills;bossKills=sv.bossKills;ultraKills=sv.ultraKills;endKills=sv.endKills;endeKilled=sv.endeKilled;
@@ -1965,7 +2225,7 @@ function startRun(md,clsKey,sv,slot){if(!saveWriterReady())return;saveLoadIntent
  state='play';$('menu').style.display='none';if(sv?.rewardOffer)restoreRewardOffer(sv.rewardOffer,sv);
  if(sv?.worldEndPending)queueWorldFinish(sv.worldEndPending,100)}
 function prepareSaveGame(slot){
- if(!saveWriterReady()||![1,2,3,4].includes(slot)||sbxTrialProfile||mode==='hardcore'||mode==='daily'||(mode==='sandbox'&&(state!=='play'||!sandboxSlotAvailable(slot,true))))return null;
+ if(!saveWriterReady()||!SAVE_SLOTS.includes(slot)||sbxTrialProfile||!playRule('canSaveRun')||(mode==='sandbox'&&(state!=='play'||!sandboxSlotAvailable(slot,true))))return null;
  const raw=localStorage.getItem(saveSlotKey(slot));
  if(raw!==null&&!saveSlotData(raw))return null;
  const pos=area==='world'?{x:p.x,y:p.y}:arena.ret,wave=arena&&arena.type==='endless'?(arena.inWave?arena.wave-1:arena.wave):0;
@@ -1994,6 +2254,7 @@ function loadGame(slot){
  if(!d||!MODES[d.mode])return;
  const intent=++saveLoadIntent;
  if(readRewardRunId(d)){startRun(d.mode,d.cls,d,slot);return}
+ saveOperations++;
  return identifyHistoricalSave(raw).then(saved=>{
   if(!saved||saveLoadIntent!==intent||!saveWriterReady()||localStorage.getItem(key)!==raw)return;
   if(blockPortraitEntry('den Spielstand zu öffnen'))return;
@@ -2004,32 +2265,42 @@ function loadGame(slot){
   }
   const d=slotInfo(slot);
   if(d)startRun(d.mode,d.cls,d,slot);
- }).catch(()=>{if(saveLoadIntent===intent&&saveWriterStatus==='ready')setSaveWriterStatus('error')});
+ }).catch(()=>{if(saveLoadIntent===intent&&saveWriterStatus==='ready')setSaveWriterStatus('error')})
+  .finally(()=>{saveOperations--});
 }
 function saveSlotData(raw){
  try{
-  const d=JSON.parse(raw);
-  return d&&Number.isInteger(d.v)&&d.v>=15&&Object.hasOwn(MODES,d.mode)&&
-   d.p&&Number.isFinite(d.p.lvl)&&Array.isArray(d.hist)?d:null;
+  const d=readSaveObject(raw);
+  if(!ks1RunValid(d))return null;
+  checkKs1Tree(d);
+  return d;
  }catch(_){return null}
+}
+function saveSlotProblem(raw){
+ try{
+  const run=readSaveObject(raw);
+  if(Number.isInteger(run?.v)&&run.v!==15)return 'Spielstandversion nicht unterstützt';
+ }catch(_){}
+ return 'Spielstand nicht lesbar';
 }
 function sandboxSlotAvailable(slot,allowEmpty=false){
  if(!Number.isInteger(slot)||slot<1||slot>4)return false;
  try{
-  const raw=localStorage.getItem('klingensturm6_slot'+slot);
+  const raw=localStorage.getItem(saveSlotKey(slot));
   return raw===null?allowEmpty:saveSlotData(raw)?.mode==='sandbox';
  }catch(_){return false}
 }
 function autoSave(show,slot=curSlot||4){if(window.KSHudEditor?.active||sbxTrialProfile||state!=='play'||!saveWriterReady())return false;
- if(mode==='hardcore'||mode==='daily')return saveMeta();
+ if(!playRule('canSaveRun'))return saveMeta();
  try{
   if(!curSlot&&localStorage.getItem(saveSlotKey(slot))!==null){
    if(show){banner='💾 Der Auto-Slot ist belegt. Wähle im Pause-Menü einen Speicherplatz.';bannerT=4}
    return false;
   }
   const d=prepareSaveGame(slot),meta=prepareSaveMeta();
-  if(!d||meta===null||!commitSaveWrites([{key:saveSlotKey(slot),value:JSON.stringify(d)},{key:saveMetaKey,value:meta}]))return false;
-  commitSaveWrites([{key:saveMetaBackupKey,value:meta}]);
+  if(!d||meta===null||!commitSaveWrites([
+   {key:saveSlotKey(slot),value:JSON.stringify(d)},{key:saveMetaKey,value:meta},{key:saveMetaBackupKey,value:meta}
+  ]))return false;
   curSlot=slot;
   if(show){banner=`💾 Automatisch gespeichert (${curSlot===4?'Auto-Slot':'Slot '+curSlot})`;bannerT=1.5}
   return true;
@@ -2059,10 +2330,10 @@ function renderPause(){const el=$('psave');el.innerHTML='';
  if(mode==='hardcore'||mode==='daily'){el.innerHTML=`<p class="help">${mode==='daily'?'📅 In der Tages-Challenge':'💀 Im Hardcore-Modus'} gibt es kein Speichern.</p>`;return}
  const sandbox=mode==='sandbox';
  for(let i=1;i<=3;i++){
-  const d=slotInfo(i),unreadable=localStorage.getItem(saveSlotKey(i))!==null&&!d;
+  const raw=localStorage.getItem(saveSlotKey(i)),d=saveSlotData(raw),unreadable=raw!==null&&!d;
   const blocked=unreadable||sandbox&&!sandboxSlotAvailable(i,true),b=document.createElement('button');
   b.dataset.saveSlot=i;b.disabled=blocked;
-  b.innerHTML=`💾 Slot ${i}<br><small>${unreadable?'Belegt · Spielstand nicht lesbar':blocked?'Vor Sandbox-Überschreiben geschützt':d&&MODES[d.mode]?`${MODES[d.mode].n} · Lv ${d.p.lvl}`:'leer'}</small>`;
+  b.innerHTML=`💾 Slot ${i}<br><small>${unreadable?'Belegt · '+saveSlotProblem(raw):blocked?'Vor Sandbox-Überschreiben geschützt':d&&MODES[d.mode]?`${MODES[d.mode].n} · Lv ${d.p.lvl}`:'leer'}</small>`;
   b.onclick=()=>{
    if(d&&i!==curSlot&&!b.dataset.replace){b.dataset.replace='1';b.textContent='Vorhandenen Lauf ersetzen? Nochmal klicken.';return}
    const ok=saveGame(i);renderPause();$('pinfo').textContent=ok?`✔ In Slot ${i} gespeichert`:sandbox&&!sandboxSlotAvailable(i,true)?'🔒 Slot vor Sandbox-Überschreiben geschützt':'❌ Speichern fehlgeschlagen';
@@ -2080,7 +2351,12 @@ function toMenu(){
   let saved=false;
   if(!saveWriterReady())issue='Schreibzugriff fehlt. Dein Lauf bleibt geöffnet.';
   else try{
-   if(mode==='hardcore'||mode==='daily')saved=saveMeta();
+   if(!playRule('canSaveRun')){
+    const account=M;
+    M=hasPendingRunSoulAward()?account:refundMerchantReservation(account);
+    saved=saveMeta();
+    if(!saved)M=account;
+   }
    else{
     const slot=curSlot||[4,1,2,3].find(i=>localStorage.getItem(saveSlotKey(i))===null);
     if(slot)saved=autoSave(false,slot);
@@ -3572,7 +3848,7 @@ function kill(e){if(e.killed)return;e.killed=true;e.dead=true;if(M.hfeel!==0)hit
  if(e.gold){chests.push(ch(e,e.boss?'divine':'boss'));const DG=LOOT.drop.gold;if(e.boss){chests.push(ch(e,'ultra'));loot.push({x:e.x,y:e.y+70,a:rollArmor(...DG.bossAr)})}dropGear(e,e.boss?DG.bossCh:DG.ch,...(e.boss?DG.bossR:DG.r));banner=`✨ ${e.boss?e.name:'GOLDENER '+(BN[e.type]||'Gegner')} BESIEGT – Extra-Beute!`;bannerT=3.5;snd('gold')}
  if(mode!=='sandbox'&&e.boss&&e.t0!=null){const rk0=1,rk=e.origin?'origin':e.lair&&e.lair.idx===4?'ende':e.lair&&e.lair.idx===5?'unmoeg':e.lair&&e.lair.idx===6?'zeit':null;
   if(rk){M.rec=M.rec||{};const t=time-e.t0,k=rk+'_'+tier+(goldN(skulls)?'s':''),old=M.rec[k];if(!old||t<old.t){M.rec[k]={t,sk:goldN(skulls),cls:CL.n,lvl:p.lvl,d:new Date().toLocaleDateString('de-DE')};saveMeta();setTimeout(()=>{banner=`🏅 NEUER REKORD: ${fmtT(t)}!`;bannerT=4},2600)}}}
- if(e.bounty){bountyN++;if(mode!=='sandbox'){M.souls+=e.bounty;saveMeta()}chests.push(ch(e,'ultra'));banner=`🎯 KOPFGELD KASSIERT: ${e.name} · +${e.bounty} Seelen`;bannerT=4;snd('quest')}
+ if(e.bounty){bountyN++;if(mode!=='sandbox'){earnRunSouls(e.bounty);saveMeta()}chests.push(ch(e,'ultra'));banner=`🎯 KOPFGELD KASSIERT: ${e.name} · +${e.bounty} Seelen`;bannerT=4;snd('quest')}
  {const np=[8,4,0][fxLvl];for(let i=0;i<np&&parts.length<500;i++){const a=rnd(0,TAU),v=rnd(60,260);parts.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rnd(.3,.6),c:e.col})}}
  if(e.aff&&e.aff.includes('boom'))for(let i=0;i<3;i++){const a=i*TAU/3+rnd(0,1);hazards.push({x:e.x+Math.cos(a)*60,y:e.y+Math.sin(a)*60,t:.9,r:85,dmg:e.dmg*1.4})}
  if(area==='realm'&&arena)arena.rk++;
@@ -3638,7 +3914,7 @@ function endRun(win,vic,dly,orig){const expedition=expeditionEndCommit;if(!exped
  if(mode!=='sandbox')M.qTotal=(M.qTotal||0)+questsDone;
  if((mode==='normal'||mode==='hardcore')){if(vic||endeN>0){if(M.will)willTxt='<br>🕯 Der Wille der Gefallenen ist erfüllt (zurückgesetzt)';M.will=0}else if(time>=90&&M.will<15){M.will++;willTxt=`<br>🕯 Wille der Gefallenen +1 (jetzt ×${M.will}: +${M.will*2}% Schaden, +${M.will*3}% HP im nächsten Run)`}}
  if(win&&mode!=='sandbox')M.wins_imp=(M.wins_imp||0)+1;if(vic&&mode!=='sandbox')M.wins_norm=(M.wins_norm||0)+1;if(mode!=='sandbox'&&cycle>(M.best_cycle||1))M.best_cycle=cycle;checkAch();
- const mult=({hardcore:3,impossible:5,sandbox:0,daily:1.5}[mode]??1)*TI().souls;
+ const mult=playRule('soulFactor')*TI().souls;
  const souls=Math.floor(.6*(kills/20+bossKills*15+ultraKills*80+miniKills*150+endKills*500+endeN*3000+questsDone*5+time/15+p.lvl+(win?2000:0)+(vic?2500*cycle:0)+(orig?25000:0)+hiddenFound*600+xqDone*40)*(omen==='soul'?1.3:1)*skullMul()*(1+.05*(M.stars||0))*(bstMile()>=15?1.1:1)*(1+.2*pact+.1*mlv('soul')+.25*mlv('e_soul')+((M.skin||{}).krieger===1&&CL.k==='krieger'&&(M.skinOwn||{}).krieger1?.08:0)+Math.min(.2,.005*Object.keys(M.troph||{}).length))*mult);
  M.souls+=souls;let rec='',ex='';
  if(mode!=='sandbox'){M.mast=M.mast||{};const l0=MST(CL.k);M.mast[CL.k]=(M.mast[CL.k]||0)+kills;const l1=MST(CL.k);if(l1>=10){M.mastEver=M.mastEver||{};M.mastEver[CL.k]=1}if(l1>l0)ex+=`<br>🎖 <b>Meisterschaft ${CL.n} → Stufe ${l1}</b> (+${l1*2}% Schaden & HP)`}
@@ -3655,7 +3931,7 @@ function endRun(win,vic,dly,orig){const expedition=expeditionEndCommit;if(!exped
  }
  if(ordinaryEndCommit){
   ordinaryEndCommit=false;
-  if(!saveMetaWithWrites(slotWrites))return false;
+  if(!saveMetaWithWrites(slotWrites,{settleMerchant:true}))return false;
  }
  curSlot=0;
  saveMeta();state='menu';mouse.down=false;paused=false;userPause=false;shake=0;const victory=expedition||orig||dly||win||vic;
@@ -3978,7 +4254,7 @@ function arenaUpdate(dt){const A=arena;
      loot.push({x:AX,y:AY+90,w:rollWeapon(...LOOT.min.arena)})}
     else{A.waveT=2.5;banner=`✅ Welle ${A.wave}/5 geschafft!`;bannerT=2}}}}
  else if(A.type==='treasure'){A.timer-=dt;if(A.timer<=0){banner='⏳ Der Schatzraum hat sich geschlossen';bannerT=3;leaveArena();return}}
- else if(A.type==='secret'){const w=A.well;if(!w.used&&Math.hypot(p.x-w.x,p.y-w.y)<p.r+34){w.used=true;if(mode!=='sandbox'){M.souls+=50;saveMeta()}banner='⛲ SEELENBRUNNEN: +50 Seelen!';bannerT=3}}
+ else if(A.type==='secret'){const w=A.well;if(!w.used&&Math.hypot(p.x-w.x,p.y-w.y)<p.r+34){w.used=true;if(mode!=='sandbox'){earnRunSouls(50);saveMeta()}banner='⛲ SEELENBRUNNEN: +50 Seelen!';bannerT=3}}
  if(A.cage&&!A.cage.used&&time>A.cage.cd&&!paused&&Math.hypot(p.x-A.cage.x,p.y-A.cage.y)<p.r+42)offerAlly(A.cage)
 }
 function keepDungeonReward(entry){return entry.dungeonRecovered||['dungeon','prison'].includes(area)&&arena?.done&&entry.x>=WORLD}
@@ -4899,8 +5175,8 @@ function drawObs3(b,x,y,r){const v=b.v!=null?b.v:((b.x*7+b.y*13)%100)/100,s=v*6.
   default:{const by=y-r*.6+Math.sin(time*2+s)*r*.15;if(D25G0())glow(x,by,r*.9,'#a6f',.15);prism(x,by+r*.5,r*.45,r*1.2,'#2a1a44','#140a24');ctx.fillStyle='#b6f';ctx.beginPath();ctx.ellipse(x,by,r*.12,r*.3,0,0,TAU);ctx.fill()}}}
 // ===== ZOOM =====
 var ZOOMZ,ZU;const ZSTEPS=[.8,.9,1,1.05,1.1,1.25,1.4,1.6,1.8];
-function zoomU(){if(ZU!=null)return ZU;try{const m=JSON.parse(localStorage.getItem('klingensturm_meta')||'{}');if(m.zoomB)return m.zoomB}catch(e){}return 1.05}
-function setZoom(d){const u=zoomU();let i=ZSTEPS.findIndex(z=>z>=u-.001);if(i<0)i=ZSTEPS.length-1;i=clamp(i+d,0,ZSTEPS.length-1);ZU=ZSTEPS[i];M.zoomB=ZU;saveMeta();rs();banner=`🔍 Zoom ×${ZU}`;bannerT=1.2}
+function zoomU(){return ZU??M?.zoomB??1.05}
+function setZoom(d){const u=zoomU();let i=ZSTEPS.findIndex(z=>z>=u-.001);if(i<0)i=ZSTEPS.length-1;i=clamp(i+d,0,ZSTEPS.length-1);ZU=ZSTEPS[i];M.zoomB=ZU;saveGlobalSettings();rs();banner=`🔍 Zoom ×${ZU}`;bannerT=1.2}
 
 // ===== 2,5D-OBJEKTE: Truhen, Portale, Schreine, Arenen =====
 function chest3d(x,y,w,h,col,locked,k){if(pixOn()){pxChest(x,y,w,h,col,locked,k);return}ctx.globalAlpha=locked?.55:1;
@@ -6087,7 +6363,10 @@ function drawToasts(px,py,sample=false){
  const nw=performance.now()/1000,items=sample?[{txt:'✨ Goldrausch · Ereignisvorschau',imp:1,born:nw-1,end:nw+3}]:toasts;
  if(!items.length&&!sample)return;
  const pl=M.ntP==='player',cu=M.ntP==='custom'&&M.ntX!=null,sz=Math.round(([13,16,20][M.ntS??1]-(pl?2:0))*(HUDC()?1.3:1)),
-  top=cu?M.ntY<.6:M.ntP==='top'||pl,gap=sz+16,base=cu?M.ntY*H:pl?Math.min(H-150,py+48):top?118:beltRect(sample?HUD_PREVIEW_BELT:GR?.belt,false).y0-34,
+  top=cu?M.ntY<.6:M.ntP==='top'||pl,gap=sz+16,beltTop=beltRect(sample?HUD_PREVIEW_BELT:GR?.belt,false).y0,
+  controls=HUDC()&&!cu&&!top?document.querySelector('#combatHud:not([hidden]) .hud-controls:not(.ks-hud-hidden)'):null,
+  controlsTop=controls?.getClientRects().length?controls.getBoundingClientRect().top/ZOOMZ:Infinity,
+  base=cu?M.ntY*H:pl?Math.min(H-150,py+48):top?118:Math.min(beltTop-34,controlsTop-gap*.65-5),
   cxx=cu?M.ntX*WW:pl?clamp(px,260,WW-260):WW/2,active=items.filter(o=>o.end>nw).slice(-(pl?3:5)).reverse();
  const normal=active.map((o,slot)=>({o,slot})).filter(({o})=>o.imp!==2),ordinaryShown=!window.KSHudEditor||KSHudEditor.shown('notifications');
  if(ordinaryShown&&normal.length){
@@ -6179,7 +6458,7 @@ function draw(){ctx.setTransform(ZOOMZ*DPR,0,0,ZOOMZ*DPR,0,0);if(state==='menu')
    ctx.fillStyle=ok?'#c6f':'#555';ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x+12,y);ctx.lineTo(x,y+20);ctx.lineTo(x-12,y);ctx.fill()}
   for(const po of portals)if(po.type==='treasure'&&mode!=='sandbox'){const d=dP(po.x,po.y);if(d<70)drawPortal(po.x-cx,po.y-cy,'#ffcc33','💰 Schatzraum');else if(d<260&&fxLvl<2){ctx.globalAlpha=(1-d/260)*.5*(.6+.4*Math.sin(time*5));star(po.x-cx,po.y-cy,18,6,4,'#fc3',time*2);ctx.globalAlpha=1}}
   for(const po of portals)if((po.type!=='treasure'||mode==='sandbox')&&vis(po.x,po.y,60))drawPortal(po.x-cx,po.y-cy,po.type==='dungeon'?'#ff3366':po.type==='prison'?'#aa66ff':'#ffcc33',po.type==='dungeon'?`⚔ Dungeon · ${ZN[po.z]}`:po.type==='prison'?`⛓ Gefängnis · ${ZN[po.z]}`:`💰 Schatzraum · ${ZN[po.z]}`);
-  if(FULL())for(const r of RLM)if(vis(r.x,r.y,120)){const ok=mode==='sandbox'||r.req();circle(r.x-cx,r.y-cy,70+Math.sin(time*3)*6,r.c[2]+'33');drawPortal(r.x-cx,r.y-cy,r.c[2],`${r.n}${ok?(realmDone[r.k]?' ✔':''):' 🔒 '+r.rq}`)}
+  if(playRule('worldEndgame'))for(const r of RLM)if(vis(r.x,r.y,120)){const ok=mode==='sandbox'||r.req();circle(r.x-cx,r.y-cy,70+Math.sin(time*3)*6,r.c[2]+'33');drawPortal(r.x-cx,r.y-cy,r.c[2],`${r.n}${ok?(realmDone[r.k]?' ✔':''):' 🔒 '+r.rq}`)}
   if(merchant&&figOn()&&vis(merchant.x,merchant.y,130))drawMerchant(merchant.x-cx,merchant.y-cy);else if(merchant&&vis(merchant.x,merchant.y,90)){const x=merchant.x-cx,y=merchant.y-cy;ctx.fillStyle='#7a3';ctx.beginPath();ctx.moveTo(x-55,y+30);ctx.lineTo(x,y-50);ctx.lineTo(x+55,y+30);ctx.closePath();ctx.fill();
    ctx.fillStyle='#fd6';ctx.beginPath();ctx.moveTo(x-30,y+30);ctx.lineTo(x,y-50);ctx.lineTo(x+30,y+30);ctx.closePath();ctx.fill();circle(x,y+12,13,'#c96');circle(x,y+3,9,'#fca');circle(x+3,y+1,2,'#000');
    ctx.fillStyle='#fd6';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('🛒 Händler',x,y-60)}
@@ -6322,7 +6601,7 @@ function drawMap(mx,my,Mm,big){const s=Mm/WORLD,k=big?2.2:1,fo=(x,y)=>!fogOn()||
   if(c.kind==='ultra'||c.kind==='divine'||c.kind==='relic'){ctx.fillStyle=c.kind==='divine'?'#fff':c.kind==='relic'?'#7ff':`hsl(${time*200%360},90%,60%)`;ctx.fillRect(mx+c.x*s-4*k,my+c.y*s-4*k,8*k,8*k)}
   else{ctx.fillStyle=isLocked(c)?'#555':{bronze:'#a63',chest:'#ccd',boss:'#fc3'}[c.kind]||'#fd0';ctx.fillRect(mx+c.x*s-1.5*k,my+c.y*s-1.5*k,3*k,3*k)}}
  for(const sh of shrines)if(sh.cd<=0&&fo(sh.x,sh.y)){ctx.fillStyle='#c6f';ctx.fillRect(mx+sh.x*s-1*k,my+sh.y*s-1*k,2.5*k,2.5*k)}
- if(FULL())for(const r of RLM){ctx.fillStyle=r.c[2];ctx.save();ctx.translate(mx+r.x*s,my+r.y*s);ctx.rotate(Math.PI/4);ctx.fillRect(-4*k,-4*k,8*k,8*k);ctx.restore()}
+ if(playRule('worldEndgame'))for(const r of RLM){ctx.fillStyle=r.c[2];ctx.save();ctx.translate(mx+r.x*s,my+r.y*s);ctx.rotate(Math.PI/4);ctx.fillRect(-4*k,-4*k,8*k,8*k);ctx.restore()}
  if(merchant){ctx.fillStyle='#7f3';ctx.fillRect(mx+merchant.x*s-4*k,my+merchant.y*s-4*k,8*k,8*k)}
  for(const w of wheels)if(!w.used&&fo(w.x,w.y))circle(mx+w.x*s,my+w.y*s,2.5*k,'#fc3');
  if(area==='world')for(const e of enemies)if(e.bounty)star(mx+e.x*s,my+e.y*s,6*k,2.5*k,5,'#fd3',time);
@@ -6359,101 +6638,377 @@ function loop(now){requestAnimationFrame(loop);if(syncPortraitGate()){last=now;r
  try{musTick()}catch(e){}
  try{if(saveWriterStatus==='ready'&&state==='play'&&!paused&&!userPause){gTick(rawDt);if(state==='play'&&saveWriterStatus==='ready')update(dt)}}catch(e){if(errN++<5)console.error('update',e)}
  try{draw()}catch(e){if(errN++<5)console.error('draw',e);try{ctx.restore();ctx.globalAlpha=1;ctx.setLineDash([])}catch(_){}}}
-const KSK=k=>k===saveMetaKey||k===saveMetaBackupKey||/^klingensturm6_slot[1-4]$/.test(k||'');
-function readImportMeta(raw){
- try{const data=JSON.parse(raw);return data&&typeof data==='object'&&!Array.isArray(data)?data:null}
- catch(_){return null}
+function decodeKs1Account(primary,backup){
+ for(const raw of [primary,backup]){
+  if(raw===null||raw===undefined)continue;
+  try{const account=readSaveObject(raw);if(account)return account}catch(_){}
+ }
+ if(primary!=null||backup!=null)throw Error('Kein lesbares Konto in der Sicherung.');
+ return null;
+}
+const KS1_VERSION=1;
+const KS1_RESTORE_BACKUPS=new WeakSet();
+const KS1_RECEIPTS=['expeditionClaims','realmClaims','worldFinishes'];
+const KS1_MERGE_MAPS=['ach','allyOwn','skinOwn','auraOwn','clsBest','bst','bdSeen','mastEver','troph','realms','cstar','life'];
+const KS1_MERGE_COUNTERS=['stars','tierUnl','origin','crown','allyTrain','qTotal','wins_imp','wins_norm',
+ 'best_cycle','best_endless','best_rush','dailyBest','wbKills'];
+const KS1_MERGE_SKIPPED_PROGRESS={
+ endCls:'Klassensiege über Endbosse',endeCls:'Klassensiege über DAS ENDE',
+ daily:'aktuelle Tages- oder Wochenwertung',dailyDone:'Abschluss der Tages-Challenge',wlb:'Wochen-Bestenliste',ctr:'Vertragsfortschritt',
+ heard:'Jukebox-Freischaltungen',petOwn:'freigeschaltete Hausgeister',lore:'gelesene Tafeln',
+ wheelN:'Glücksrad-Drehs',will:'Wille der Gefallenen',echo:'Echo des letzten Laufs',
+ cons:'gekaufte Verbrauchsboni',rec:'Boss-Zeitrekorde',rauschSeen:'entdeckter Klingenrausch',
+ mast:'laufende Klassenmeisterschaft',atr:'Spezialtraining für Begleiter',tal:'Talentstände',
+ mOld:'historischer Meta-Fortschritt',mOldSet:'historischer Meta-Fortschritt'
+};
+const ks1Object=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+const ks1Keys=(value,allowed)=>ks1Object(value)&&Object.keys(value).every(key=>allowed.includes(key));
+const ks1ProfileName=profile=>profile.id==='classic'?'Classic':'Standard';
+function checkKs1Tree(value,depth=0){
+ if(depth>32||typeof value==='number'&&!Number.isFinite(value))throw Error('Ungültige Werte im KS1-Spielstand.');
+ if(!value||typeof value!=='object')return;
+ for(const [key,child] of Object.entries(value)){
+  if(key==='__proto__'||key==='constructor'||key==='prototype'||/[<>]/.test(key)||typeof child==='string'&&/[<>]/.test(child))
+   throw Error('Unzulässiges Feld im KS1-Spielstand.');
+  checkKs1Tree(child,depth+1);
+ }
+}
+function checkKs1Account(raw){
+ if(raw===null)return null;
+ if(!ks1Object(raw)||Object.hasOwn(raw,'merchantReservation')||raw.souls!=null&&!saveInt(raw.souls,0)||
+    raw.cls!=null&&!CLS.some(hero=>hero.k===raw.cls)||
+    raw.mode!=null&&!Object.hasOwn(MODES,raw.mode)||raw.tier!=null&&!saveInt(raw.tier,0,3)||
+    raw.skulls!=null&&(!Array.isArray(raw.skulls)||raw.skulls.some(key=>!SKULLS.some(skull=>skull.k===key)))||
+    raw.cons!=null&&(!ks1Object(raw.cons)||Object.entries(raw.cons).some(([key,count])=>!CONS.some(item=>item.k===key)||!saveInt(count,0)))||
+    raw.allyStart&&!Object.hasOwn(ALLY,raw.allyStart))
+  throw Error('Ungültige Kontodaten im KS1-Spielstand.');
+ for(const key of [...KS1_MERGE_MAPS,...KS1_RECEIPTS,'achOn','sub']){
+  if(raw[key]!=null&&!ks1Object(raw[key]))throw Error('Ungültige Kontodaten im KS1-Spielstand.');
+ }
+ const progressValue=value=>typeof value==='boolean'||Number.isFinite(value)&&value>=0;
+ if(KS1_MERGE_MAPS.some(key=>raw[key]&&Object.values(raw[key]).some(value=>!progressValue(value)))||
+    KS1_MERGE_COUNTERS.some(key=>raw[key]!=null&&!progressValue(raw[key])))
+  throw Error('Ungültige Fortschrittswerte im KS1-Spielstand.');
+ for(const key of KS1_RECEIPTS){
+  if(Object.values(raw[key]||{}).some(receipt=>!ks1Object(receipt)||
+   ['closed','origin','importConsumed'].some(flag=>receipt[flag]!=null&&typeof receipt[flag]!=='boolean')||
+   ['souls','bonus','endSouls'].some(amount=>receipt[amount]!=null&&!Number.isFinite(receipt[amount]))))
+   throw Error('Ungültiger Buchungsnachweis im KS1-Spielstand.');
+ }
+ const account=profileAccount(raw);
+ delete account.saveRevision;
+ return account;
+}
+function ks1EquipmentRef(id,index,lookup,legacy){
+ return id!=null?typeof id==='string'&&!!lookup(id):saveInt(index,0)&&!!legacy(null,index);
+}
+const ks1WeaponRef=item=>ks1Object(item)&&ks1EquipmentRef(item.wid,item.w,wById,wFind);
+const ks1ArmorRef=item=>ks1Object(item)&&ks1EquipmentRef(item.aid??item.id,item.a,aById,aFind);
+function ks1EquipmentValid(gear){
+ if(gear==null)return true;
+ if(!ks1Object(gear)||gear.mat!=null&&(!ks1Object(gear.mat)||Object.values(gear.mat).some(value=>!Number.isFinite(value)||value<0)))return false;
+ const slots=['off','head','legs','feet','belt','ring1','ring2','amulet'];
+ if(gear.eq!=null&&(!ks1Keys(gear.eq,slots)||Object.entries(gear.eq).some(([slot,item])=>
+  item!==null&&(!readGroundGear(item)||item.s!==(slot.startsWith('ring')?'ring':slot))
+ )))return false;
+ const lists=['res','wres','weaponHold','belt','pendingWeapons','pendingGear','pendingRewards','pendingOrder','droppedWeapons','droppedGear'];
+ if(lists.some(key=>gear[key]!=null&&!Array.isArray(gear[key])))return false;
+ if(gear.res?.some(item=>item!==null&&(!ks1Object(item)||
+  (item.w!=null||item.wid!=null?!ks1WeaponRef(item):item.a!=null||item.aid!=null?!ks1ArmorRef(item):!readGroundGear(item)))))return false;
+ if(['wres','weaponHold','pendingWeapons','droppedWeapons'].some(key=>gear[key]?.some(item=>item!==null&&!ks1WeaponRef(item))))return false;
+ if(['pendingGear','droppedGear'].some(key=>gear[key]?.some(item=>!ks1Object(item)||
+  (item.armor?!ks1ArmorRef(item.armor):!readGroundGear(item.gear??item)))))return false;
+ if(gear.arUp!=null&&(!ks1Object(gear.arUp)||!ks1EquipmentRef(gear.arUp.id,gear.arUp.i,aById,aFind)))return false;
+ if(gear.belt?.some(item=>item!==null&&(!ks1Object(item)||!Object.hasOwn(BELTI,item.k)||!saveInt(item.n,1))))return false;
+ return true;
+}
+function ks1RunValid(run){
+ const lists=['sk','ban','miniDead','pacts','quests','arts','portals','worldChests','realmDone'];
+ const point=value=>ks1Object(value)&&Number.isFinite(value.x)&&Number.isFinite(value.y);
+ return ks1Object(run)&&run.v===15&&Object.hasOwn(MODES,run.mode)&&CLS.some(hero=>hero.k===run.cls)&&
+  (run.tier==null||saveInt(run.tier,0,3))&&ks1Object(run.p)&&
+  [run.p.x,run.p.y,run.p.hp,run.p.lvl,run.p.xp,run.p.next,run.time].every(Number.isFinite)&&
+  saveInt(run.p.lvl,1)&&run.p.hp>=0&&run.p.next>0&&run.p.xp>=0&&run.time>=0&&
+  (run.wid==null&&run.w==null||ks1WeaponRef(run))&&
+  (run.arid==null&&(run.ar==null||run.ar===-1)||ks1EquipmentRef(run.arid,run.ar,aById,aFind))&&
+  Array.isArray(run.hist)&&run.hist.every(name=>typeof name==='string')&&
+  Array.isArray(run.dead)&&run.dead.every(id=>saveInt(id,0))&&lists.every(key=>run[key]==null||Array.isArray(run[key]))&&
+  (run.zt==null||Array.isArray(run.zt)&&run.zt.every(zone=>Array.isArray(zone)&&zone.length&&zone.every(row=>
+   Array.isArray(row)&&typeof row[0]==='string'&&Object.hasOwn(ET,row[0])&&saveInt(row[1],1))))&&
+  (run.pacts==null||run.pacts.every(pact=>point(pact)&&typeof pact.used==='boolean'))&&
+  (run.ritual==null||ks1Object(run.ritual)&&point(run.ritual.alt)&&Array.isArray(run.ritual.st)&&run.ritual.st.length===5&&
+   run.ritual.st.every(stone=>point(stone)&&typeof stone.lit==='boolean'))&&
+  (run.echoC==null||point(run.echoC)&&Array.isArray(run.echoC.ups)&&run.echoC.ups.every(name=>typeof name==='string'))&&
+  (run.portals==null||run.portals.every(point))&&(run.worldChests==null||run.worldChests.every(point))&&
+  (run.arts==null||run.arts.every(value=>typeof value==='boolean'))&&
+  (run.miniDead==null||run.miniDead.every(id=>saveInt(id,0)))&&
+  (run.sk==null||run.sk.every(key=>SKULLS.some(skull=>skull.k===key)))&&
+  (run.ban==null||run.ban.every(key=>typeof key==='string'))&&
+  (run.realmDone==null||run.realmDone.every(key=>RLM.some(realm=>realm.k===key)))&&
+  (run.quests==null||run.quests.every(quest=>ks1Object(quest)&&typeof quest.d==='string'))&&
+  ks1EquipmentValid(run.gear);
+}
+function ks1Document(profile,account,slots){
+ checkKs1Tree({account,slots});
+ const runs={};
+ for(const [key,run] of Object.entries(slots)){
+  if(!SAVE_SLOTS.includes(Number(key))||!ks1RunValid(run))
+   throw Error('Ungültiger oder nicht unterstützter Lauf in Platz '+key+'.');
+  const {saveRevision,...data}=run;
+  runs[key]=data;
+ }
+ return {format:KS1_VERSION,profile:profile.id,account:checkKs1Account(account),slots:runs};
+}
+function decodeKs1(text){
+ const code=text.trim();
+ if(!code.startsWith('KS1:')||code.length>24*1024*1024)throw Error('Ungültiger oder zu großer KS1-Code.');
+ let data;
+ try{data=JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))))}catch(_){throw Error('Der KS1-Code ist unlesbar.')}
+ if(!ks1Object(data))throw Error('Ungültiger KS1-Spielstand.');
+ if(Object.hasOwn(data,'format')||Object.hasOwn(data,'profile')){
+  if(data.format!==KS1_VERSION||!Object.hasOwn(SAVE_PROFILES,data.profile)||
+     !ks1Keys(data,['format','profile','account','slots'])||!ks1Keys(data.slots,SAVE_SLOTS.map(String))||
+     !Object.hasOwn(data,'account'))
+   throw Error('Die KS1-Version oder das Spielprofil wird nicht unterstützt.');
+  return ks1Document(SAVE_PROFILES[data.profile],data.account,data.slots);
+ }
+ const classic=SAVE_PROFILES.classic;
+ if(!ks1Keys(data,classic.keys)||!Object.keys(data).length)throw Error('Unbekannter älterer KS1-Spielstand.');
+ const account=decodeKs1Account(data[classic.meta],data[classic.backup]);
+ const slots={};
+ for(const slot of SAVE_SLOTS){
+  const key=saveSlotKey(slot,classic);
+  if(!Object.hasOwn(data,key))continue;
+  try{slots[slot]=typeof data[key]==='string'?JSON.parse(data[key]):null}catch(_){slots[slot]=null}
+ }
+ return ks1Document(classic,account,slots);
+}
+function isKs1MergeCounter(key){
+ return KS1_MERGE_COUNTERS.includes(key)||key.startsWith('cls_')||key.startsWith('ult_')||ELITE.some(entry=>entry.k===key);
 }
 function mergeImportedAccount(incoming,current){
- if(!current)return incoming;
- const maps=['ach','allyOwn','skinOwn','auraOwn','clsBest','bst','bdSeen','mastEver','troph','realms','cstar','life'];
- const counters=['stars','tierUnl','origin','crown','allyTrain','qTotal','wins_imp','wins_norm','best_cycle','best_endless','best_rush','dailyBest','wbKills'];
- const permanent=key=>counters.includes(key)||key.startsWith('cls_')||key.startsWith('ult_')||ELITE.some(x=>x.k===key);
- const progressed=Object.keys(current).some(key=>permanent(key)&&current[key])||
-  [...META.map(x=>x.k),'souls','wheelN'].some(key=>current[key])||
-  [...maps,'cons','expeditionClaims','realmClaims','worldFinishes'].some(key=>Object.keys(current[key]||{}).length);
- if(!progressed)return incoming;
- const result={...incoming,...current};
- const higher=(a,b)=>typeof a==='boolean'||typeof b==='boolean'?!!(a||b):Math.max(Number(a)||0,Number(b)||0);
- for(const key of new Set([...Object.keys(incoming),...Object.keys(current)])){
-  if(permanent(key))result[key]=higher(incoming[key],current[key]);
+ const merged={...current};
+ if(!incoming)return merged;
+ const progress=value=>Number.isFinite(value)?value:0;
+ const higher=(a,b)=>typeof a==='boolean'||typeof b==='boolean'?!!(a||b):Math.max(progress(a),progress(b));
+ for(const key of Object.keys(incoming)){
+  if(isKs1MergeCounter(key))
+   merged[key]=higher(incoming[key],current?.[key]);
  }
- for(const key of maps){
-  if(!incoming[key]&&!current[key])continue;
-  const a=incoming[key]||{},b=current[key]||{};
-  result[key]=Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(id=>[id,higher(a[id],b[id])]));
+ for(const key of KS1_MERGE_MAPS){
+  const source=incoming[key];
+  if(!source)continue;
+  const target=current?.[key]||{};
+  merged[key]={...target,...Object.fromEntries(Object.keys(source).map(id=>[id,higher(source[id],target[id])]))};
  }
- if((incoming.stars||0)>(current.stars||0))for(const {k} of META)result[k]=incoming[k]||0;
- result.souls=Number(current.souls)||0;
- result.expeditionClaims=current.expeditionClaims;
- result.realmClaims=current.realmClaims;
- result.worldFinishes=current.worldFinishes;
- syncExpeditionClaims(result,incoming.expeditionClaims);
- syncWorldRewards(result,incoming);
- return result;
+ return merged;
 }
-async function importSaveCode(text){
- const payload=JSON.parse(decodeURIComponent(escape(atob(text.slice(4)))));
- if(!payload||typeof payload!=='object'||Array.isArray(payload))throw Error('Ungültiger Spielstandcode');
- const slots=[1,2,3,4];
- const keys=[saveMetaKey,saveMetaBackupKey,...slots.map(saveSlotKey)];
- const before=new Map(keys.map(key=>[key,localStorage.getItem(key)]));
- const occupied=new Map();
- for(const slot of slots){
-  const raw=before.get(saveSlotKey(slot));
-  if(raw!==null)occupied.set(slot,await identifyHistoricalSave(raw));
+function keepKs1Receipts(account,incoming,current,restore){
+ const primary=restore?incoming:current,secondary=restore?current:incoming;
+ let retained=0;
+ for(const key of KS1_RECEIPTS){
+  const first=primary?.[key]||{},second=secondary?.[key]||{};
+  const extras=[];
+  for(const [id,receipt] of Object.entries(second)){
+   const previous=Object.hasOwn(first,id)?first[id]:null;
+   const closesExpedition=key==='expeditionClaims'&&receipt.closed&&!previous?.closed;
+   if(!previous||closesExpedition||receipt.importConsumed&&!previous.importConsumed){
+    // Ein Schutzmarker darf einen bereits abgerechneten Abschluss nicht wieder öffnen.
+    const data=!previous||closesExpedition?receipt:previous;
+    extras.push([id,{...data,importConsumed:true}]);
+   }
+  }
+  retained+=extras.length;
+  if(Object.keys(first).length||extras.length)account[key]={...first,...Object.fromEntries(extras)};
  }
- const writes=[];
- let skipped=0,unchanged=0;
- for(const slot of slots){
-  const raw=payload[saveSlotKey(slot)];
-  if(raw===undefined)continue;
-  const d=typeof raw==='string'?await identifyHistoricalSave(raw):null;
-  if(!d){skipped++;continue}
-  if([...occupied.values()].some(saved=>saved?.rewardRunId===d.rewardRunId)){unchanged++;continue}
-  const destination=!occupied.has(slot)?slot:slots.find(i=>!occupied.has(i));
-  if(!destination){skipped++;continue}
-  occupied.set(destination,d);
-  const key=saveSlotKey(destination);
-  writes.push({key,value:JSON.stringify({...d,saveRevision:saveWriterRevision(key)})});
- }
- const hasMeta=Object.hasOwn(payload,saveMetaKey)||Object.hasOwn(payload,saveMetaBackupKey);
- const meta=readImportMeta(payload[saveMetaKey])||readImportMeta(payload[saveMetaBackupKey]);
- if(hasMeta&&!meta)skipped++;
- if(meta){
-  const current=readImportMeta(before.get(saveMetaKey))||readImportMeta(before.get(saveMetaBackupKey));
-  const merged=mergeImportedAccount(meta,current);
-  merged.saveRevision=saveWriterRevision(saveMetaKey);
-  const value=JSON.stringify(merged);
-  writes.push({key:saveMetaKey,value},{key:saveMetaBackupKey,value});
- }
- if(!writes.length&&!skipped&&!unchanged)throw Error('Keine unterstützten Spielstände im Code');
- if([...before].some(([key,value])=>localStorage.getItem(key)!==value)||!saveWriterReady()||
-  (writes.length&&!commitSaveWrites(writes)))return 'Speicherstand wurde geändert oder konnte nicht gespeichert werden. Import abgebrochen.';
- if(writes.length){loadMeta();renderMenu()}
- const added=writes.filter(({key})=>key!==saveMetaKey&&key!==saveMetaBackupKey).length;
- return `✔ Import abgeschlossen · ${added} Spielstände ergänzt${unchanged?' · '+unchanged+' bestehende Läufe behalten':''}${skipped?' · '+skipped+' ungültige Einträge oder belegte Plätze ausgelassen':''}`;
+ return retained;
 }
-function ioShow(txt,btns,msg){$('io').style.display='flex';$('ioTxt').value=txt;const b=$('ioBtns');b.innerHTML='';btns.forEach(x=>b.appendChild(x));$('ioMsg').textContent=msg||''}
-$('expBtn').onclick=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(KSK(k))o[k]=localStorage.getItem(k)}}catch(e){}
- const code=saveExportCode(o);
- const cp=mkBtn('📋 Kopieren',()=>{const t=$('ioTxt');t.select();const ok=()=>$('ioMsg').textContent='✔ Kopiert – schick ihn dir z. B. per Telegram',no=()=>$('ioMsg').textContent='Code ist markiert – jetzt mit Strg+C kopieren';
-  try{navigator.clipboard.writeText(code).then(ok,no)}catch(e){no()}});
- const dl=mkBtn('💾 Als Datei speichern',()=>{downloadSaveText(code,'klingensturm-speicher.txt','text/plain');$('ioMsg').textContent='✔ Datei gespeichert (Download-Ordner)'});
- ioShow(code,[cp,dl],`Dein ganzer Fortschritt als Code (${Object.keys(o).length} Einträge: Seelen, Upgrades, Erfolge, Spielstände).`)};
-$('impBtn').onclick=()=>{const go=mkBtn('📥 Spielstand hinzufügen',async()=>{
-  if(!saveWriterReady()){$('ioMsg').textContent='Dieser Tab hat aktuell keinen Schreibzugriff auf die Spielstände.';return}
-  if(!go.dataset.ok){go.dataset.ok=1;go.textContent='Import bestätigen';return}
-  go.disabled=true;
-  try{
-   const t=$('ioTxt').value.trim();
-   if(!t.startsWith('KS1:'))throw Error('Ungültiger Code');
-   $('ioMsg').textContent=await importSaveCode(t);
-  }catch(_){$('ioMsg').textContent='❌ Ungültiger oder nicht unterstützter Spielstandcode.'}
-  finally{delete go.dataset.ok;go.textContent='📥 Spielstand hinzufügen';go.disabled=false}
+function ks1ImportReady(){
+ return state==='menu'&&!whSpin&&!rsArm&&!window.KSHudEditor?.active&&!sbxTrialProfile&&saveWriterReady();
+}
+async function importSaveCode(text,operation='merge'){
+ if(!['merge','restore'].includes(operation))throw Error('Unbekannter Importvorgang.');
+ const source=decodeKs1(text),profile=SAVE_PROFILES[source.profile];
+ if(profile!==activeSaveProfile)return {profile,operation,mismatch:true};
+ if(!ks1ImportReady())throw Error('Öffne zum Import das schreibbereite Hauptmenü.');
+ const generation=saveProfileGeneration,intent=saveLoadIntent;
+ const before=new Map(saveWriterKeys.map(key=>[key,localStorage.getItem(key)]));
+ const restore=operation==='restore',occupied=new Map(),writes=[],invalidSlots=[];
+ let added=0,unchanged=0,skipped=0,removed=0;
+ saveOperations++;
+ try{
+  for(const slot of SAVE_SLOTS){
+   const raw=before.get(saveSlotKey(slot));
+   if(raw===null)continue;
+   const run=saveSlotData(raw);
+   if(!run)invalidSlots.push({slot,problem:saveSlotProblem(raw)});
+   occupied.set(slot,!restore&&run?await identifyHistoricalSave(raw):null);
+  }
+  for(const slot of SAVE_SLOTS){
+   const incoming=source.slots[slot];
+   if(restore&&!incoming){if(occupied.has(slot)){removed++;writes.push({key:saveSlotKey(slot),value:null})}continue}
+   if(!incoming)continue;
+   const run=await identifyHistoricalSave(JSON.stringify(incoming));
+   if(!run)throw Error('Ein Lauf konnte nicht normalisiert werden.');
+   if(!restore&&[...occupied.values()].some(saved=>saved?.rewardRunId===run.rewardRunId)){unchanged++;continue}
+   const destination=restore||!occupied.has(slot)?slot:SAVE_SLOTS.find(i=>!occupied.has(i));
+   if(!destination){skipped++;continue}
+   occupied.set(destination,run);
+   const key=saveSlotKey(destination);
+   writes.push({key,value:JSON.stringify({...run,saveRevision:saveWriterRevision(key)})});
+   added++;
+  }
+  const current=checkKs1Account(decodeKs1Account(before.get(saveMetaKey),before.get(saveMetaBackupKey)));
+  const target=restore?{...source.account}:mergeImportedAccount(source.account,current);
+  const retained=keepKs1Receipts(target,source.account,current,restore);
+  if(restore||source.account){
+   delete target.saveRevision;
+   if(restore||canonicalSave(target)!==canonicalSave(current||{})){
+    const value=Object.keys(target).length||source.account!==null?JSON.stringify({...target,saveRevision:saveWriterRevision(saveMetaKey)}):null;
+    writes.push({key:saveMetaKey,value},{key:saveMetaBackupKey,value});
+   }
+  }
+  const skippedProgress=[];
+  if(!restore&&source.account){
+   for(const [key,label] of Object.entries(KS1_MERGE_SKIPPED_PROGRESS))
+    if(Object.hasOwn(source.account,key)&&!skippedProgress.includes(label))skippedProgress.push(label);
+   const upgrades=META.filter(({k})=>Object.hasOwn(source.account,k)&&!isKs1MergeCounter(k)&&!KS1_MERGE_MAPS.includes(k));
+   if(upgrades.length)skippedProgress.push('Meta-Verbesserungen ('+upgrades.map(({n})=>n).join(', ')+')');
+  }
+  const plan={profile,operation,generation,intent,before,writes,added,unchanged,skipped,removed,retained,invalidSlots,skippedProgress,
+   hasTarget:[...before.values()].some(raw=>raw!==null)};
+  verifyKs1Plan(plan);
+  return plan;
+ }finally{saveOperations--}
+}
+function verifyKs1Plan(plan){
+ if(plan.profile!==activeSaveProfile||plan.generation!==saveProfileGeneration||plan.intent!==saveLoadIntent||
+    !ks1ImportReady()||[...plan.before].some(([key,value])=>localStorage.getItem(key)!==value))
+  throw Error('Das Zielprofil hat sich geändert. Prüfe den KS1-Code erneut.');
+}
+function saveKs1RestoreBackup(plan){
+ verifyKs1Plan(plan);
+ if(plan.operation!=='restore'||!plan.hasTarget)throw Error('Für diese Vorschau ist keine Zielsicherung erforderlich.');
+ const raw=plan.invalidSlots.length>0;
+ const filename='klingensturm-'+plan.profile.id+'-vor-wiederherstellung';
+ if(raw){
+  const snapshot={format:'Klingensturm-Rohsicherung-v1',profile:plan.profile.id,original:Object.fromEntries(plan.before)};
+  downloadSaveText(JSON.stringify(snapshot),filename+'-roh.json','application/json');
+ }else{
+  downloadSaveText(saveExportCode(readSaveForExport()),filename+'.txt','text/plain');
+ }
+ verifyKs1Plan(plan);
+ KS1_RESTORE_BACKUPS.add(plan);
+ return raw;
+}
+function commitKs1Plan(plan){
+ verifyKs1Plan(plan);
+ if(plan.operation==='restore'&&plan.hasTarget&&!KS1_RESTORE_BACKUPS.has(plan))
+  throw Error('Sichere zuerst den aktuellen Stand des Zielprofils.');
+ if(plan.writes.length&&!commitSaveWrites(plan.writes)){
+  if(plan.operation==='restore'&&localStorage.getItem(saveJournalKey)!==null)
+   throw Error('Die Wiederherstellung ist noch nicht abgeschlossen. Bewahre die Sicherungsdatei auf. Der Schreibvorgang wird beim nächsten schreibbereiten Laden geprüft.');
+  throw Error('Der Import konnte nicht gespeichert werden. Prüfe den Stand erneut.');
+ }
+ if(plan.writes.length){loadMeta();renderMenu()}
+}
+function ioShow(txt,btns,msg){$('io').style.display='flex';$('ioTxt').oninput=null;$('ioTxt').value=txt;const b=$('ioBtns');b.replaceChildren(...btns);const status=$('ioMsg');status.setAttribute('role','status');status.textContent=msg||''}
+$('expBtn').onclick=()=>{
+ let snapshot;
+ try{snapshot=readSaveForExport()}catch(error){ioShow('',[],error.message);return}
+ const code=saveExportCode(snapshot);
+ const cp=mkBtn('📋 Kopieren',()=>{
+  const text=$('ioTxt');text.select();
+  const ok=()=>$('ioMsg').textContent='✔ KS1-Code kopiert';
+  const fallback=()=>$('ioMsg').textContent='Code ist markiert. Du kannst ihn jetzt kopieren.';
+  try{navigator.clipboard.writeText(code).then(ok,fallback)}catch(_){fallback()}
  });
- const fl=mkBtn('📂 Datei öffnen',()=>{const i=document.createElement('input');i.type='file';i.accept='.txt';i.onchange=()=>{const f=i.files[0];if(f)f.text().then(t=>{$('ioTxt').value=t.trim();$('ioMsg').textContent='✔ Datei gelesen – jetzt auf „Laden“ klicken'})};i.click()});
- ioShow('',[go,fl],'Code hier einfügen (Strg+V) oder Datei öffnen, dann laden.');$('ioTxt').focus()};
+ const dl=mkBtn('💾 Als Datei speichern',()=>downloadSaveText(code,'klingensturm-'+snapshot.profile+'.txt','text/plain'));
+ ioShow(code,[cp,dl],ks1ProfileName(SAVE_PROFILES[snapshot.profile])+' · Konto und '+Object.keys(snapshot.slots).length+' gespeicherte Läufe.');
+};
+$('impBtn').onclick=()=>{
+ const input=$('ioTxt'),message=$('ioMsg'),buttons=$('ioBtns');
+ let inspection=0,plan=null;
+ const open=mkBtn('📂 Datei öffnen',()=>{
+  const file=document.createElement('input');file.type='file';file.accept='.txt,text/plain';
+  file.onchange=async()=>{
+   const selected=file.files[0];
+   if(!selected)return;
+   if(selected.size>24*1024*1024){message.textContent='Die KS1-Datei ist zu groß.';return}
+   const ticket=++inspection;
+   try{
+    const code=await selected.text();
+    if(ticket!==inspection||!open.isConnected)return;
+    input.value=code.trim();resetPreview();
+   }catch(_){if(ticket===inspection)message.textContent='Die Datei konnte nicht gelesen werden.'}
+  };
+  file.click();
+ });
+ const merge=mkBtn('Zusammenführen prüfen',()=>preview('merge'));
+ const restore=mkBtn('Wiederherstellung prüfen',()=>preview('restore'));
+ function resetPreview(){
+  inspection++;
+  plan=null;
+  buttons.replaceChildren(open,merge,restore);
+  merge.disabled=false;restore.disabled=false;
+  message.textContent='KS1-Code einfügen oder Datei öffnen. Wähle anschließend den gewünschten Vorgang.';
+ }
+ async function preview(operation){
+  const ticket=++inspection,source=input.value;
+  plan=null;
+  buttons.replaceChildren(open,merge,restore);
+  merge.disabled=true;restore.disabled=true;
+  message.textContent='Sicherung wird geprüft …';
+  try{
+   const next=await importSaveCode(source,operation);
+   if(ticket!==inspection||source!==input.value||!open.isConnected)return;
+   const name=ks1ProfileName(next.profile);
+   if(next.mismatch){
+    message.textContent='Diese Sicherung gehört zu '+name+'. Wechsle das Profil und prüfe den Vorgang erneut.';
+    buttons.append(mkBtn('Zu '+name+' wechseln',()=>{
+     if(switchSaveProfile(next.profile.id)){showTab('save',false);resetPreview();input.focus()}
+     else message.textContent='Ein Profilwechsel ist gerade nicht möglich. Kehre zuerst ins Hauptmenü zurück.';
+    }));
+    return;
+   }
+   plan=next;
+   const confirmed=mkBtn(operation==='restore'?'Wiederherstellung bestätigen':'Zusammenführen bestätigen',()=>{
+    if(plan!==next||ticket!==inspection||input.value!==source)return;
+    try{
+     commitKs1Plan(next);
+     resetPreview();message.textContent='✔ '+name+': '+(operation==='restore'?'Wiederherstellung':'Zusammenführung')+' abgeschlossen.';
+    }catch(error){resetPreview();message.textContent=error.message}
+   },operation==='restore'&&next.hasTarget);
+   const unreadable=next.invalidSlots.length?' '+next.invalidSlots.map(({slot,problem})=>'Platz '+slot+': '+problem).join(' · ')+'.':'';
+   if(operation==='restore'){
+    message.textContent=name+' · Konto (einschließlich Seelen) und alle Lauf-Plätze werden durch die Sicherung ersetzt. '+
+     next.added+' Läufe werden wiederhergestellt, '+next.removed+' belegte Plätze werden geleert. Globale Einstellungen bleiben erhalten. '+
+     next.retained+' zusätzliche Buchungsnachweise bleiben gegen erneute Vergabe erhalten. Diese Nachweise buchen keine Seelen, Freischaltungen oder Waren nach.'+unreadable+
+     (next.invalidSlots.length?' Sichere die Originaldaten separat als JSON. Diese Rohsicherung dient der Diagnose und kann nicht als KS1 importiert werden.':'');
+    const description=message.textContent;
+    if(next.hasTarget)buttons.append(mkBtn(next.invalidSlots.length?'Originaldaten als JSON sichern':'Aktuellen '+name+'-Stand sichern',()=>{
+     if(plan!==next||ticket!==inspection||input.value!==source)return;
+     try{
+      const raw=saveKs1RestoreBackup(next);
+      message.textContent=description+' Download der '+(raw?'Rohsicherung':'KS1-Sicherung')+' angefordert. Prüfe, ob die Datei gespeichert wurde, bevor du bestätigst.';
+      if(raw)confirmed.textContent='Datei gesichert, Wiederherstellung bestätigen';
+      confirmed.disabled=false;confirmed.focus();
+     }catch(error){message.textContent=error.message}
+    }));
+   }else{
+    message.textContent=name+' · '+next.added+' Läufe passen in freie Plätze. '+next.unchanged+
+     ' Läufe sind bereits vorhanden; '+next.skipped+' passen in keinen freien Platz. Freischaltungen und Bestwerte werden ergänzt. '+
+     'Seelen, Beute in bestehenden Läufen und Einstellungen bleiben erhalten. '+next.retained+' Nachweise schützen vor einer erneuten Vergabe.'+unreadable+
+     (next.skippedProgress.length?' Fortschritt aus der Sicherung, der nicht übernommen wird: '+next.skippedProgress.join(', ')+'.':'');
+   }
+   buttons.append(confirmed);
+  }catch(error){if(ticket===inspection)message.textContent=error.message}
+  finally{if(ticket===inspection){merge.disabled=false;restore.disabled=false}}
+ }
+ ioShow('',[open,merge,restore],'KS1-Code einfügen oder Datei öffnen. Wähle anschließend den gewünschten Vorgang.');
+ input.oninput=resetPreview;
+ input.focus();
+};
 $('startBtn').onclick=()=>{$('last').innerHTML='';showMap=false;startRun(M.mode||'normal',M.cls,null,0)};
 reset(M.cls,true);renderMenu();$('menu').style.display='flex';requestAnimationFrame(loop);
 
@@ -6599,7 +7154,6 @@ requestAnimationFrame(gpTick);
 function wSeed(){const d=new Date(),j=new Date(d.getFullYear(),0,1),w=Math.floor(((d-j)/864e5+j.getDay())/7);return 900000+d.getFullYear()*100+w}
 function chSeed(){return M&&M.chW?wSeed():dSeed()}
 MODES.daily.n='📅 Herausforderung';MODES.daily.d='Täglich oder wöchentlich neu: feste Klasse und Spezialregeln, 10 Minuten. Woche: 3 Regeln + Wochenboss bei 5:00. Ohne Shop-Boni, Erfolge & Verbrauchsgüter.';
-TIER.push({n:'💀 Unmöglich',d:'Für Normal/Hardcore: kaum Truhen, Gegner 3× zäher & 2× härter, 5 zufällige Start-Booster, bei 10:00 kommt DER UNMÖGLICHE. 5× Seelen. (Ersetzt den alten Impossible-Modus)',hp:1,dmg:1,el:0,souls:1});
 if(M.mode==='impossible'){M.mode='normal';M.tier=3;saveMeta()}
 const startRun0=startRun;startRun=function(md,clsKey,sv,slot){if(!sv&&M.tier===3&&(md==='normal'||md==='hardcore'))md='impossible';wkBoss=false;return startRun0(md,clsKey,sv,slot)};
 let wkBoss=false;
@@ -6643,7 +7197,7 @@ function renderStat(el){const L=M.life||{},f=fame();el.innerHTML='';const d=docu
 function mkTab(id,before){let el=$(id);if(el)return el;el=document.createElement('div');el.id=id;el.className='tab';el.style.display='none';el.style.flexWrap='wrap';el.style.justifyContent='center';el.style.gap='10px';const ref=$(before);ref.parentNode.insertBefore(el,ref);return el}
 {const i=TABS.findIndex(t=>t[0]==='shop');TABS.splice(i,1,['prog','⭐ Fortschritt']);for(const k of ['prest','ach','best']){const j=TABS.findIndex(t=>t[0]===k);if(j>=0)TABS.splice(j,1)}const s=TABS.findIndex(t=>t[0]==='set');TABS.splice(s,0,['chron','📜 Chronik'])}
 const TALL=['play','modes','cls','ally','shop','prest','tal','ach','best','stat','set','save','prog','chron'];
-showTab=function(t){if(['shop','prest','tal'].includes(t))t='prog';if(['ach','best','stat'].includes(t))t='chron';M.tab=t;saveMeta();M.sub=M.sub||{};
+showTab=function(t,persist=true){if(['shop','prest','tal'].includes(t))t='prog';if(['ach','best','stat'].includes(t))t='chron';M.tab=t;if(persist)saveMeta();M.sub=M.sub||{};
  const sub=t==='prog'?(M.sub.prog||'shop'):t==='chron'?(M.sub.chron||'ach'):null;
  for(const k of TALL){const el=$('t_'+k);if(!el)continue;el.style.display=(k===t||k===sub)?'flex':'none'}
  for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t===t)};
@@ -6654,7 +7208,7 @@ const renderMenu0=renderMenu;renderMenu=function(){
  renderTal(tl);renderStat(st);
  const md=$('modes');if(md&&((M.sub&&M.sub.modes)||'mode')==='mode'&&M.mode==='daily'){const r=document.createElement('div');r.className='row';r.style.width='100%';r.style.justifyContent='center';
   r.appendChild(mkBtn((M.chW?'':'✔ ')+'📅 Tages-Challenge',()=>{M.chW=0;saveMeta();renderMenu()}));r.appendChild(mkBtn((M.chW?'✔ ':'')+'🗓 Wochen-Challenge + Wochenboss',()=>{M.chW=1;saveMeta();renderMenu()}));md.insertBefore(r,md.children[2]||null)}
- const so=$('souls');if(so)so.innerHTML+=` <small style="color:#fc3;font-size:14px">· 🎖 ${title()}</small>`;showTab(M.tab||'play')}catch(e){console.error(e)}};
+ const so=$('souls');if(so)so.innerHTML+=` <small style="color:#fc3;font-size:14px">· 🎖 ${title()}</small>`;showTab(M.tab||'play',false)}catch(e){console.error(e)}};
 // Wetter je Zone
 function wxPick(){if(area!=='world')return choice(['sturm','nebel','blut']);const z=zoneAt(p.x,p.y);return choice([['sturm','nebel'],['nebel','sturm','nebel'],['sand','sand','blut'],['schnee','schnee','sturm'],['nebel','blut'],['blut','sturm'],['blut','sturm','nebel']][z]||['sturm'])}
 const WXN={sturm:'⛈ Gewitter',nebel:'🌫 Nebel',blut:'🩸 Blutregen',schnee:'❄ Schneesturm',sand:'🏜 Sandsturm'};
@@ -6736,7 +7290,7 @@ const applyGear3=applyGear;applyGear=function(){applyGear3();if(M.pet&&PETS[M.pe
 const renderMenu1=renderMenu;renderMenu=function(){renderMenu1();try{const al=$('t_ally');if(al){let d=$('petBox');if(!d){d=document.createElement('div');d.id='petBox';d.className='item';d.style.width='100%';al.appendChild(d)}d.innerHTML='<b>🐾 Haustier</b> <small>(begleitet dich, kleiner Bonus · eins aktiv)</small><br>';
   for(const k in PETS){const P=PETS[k],own=(M.petOwn||{})[k],act=M.pet===k;const b=mkBtn(act?`✔ ${P.n}`:own?`${P.n} wählen`:`${P.n} · ${P.c} 👻`,()=>{if(own){M.pet=act?null:k;saveMeta();renderMenu()}else buy(P.c,()=>{M.petOwn=M.petOwn||{};M.petOwn[k]=1;M.pet=k})},!own&&M.souls<P.c);b.title=P.d;d.appendChild(b);const s=document.createElement('small');s.textContent=' '+P.d+'  ';d.appendChild(s)}}
  const so=$('t_set');if(so){let d=$('dnBox');if(!d){d=document.createElement('div');d.id='dnBox';d.className='item';d.style.width='100%';so.appendChild(d)}d.innerHTML='<b>🔢 Schadenszahlen-Stil</b><br>';
-  ['Klassisch','Groß','Nur Krits'].forEach((n,i)=>d.appendChild(mkBtn(((M.dnS||0)===i?'✔ ':'')+n,()=>{M.dnS=i;saveMeta();renderMenu()})))}}catch(e){console.error(e)}};
+ ['Klassisch','Groß','Nur Krits'].forEach((n,i)=>d.appendChild(mkBtn(((M.dnS||0)===i?'✔ ':'')+n,()=>{M.dnS=i;saveGlobalSettings();renderMenu()})))}}catch(e){console.error(e)}};
 
 // ===== FEINSCHLIFF (Abschlussprüfung) =====
 {const st=document.createElement('style');st.textContent='.bimg{display:block;margin:0 auto 4px;image-rendering:pixelated}';document.head.appendChild(st)}
@@ -7250,11 +7804,11 @@ if(!TOUCH){
  addEventListener('mouseup',e=>{if(e.button===0)apBtn=false});
  addEventListener('blur',()=>{apBtn=false});
  addEventListener('keydown',e=>{if(window.KSHudEditor?.active||e.repeat||e.ctrlKey||e.altKey)return;const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;
-  if(e.key.toLowerCase()==='f'&&state==='play'){M.apAuto=apOn()?0:1;try{saveMeta()}catch(_){}apBtnSync(1);banner=apOn()?'🎯 Auto-Angriff AN (F)':'🎯 Auto-Angriff AUS (F)';bannerT=1.4;snd('pick')}});
+ if(e.key.toLowerCase()==='f'&&state==='play'){M.apAuto=apOn()?0:1;saveGlobalSettings();apBtnSync(1);banner=apOn()?'🎯 Auto-Angriff AN (F)':'🎯 Auto-Angriff AUS (F)';bannerT=1.4;snd('pick')}});
 
  const apSt=document.createElement('style');apSt.textContent='#apB{position:fixed;z-index:6;display:none;width:46px;height:46px;box-sizing:border-box;border:2px solid #55483a;background:rgba(20,16,12,.75);color:#fff;cursor:pointer;padding:0;font:600 10px system-ui;line-height:1;text-align:center}#apB span{display:block;font-size:20px;margin-top:3px}#apB i{position:absolute;right:3px;top:2px;font-style:normal;font-size:10px;color:#c9a46a}#apB.on{border-color:#6fe04a;box-shadow:0 0 10px #6fe04a88;background:rgba(30,60,20,.8)}#apB:hover{border-color:#c9a46a}';document.head.appendChild(apSt);
  const apEl=document.createElement('button');apEl.id='apB';apEl.title='Auto-Angriff an/aus (F)';apEl.innerHTML='<span>🎯</span><b>Aus</b><i>F</i>';document.body.appendChild(apEl);
- apEl.addEventListener('mousedown',e=>{e.stopPropagation()});apEl.addEventListener('click',e=>{e.stopPropagation();M.apAuto=apOn()?0:1;try{saveMeta()}catch(_){}apBtnSync(1);apEl.blur()});
+ apEl.addEventListener('mousedown',e=>{e.stopPropagation()});apEl.addEventListener('click',e=>{e.stopPropagation();M.apAuto=apOn()?0:1;saveGlobalSettings();apBtnSync(1);apEl.blur()});
  let apLast='';function apBtnSync(f){const show=state==='play'&&!!GR&&!paused&&!userPause&&!(typeof invOpen!=='undefined'&&invOpen);if(!show){if(apEl.style.display!=='none')apEl.style.display='none';apLast='';return}
   const active=apOn();if(!f&&active===apLast)return;apLast=active;
   apEl.style.display='block';apEl.classList.toggle('on',active);apEl.querySelector('b').textContent=active?'An':'Aus'}
@@ -7267,7 +7821,7 @@ if(!TOUCH){
   if(best){const a=Math.atan2(best.y-p.y,best.x-p.x);mouse.x=WW/2+Math.cos(a)*220;mouse.y=H/2+Math.sin(a)*220;mouse.down=true;apWas=true}
   else{if(apWas){mouse.down=false;if(apM.set){mouse.x=apM.x;mouse.y=apM.y}}apWas=false}}
  requestAnimationFrame(apTick);
- const rsAP=renderSettings;renderSettings=function(se,inP){rsAP(se,inP);try{const d=document.createElement('div');d.className='item cls';d.innerHTML='<b>🎯 Auto-Angriff (F)<br><small>Zielt und schlägt automatisch, Linksklick = selbst zielen</small></b>';d.appendChild(mkBtn(apOn()?'An':'Aus',()=>{M.apAuto=apOn()?0:1;saveMeta();renderSettings(se,inP)}));se.insertBefore(d,se.children[2]||null)}catch(_){}};
+ const rsAP=renderSettings;renderSettings=function(se,inP){rsAP(se,inP);try{const d=document.createElement('div');d.className='item cls';d.innerHTML='<b>🎯 Auto-Angriff (F)<br><small>Zielt und schlägt automatisch, Linksklick = selbst zielen</small></b>';d.appendChild(mkBtn(apOn()?'An':'Aus',()=>{M.apAuto=apOn()?0:1;saveGlobalSettings();renderSettings(se,inP)}));se.insertBefore(d,se.children[2]||null)}catch(_){}};
 }
 
 // ===== SPIELSTAND-SICHERUNG + ZURÜCKSETZEN (50 % Seelen zurück) =====
@@ -7370,7 +7924,7 @@ const startRunB2=startRun;startRun=function(){const r=startRunB2.apply(this,argu
 const gLoadB2=gLoad;gLoad=function(o){const g=gLoadB2(o);try{g.bx=(o&&o.bx)||0;const ob=(o&&o.belt)||[];for(let i=6;i<ob.length&&i<12;i++)g.belt[i]=ob[i]&&BELTI[ob[i].k]?ob[i]:null;const n=Math.min(12,6+2*mlv('btasche')+g.bx);while(g.belt.length<n)g.belt.push(null)}catch(_){}return g};
 const addConsB2=addCons;addCons=function(k){beltFit();return addConsB2(k)};
 const killB2=kill;kill=function(e){const was=e&&e.killed;const r=killB2.apply(this,arguments);try{if(!was&&e&&e.boss&&!e.clone&&!e.ally&&state==='play'&&mode!=='sandbox'&&Math.random()<.35)addRucksack()}catch(_){}return r};
-const merRollB2=merRoll;merRoll=function(){merRollB2();try{if(GR&&beltSize()<12&&Math.random()<.45)merStock.push({n:'🎒 Rucksack',d:'+2 Gürtelplätze für diesen Run (max 12)',c:120,f:()=>{addRucksack()},sold:false})}catch(_){}};
+const merRollB2=merRoll;merRoll=function(){merRollB2();try{if(GR&&beltSize()<12&&Math.random()<.45)merStock.push({n:'🎒 Rucksack',d:'+2 Gürtelplätze für diesen Run (max 12)',c:120,f:()=>addRucksack(),sold:false})}catch(_){}};
 addEventListener('keydown',e=>{if(window.KSHudEditor?.active||!e.shiftKey||state!=='play'||paused||userPause||(typeof invOpen!=='undefined'&&invOpen))return;const m=/^Digit([1-6])$/.exec(e.code);if(m){e.preventDefault();useBelt(5+ +m[1])}});
 function belt2Rect(){const r=beltRect();return{...r,y1:r.y0-r.sz-r.g}}
 // Handy: zweite Reihe antippen
@@ -7912,7 +8466,7 @@ const drawMapZ=drawMap;drawMap=function(mx,my,Mm,big){drawMapZ(mx,my,Mm,big);if(
  for(const a of artDrops)if(!a.got)lab(a.x,a.y,'Artefakt liegt hier!','#fd5');
  for(const L of lairs)if(!L.dead&&fo(L.x,L.y))lab(L.x,L.y,(L.def.name||'Endboss').replace(/[^A-Za-zÄÖÜäöüß ,]/g,'').trim().slice(0,26)+(L.idx<=4&&breakerReq()&&!W.breaker?' 🔒':''),'#f9f');
  for(const po of portals)if(fo(po.x,po.y)&&(po.type==='dungeon'||po.type==='prison'))lab(po.x,po.y,po.type==='dungeon'?'Dungeon':'Gefängnis',po.type==='dungeon'?'#f8a':'#c9f');
- if(FULL())for(const r of RLM)lab(r.x,r.y,r.n+(r.req&&!r.req()?' 🔒':''),r.c[2]);
+ if(playRule('worldEndgame'))for(const r of RLM)lab(r.x,r.y,r.n+(r.req&&!r.req()?' 🔒':''),r.c[2]);
  const g=curGoal();if(g&&g.x!=null){const X=mx+g.x*s,Y=my+g.y*s,pr=10+4*Math.sin(time*5);ctx.strokeStyle='#ffd34a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(X,Y,pr,0,TAU);ctx.stroke();
   ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx+p.x*s,my+p.y*s);ctx.lineTo(X,Y);ctx.stroke();ctx.setLineDash([])}
  ctx.restore();
@@ -7945,7 +8499,7 @@ const drawVfxKR=drawVfx;drawVfx=function(cx,cy){drawVfxKR(cx,cy);try{ctx.save();
   const w=44,f=Math.max(0,c.hp/c.max);ctx.fillStyle='#000c';ctx.fillRect(x-w/2-1,y-r*1.5-12,w+2,7);ctx.fillStyle='#0ff';ctx.fillRect(x-w/2,y-r*1.5-11,w*f,5)}
  ctx.restore()}catch(_){ctx.restore()}};
 // ===== Holzrahmen wieder an (einmalig zurücksetzen) =====
-try{if(!M.wfFix){M.wf=1;M.wfFix=1;saveMeta()}document.body.classList.toggle('wf',M.wf!==0)}catch(_){}
+document.body.classList.toggle('wf',M.wf!==0);
 
 // ===== BALANCE + ZIELE 2 =====
 function spdCap(v){return v<=700?v:Math.min(1200,700+(v-700)/3)}
@@ -8127,7 +8681,7 @@ const renderSettingsM=renderSettings;renderSettings=function(se,inP){
  const option=(label,key,values,defaultValue)=>{
   const row=document.createElement('div'),heading=document.createElement('b'),value=M[key]??defaultValue;
   row.className='item cls';heading.textContent=label;row.append(heading);
-  row.append(mkBtn(values[value]??values[defaultValue],()=>{M[key]=(Number(value)+1)%values.length;saveMeta();inP?renderSettings(se,1):renderMenu()}));se.append(row);
+  row.append(mkBtn(values[value]??values[defaultValue],()=>{M[key]=(Number(value)+1)%values.length;saveGlobalSettings();inP?renderSettings(se,1):renderMenu()}));se.append(row);
  };
  option('HUD-Größe','hudSize',['Klein','Normal','Groß'],1);
  option('HUD-Hintergrund','hudOpacity',['Durchscheinend','Normal','Kräftig'],1);
@@ -8355,7 +8909,7 @@ const hurtC=hurt;hurt=function(e,base){try{if(WE.k==='blut'&&e&&!e.ally)base*=.8
 const killC=kill;kill=function(e){const was=e&&e.killed;const r=killC.apply(this,arguments);try{if(!was&&e&&!e.ally&&state==='play'){
  if(S.chainX&&Math.random()<Math.min(.8,S.chainX)&&!e.chx){explode(e.x,e.y,90,D()*1.5)}
  if(WE.k==='blut')p.xp+=(e.xp||1)*S.xpMul;
- if(WE.k==='gold'&&mode!=='sandbox'){const g=e.boss?25:e.elite?3:1;M.souls+=g;txt(e.x,e.y-20,'+'+g+' 👻','#ffd34a',13)}}}catch(_){}return r};
+ if(WE.k==='gold'&&mode!=='sandbox'){const g=e.boss?25:e.elite?3:1;earnRunSouls(g);txt(e.x,e.y-20,'+'+g+' 👻','#ffd34a',13)}}}catch(_){}return r};
 const takeAllyC=takeAlly;takeAlly=function(t,lvl,quiet){const r=takeAllyC.apply(this,arguments);try{rebuild();const a=CL&&ASYN[CL.k];if(a&&a[0]===t&&!quiet)setTimeout(()=>{banner=`🤝 Begleiter-Synergie: ${a[1]}`;bannerT=3.5},1800)}catch(_){}return r};
 const hudC=hud;hud=function(){try{tTick();nskTick();weTick(1/60)}catch(_){}hudC();try{if(state!=='play'||showMap)return;ctx.save();
  if(WE.k==='blut'){ctx.fillStyle='rgba(120,0,0,.13)';ctx.fillRect(0,0,WW,H)}
@@ -8375,11 +8929,23 @@ function whDraw(cvs){const g=cvs.getContext('2d'),R=cvs.width/2;g.clearRect(0,0,
  g.beginPath();g.arc(R,R,22,0,TAU);g.fillStyle='#2b1b0c';g.fill();g.strokeStyle='#ffd34a';g.lineWidth=3;g.stroke();
  g.fillStyle='#ffd34a';g.beginPath();g.moveTo(R-12,2);g.lineTo(R+12,2);g.lineTo(R,26);g.closePath();g.fill()}
 function whPick(){const r=Math.random();if(r<.005)return 7;const w=[22,20,14,12,18,4,10];let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<7;i++){t-=w[i];if(t<=0)return i}return 0}
-function whSpinGo(cvs,info){if(whSpin||!(M.wheelN>0))return;M.wheelN--;saveMeta();const k=whPick(),n=WHS.length,target=-Math.PI/2-(k+.5)/n*TAU,start=whA,end=target-TAU*(5+Math.floor(Math.random()*2))-(((start-target)%TAU)+TAU)%TAU,t0=performance.now();
+function whSpinGo(cvs,info){if(whSpin||!(M.wheelN>0)||!saveWriterReady())return;const k=whPick(),n=WHS.length,target=-Math.PI/2-(k+.5)/n*TAU,start=whA,end=target-TAU*(5+Math.floor(Math.random()*2))-(((start-target)%TAU)+TAU)%TAU,t0=performance.now();
+ const generation=saveProfileGeneration;
  whSpin=1;try{audioInit();snd('pick')}catch(_){}let lastTick=0;
  const step=nw=>{const u=Math.min(1,(nw-t0)/3600),e=1-Math.pow(1-u,3);whA=start+(end-start)*e;whDraw(cvs);const tk=Math.floor(whA/(TAU/n));if(tk!==lastTick){lastTick=tk;try{snd('ui')}catch(_){}}
-  if(u<1)requestAnimationFrame(step);else{whSpin=null;const W0=WHS[k];let msg;if(W0[1]){const v=W0[1]();M.souls+=v;msg=k===7?`★★★ JACKPOT! +${fmt(v)} Seelen ★★★`:`Gewonnen: +${v} Seelen`}else{const c=choice(CONS);M.cons[c.k]=(M.cons[c.k]||0)+1;msg=`Gewonnen: ${c.n} (für den nächsten Run)`}
-   saveMeta();try{snd(k===7?'ach':'gold')}catch(_){}info.textContent=msg;setTimeout(()=>renderMenu(),1600)}};requestAnimationFrame(step)}
+  if(u<1){requestAnimationFrame(step);return}
+  whSpin=null;
+  if(generation!==saveProfileGeneration||!saveWriterReady()||!(M.wheelN>0))return;
+  const before=structuredClone(M),W0=WHS[k];
+  M.wheelN--;
+  let msg;
+  if(W0[1]){const v=W0[1]();M.souls+=v;msg=k===7?`★★★ JACKPOT! +${fmt(v)} Seelen ★★★`:`Gewonnen: +${v} Seelen`}
+  else{const c=choice(CONS);M.cons[c.k]=(M.cons[c.k]||0)+1;msg=`Gewonnen: ${c.n} (für den nächsten Run)`}
+  if(!saveMeta()){M=before;info.textContent='Der Gewinn konnte nicht gespeichert werden. Dein Dreh bleibt erhalten.';return}
+  try{snd(k===7?'ach':'gold')}catch(_){}
+  info.textContent=msg;
+  setTimeout(()=>{if(generation===saveProfileGeneration&&state==='menu')renderMenu()},1600);
+ };requestAnimationFrame(step)}
 const renderMenuC=renderMenu;renderMenu=function(){renderMenuC();try{const tp=$('t_play');if(!tp)return;let b=$('whBox');if(!(M.wheelN>0)){if(b&&!whSpin)b.remove();return}if(whSpin)return;
  if(!b){b=document.createElement('div');b.id='whBox';b.className='item';b.style.cssText='display:flex;flex-direction:row;align-items:center;gap:16px;width:min(560px,94vw)!important;max-width:none;margin:6px auto';tp.insertBefore(b,$('startBtn'))}
  b.innerHTML=`<canvas width="200" height="200" style="flex:none"></canvas><div style="text-align:left;flex:1"><b style="font-size:18px;color:#ffd34a">🎡 Glücksrad</b><br><small>Du hast <b>${M.wheelN}</b> Dreh${M.wheelN>1?'s':''}. Drehs bekommst du nach jedem Run (mehr für Endbosse, Sieg und lange Runs).</small><div class="whi" style="margin:6px 0;color:#9f9;font-weight:700"></div></div>`;
@@ -8422,7 +8988,6 @@ const killXD=kill;kill=function(e){const was=e&&e.killed;const r=killXD.apply(th
 const invActXD=invAct;invAct=function(a){try{if(a==='sock'&&!Object.keys(M.endCls||{}).length&&!(M.wins_norm>0)){banner='💎 Juwelen-Sockel schaltest du nach deinem ersten Endboss frei';bannerT=2.5;return}if(a==='ench'&&!(M.stars>=1)){banner='✨ Verzaubern schaltest du mit Konto-Prestige 1 frei';bannerT=2.5;return}}catch(_){}return invActXD(a)};
 // --- Expedition ---
 MODES.expedition={n:'🧭 Expedition',d:'5 Stockwerke à 4 Wellen (~15 min). Nach jedem Stockwerk wählst du einen von 3 Wegen: Schatz, Elite, Rast oder Fluch. Am Ende ein Ultra-Boss mit garantiertem Set-Teil.'};
-let EXP=null;
 function newRewardRunId(){
  return Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
 }
@@ -8436,7 +9001,7 @@ const EXPW=[['💰 Schatz','Eine Gold-Truhe und ein seltenes Ausrüstungsteil',(
  ['💀 Fluch','Gegner +40% zäher auf dem nächsten Stockwerk – dafür ein mythisches Item',()=>{EXP.cu=1;loot.push({x:p.x+60,y:p.y,g:gRoll(null,LOOT.min.expCurse),exp:time+120})}]];
 function saveExpedition(){return EXP?{id:EXP.id,fl:EXP.fl,el:!!EXP.el,cu:!!EXP.cu,lastW:EXP.lastW,done:!!EXP.done}:null}
 function storedExpeditionClaim(id){
- const claims=(readStoredMeta()||readStoredMeta('klingensturm_meta_bak'))?.expeditionClaims;
+ const claims=readSaveAccount()?.expeditionClaims;
  return claims&&Object.hasOwn(claims,id)?claims[id]:null;
 }
 function setExpeditionClaim(id,claim){
@@ -8476,17 +9041,17 @@ function restoreExpedition(data,sv){
 }
 function acceptExpeditionClaim(run,claim,persist=true){
  syncExpeditionClaims(M,{[run.id]:claim});
- const it=!claim.closed&&readGroundGear(claim.item);
+ const it=!claim.closed&&!claim.importConsumed&&readGroundGear(claim.item);
  if(it&&!gResAdd(it))loot.push({...equipmentDropPoint(p.x,p.y),g:it,playerDropped:true,exp:time+600});
  run.done=1;
  p.inv=Math.max(p.inv,6);
- bigMsg(claim.closed?'🧭 EXPEDITION GESCHAFFT!':'🧭 EXPEDITION GESCHAFFT! +1500 Seelen und Set-Teil für diesen Run','#7f7',5);
+ bigMsg(claim.closed||claim.importConsumed?'🧭 EXPEDITION GESCHAFFT!':'🧭 EXPEDITION GESCHAFFT! +1500 Seelen und Set-Teil für diesen Run','#7f7',5);
  if(persist&&curSlot)saveGame(curSlot);
  finishExpedition(run);
 }
 function claimExpedition(run){
- const current=readStoredMeta()||readStoredMeta('klingensturm_meta_bak');
- if(current)Object.assign(M,current);
+ const current=readSaveAccount();
+ if(current)Object.assign(M,profileAccount(current));
  const receipt=storedExpeditionClaim(run.id);
  if(receipt){acceptExpeditionClaim(run,receipt);return}
  const sl=choice(GSLOTS);
@@ -8501,8 +9066,8 @@ function claimExpedition(run){
  acceptExpeditionClaim(run,claim);
 }
 function settleExpedition(run){
- const current=readStoredMeta()||readStoredMeta('klingensturm_meta_bak');
- if(current)Object.assign(M,current);
+ const current=readSaveAccount();
+ if(current)Object.assign(M,profileAccount(current));
  const receipt=storedExpeditionClaim(run.id)||{bonus:0};
  syncExpeditionClaims(M,{[run.id]:receipt});
  const slot=curSlot;
@@ -8519,7 +9084,7 @@ function settleExpedition(run){
   expeditionEndCommit=true;
   try{endRun(false,false)}finally{expeditionEndCommit=false}
   setExpeditionClaim(run.id,{...receipt,closed:true,endSouls:M.souls-JSON.parse(before).souls});
-  if(!saveMetaWithWrites(removeSlot)){
+  if(!saveMetaWithWrites(removeSlot,{settleMerchant:true})){
    M=JSON.parse(before);p.hp=hp;p.inv=Math.max(p.inv,4);state='play';curSlot=slot;
    $('menu').style.display='none';
    throw Error('Expeditionsabschluss nicht gespeichert');
@@ -8556,7 +9121,7 @@ const killE=kill;kill=function(e){const was=e&&e.killed;const r=killE.apply(this
 // Spezialhändler: nach 3 besiegten Eckbossen seltene Ware
 const merRollE=merRoll;merRoll=function(){merRollE.apply(this,arguments);try{if(FULL()&&lairs.filter(L=>L.idx<4&&L.dead).length>=3&&GR){merStock.push({n:'◆ Set-Teil',d:'Ein zufälliges mythisches Set-Teil',c:900,f:()=>{const sl=choice(GSLOTS);queue.push({gear:gMakeSet(choice(Object.keys(GSETS).filter(k=>gsSl(k).includes(sl))),sl,3)})}},{n:'✦ Mythisches Item',d:'Mythisch, mit Spezialeffekt',c:700,f:()=>{let it;for(let i=0;i<20;i++){it=gRoll(null,LOOT.min.merchant);if(it.fx!=null)break}queue.push({gear:it})}});merStock.splice(0,0,...merStock.splice(-2))}}catch(_){}};
 // Modus-Feintuning
-const gRollE=gRoll;gRoll=function(s,r,z){const it=gRollE(s,r,z);try{if(mode==='bossrush'&&it&&!it.set&&!it.u&&GSLOTS.includes(it.t)){const ks=Object.keys(GSETS).filter(k=>gsSl(k).includes(it.t));return gMakeSet(choice(ks),it.t,Math.max(3,it.r),z)}}catch(_){}return it};
+const gRollE=gRoll;gRoll=function(s,r,z){const it=gRollE(s,r,z);try{if(playRule('preferSetLoot')&&it&&!it.set&&!it.u&&GSLOTS.includes(it.t)){const ks=Object.keys(GSETS).filter(k=>gsSl(k).includes(it.t));return gMakeSet(choice(ks),it.t,Math.max(3,it.r),z)}}catch(_){}return it};
 const startRunE=startRun;startRun=function(md,clsKey,sv,slot){const r=startRunE.apply(this,arguments);try{if(!sv&&mode==='daily'&&GR){GR.eq.head=gRoll('head',2,1);GR.eq.amulet=gRoll('amulet',2,1);rebuild();setTimeout(()=>{banner='📅 Feste Start-Ausrüstung für alle: Helm + Amulett';bannerT=3},2500)}}catch(_){}return r};
 // Wochen-Bestenliste pro Modus
 const endRunE=endRun;endRun=function(win,vic,dly,orig){try{if(state==='play'&&mode!=='sandbox'){const wk=wSeed();if(!M.wlb||M.wlb.wk!==wk)M.wlb={wk,m:{}};const md=typeof EXP!=='undefined'&&EXP?'expedition':mode;const L=M.wlb.m[md]=M.wlb.m[md]||[];
@@ -8597,7 +9162,7 @@ const pxHeroPD=pxHero;pxHero=function(x,y,r,f,a,mv){const md=pdMode();if(md===2)
  if(!back)try{pdWeapon(x,y,r,f,a,b)}catch(_){}};
 // Schalter in den Optionen (Reiter Anzeige)
 const renderSettingsPD=renderSettings;renderSettings=function(se,inP){renderSettingsPD(se,inP);try{const d=document.createElement('div');d.className='item cls';d.innerHTML='<b>⚔ Ausrüstung an der Figur<br><small>Pixel-Art: schwebende Waffe, Seltenheitsring</small></b>';
- d.appendChild(mkBtn(['Alles','Nur Waffe','Aus'][pdMode()],()=>{M.pdW=(pdMode()+1)%3;saveMeta();inP?renderSettings(se,1):renderMenu()}));se.appendChild(d);
+ d.appendChild(mkBtn(['Alles','Nur Waffe','Aus'][pdMode()],()=>{M.pdW=(pdMode()+1)%3;saveGlobalSettings();inP?renderSettings(se,1):renderMenu()}));se.appendChild(d);
  if(!inP){const cur=(M.sub&&M.sub.opt)||'ton';d.style.display=cur==='bild'?'':'none'}}catch(_){}};
 const attackPD=attack;attack=function(){if(time-PDT>=PD.swT||time<PDT)PDT=time;return attackPD.apply(this,arguments)};
 // ===== AURA (Update 76): Helden-Auren – Automatik, Garderobe, Boni =====
@@ -8691,7 +9256,7 @@ function auRq(a){try{return AURQ[a.cat](a)}catch(_){return ''}}
 const AUQ=[];let AUQT=0;// Warteschlange für Banner, damit Boss-Banner nicht überschrieben werden
 function auUnlock(id,quiet){if(!AUID[id]||gPreviewing||(mode==='sandbox'&&state==='play'))return;M.auraOwn=M.auraOwn||{};if(M.auraOwn[id])return;M.auraOwn[id]=1;M.auraNew=M.auraNew||{};M.auraNew[id]=1;saveMeta();if(!quiet&&state==='play')AUQ.push(id)}
 // laufende Prüfung (Ausrüstung, Sterne); quiet = ohne Banner (z. B. alte Spielstände beim ersten Laden)
-function auCheck(quiet){try{if(typeof mode!=='undefined'&&mode==='sandbox'&&state==='play')return;
+function auCheck(quiet){try{if(merchantGrant==='temporary'||typeof mode!=='undefined'&&mode==='sandbox'&&state==='play')return;
  const cs=M.cstar||{};let tot=0;for(const k in cs){tot+=cs[k]||0;if(cs[k]>=5)auUnlock('c_'+k,quiet)}if(tot>=10)auUnlock('p_10',quiet);if(tot>=25)auUnlock('p_25',quiet);
  if(state==='play'){if(typeof gSetA!=='undefined'&&gSetA)for(const k in gSetA){const St=GSETS[k];if(St&&St.b&&St.b.length&&gSetA[k]>=St.b[St.b.length-1][0])auUnlock('s_'+k,quiet)}
   if(W&&W.r>=3)auUnlock('i_myth',quiet);if(GR&&Object.values(GR.eq).some(it=>gUniqueDef(it?.u)))auUnlock('i_unik',quiet)}}catch(_){}}
@@ -8740,8 +9305,8 @@ function finishWorldRun(){
   const slot=curSlot;
   const saved=slot&&slotInfo(slot);
   const removeSlot=saved&&readRewardRunId(saved)===id?[{key:saveSlotKey(slot),value:null}]:[];
-  const stored=readStoredMeta()||readStoredMeta('klingensturm_meta_bak');
-  if(stored)M={...M,...stored};
+  const stored=readSaveAccount();
+  if(stored)Object.assign(M,profileAccount(stored));
   if(Object.hasOwn(M.worldFinishes||{},id)){
    if(!commitSaveWrites(removeSlot))throw Error('Spielstand nicht geschlossen');
    gClr();state='menu';curSlot=0;paused=false;userPause=false;mouse.down=false;
@@ -8754,7 +9319,7 @@ function finishWorldRun(){
    worldEndCommit=true;
    try{endRunWorld(win,vic,false,orig)}finally{worldEndCommit=false}
    M.worldFinishes={...M.worldFinishes,[id]:{souls:M.souls-souls,origin:!!orig}};
-   if(!saveMetaWithWrites(removeSlot)){
+   if(!saveMetaWithWrites(removeSlot,{settleMerchant:true})){
     M=JSON.parse(before);state='play';curSlot=slot;p.hp=hp;
     $('menu').style.display='none';
     throw Error('Sieg konnte nicht gespeichert werden');
@@ -9076,7 +9641,7 @@ function runHudAction(e){
  const key=e.target.closest('button')?.dataset.action;
  if(TOUCH&&key){
   if(key==='auto'){
-   tcAuto=!tcAuto;M.tcAuto=tcAuto?1:0;saveMeta();hudUpdateAt=0;updateCombatHud();
+   tcAuto=!tcAuto;M.tcAuto=tcAuto?1:0;saveGlobalSettings();hudUpdateAt=0;updateCombatHud();
   }else{
    const [keyName,code]={ult:['q'],spec:['r'],dash:[' ','Space']}[key];
    gpKey(keyName,code);
@@ -9595,6 +10160,12 @@ body.touch #menu{padding-bottom:max(18px,env(safe-area-inset-bottom))}
 #menu #menuHeader h1{margin:0;font:800 clamp(18px,3vw,34px)/1.12 system-ui;letter-spacing:.04em;text-align:left;color:var(--ui-gold);text-shadow:none}
 #menu #menuHeader #souls{position:static;margin:0;padding:4px 8px;box-shadow:none;background:none;border-radius:0;color:var(--ui-text);font-size:clamp(14px,2vw,20px);text-align:right}
 #menu #menuHeader #tabs{grid-column:1/-1;position:static;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:0;padding:0;background:none}
+#profilePicker{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,360px);gap:4px;justify-self:center}
+#menu #profilePicker button{margin:0;min-width:0}
+#menu #profilePicker button[aria-pressed=true]{background:var(--ui-gold);border-color:var(--ui-gold);color:#251b0c}
+#profilePickerStatus{grid-column:1/-1;color:var(--ui-muted);overflow-wrap:anywhere}
+#profilePickerStatus:empty{display:none}
+.profile-name{color:var(--ui-gold);font:700 .8em/1.2 system-ui}
 #menu #tabs button{box-sizing:border-box;min-width:0;margin:0;padding:4px;font-size:clamp(12px,1.45vw,15px);line-height:1.15;overflow-wrap:anywhere;white-space:normal}
 #menu .tab{width:min(100%,1260px);min-width:0;box-sizing:border-box;flex:none;flex-wrap:nowrap;overflow-wrap:anywhere}
 #menu .tab>*,#quickSlots,#saveSlots{max-width:100%;min-width:0}
@@ -9811,20 +10382,35 @@ body.touch #menu .pet img {width:36px;height:36px}
 body.touch #menu .auC {min-height:56px; padding:4px}
 body.touch #menu #t_stat td {padding:3px 2px; font-size:12px}
 body.touch #menu #t_stat :is(#wlbBox,#trBox)>div {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))!important}
-body.touch #menu #settings {gap:4px}
-body.touch #menu #settings .item {
+body.touch :is(#menu #settings,#pause #popt) {gap:2px}
+body.touch :is(#menu #settings,#pause #popt) .item {
   width:min(100%,780px)!important;
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,min(45%,230px));
-  align-items:center; gap:4px; padding:3px 7px; min-height:0;
+  align-items:center; gap:3px; padding:1px 5px; min-height:0;
 }
-body.touch #menu #settings .item>br {display:none}
-body.touch #menu #settings .item>b {margin:0; font-size:13px; min-width:0}
-body.touch #menu #settings .item>button {margin:0; min-height:38px; min-width:min(100%,44px); max-width:100%; justify-self:stretch}
-body.touch #menu #settings .item:has(>input[type=range]) {grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(30px,auto)}
-body.touch #menu #settings .item>input[type=range] {width:100%; min-width:0; min-height:34px; margin:0}
-body.touch #menu #settings .item:has(>input[type=range])>small {min-width:0; justify-self:end}
-body.touch #menu #settings .item:not(:has(>button,>input[type=range])) {grid-template-columns:minmax(0,1fr)}
-body.touch #menu #settings :is(select,input:not([type=range])) {max-width:100%; min-width:0; font-size:16px}
+body.touch :is(#menu #settings,#pause #popt) .item>br {display:none}
+body.touch :is(#menu #settings,#pause #popt) .item>b {margin:0; font:600 12px/1.2 system-ui; min-width:0}
+body.touch :is(#menu #settings,#pause #popt) .item>button {margin:0; min-height:38px; min-width:min(100%,44px); max-width:100%; padding:2px 4px; font-size:12px; justify-self:stretch}
+body.touch :is(#menu #settings,#pause #popt) .item:has(>input[type=range]) {grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(30px,auto)}
+body.touch :is(#menu #settings,#pause #popt) .item>input[type=range] {width:100%; min-width:0; min-height:38px; margin:0}
+body.touch :is(#menu #settings,#pause #popt) .item:has(>input[type=range])>small {min-width:0; justify-self:end}
+body.touch :is(#menu #settings,#pause #popt) .item:not(:has(>button,>input[type=range])) {grid-template-columns:minmax(0,1fr)}
+body.touch :is(#menu #settings,#pause #popt) :is(select,input:not([type=range])) {max-width:100%; min-width:0; font-size:16px}
+body.touch :is(#optBar,#poptBar) {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; width:100%; margin:0}
+body.touch :is(#optBar,#poptBar) button {min-width:0; min-height:38px; margin:0; padding:2px; font:650 11px/1.15 system-ui; white-space:normal; overflow-wrap:anywhere}
+body.touch #menu #profilePicker {width:min(100%,300px); gap:3px}
+body.touch #menu #profilePicker button {min-height:36px}
+body.touch #pause .kFoot {gap:2px; padding:2px 0 0}
+body.touch #pause .kFoot .row {gap:3px}
+body.touch #pause .kFoot :is(button,#psave button) {min-height:38px; padding:2px 5px; font-size:11px}
+body.touch #pause #pinfo {font-size:11px}
+body.touch #pause #psave {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%}
+body.touch #pause #psave button {min-width:0; margin:0; white-space:normal; overflow-wrap:anywhere}
+body.touch #pause #psave .help {grid-column:1/-1}
+@media(orientation:landscape) and (min-width:760px) {
+ body.touch :is(#menu #settings,#pause #popt) {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ body.touch :is(#menu #settings,#pause #popt) > :not(.item) {grid-column:1/-1}
+}
 body.touch #menu #io {gap:5px!important}
 body.touch #menu #ioTxt {height:clamp(48px,24dvh,100px); font-size:16px}
 body.touch #rsModal {overflow:auto}
@@ -9941,19 +10527,38 @@ function menuChronicle(){
  const choices=[['all','Alle'],['earned','Freigeschaltet'],['open','Offen'],['secret','Geheim'],['records','Rekorde']];
  menuChoices(bar,choices,achPage,mark);[...bar.children].forEach((b,i)=>b.dataset.page=choices[i][0]);mark(achPage);
 }
-const showTabP4=showTab;showTab=function(t){
- const old=M.tab;showTabP4(t);const slots=$('quickSlots'),dest=M.tab==='save'?$('saveSlots'):$('t_play');
+const showTabP4=showTab;showTab=function(t,persist){
+ const old=M.tab;showTabP4(t,persist);const slots=$('quickSlots'),dest=M.tab==='save'?$('saveSlots'):$('t_play');
  if(slots.parentNode!==dest)dest.appendChild(slots);
  for(const b of $('tabs').children){if(b.dataset.t===M.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  if(old!==M.tab)$('menu').scrollTop=0;
 };
+function renderSaveProfileLabels(){
+ const name=activeSaveProfile.id==='standard'?'Standard':'Classic';
+ for(const button of $('profilePicker').querySelectorAll('[data-save-profile]')){
+  button.setAttribute('aria-pressed',String(button.dataset.saveProfile===activeSaveProfile.id));
+ }
+ $('slotProfileName').textContent=name;
+ $('pauseProfileName').textContent=name;
+}
+for(const button of $('profilePicker').querySelectorAll('[data-save-profile]')){
+ button.onclick=()=>{
+  const id=button.dataset.saveProfile,status=$('profilePickerStatus');
+  if(activeSaveProfile.id===id){status.textContent='';return}
+  if(!switchSaveProfile(id)){
+   status.textContent='Profilwechsel erst möglich, wenn laufende Aktionen abgeschlossen sind und der Speicher bereit ist.';
+   return;
+  }
+  status.textContent=rememberSaveProfile(id)?'':'Das Profil ist geöffnet. Die Auswahl für den nächsten Start konnte nicht gespeichert werden.';
+ };
+}
 const renderMenuP4=renderMenu;renderMenu=function(){
  const result=renderMenuP4.apply(this,arguments),c=CLS.find(hero=>hero.k===M.cls&&(!hero.secret||M.origin))||CLS[0];
  const daily=M.mode==='daily'?dailyInfo():null,hero=daily?.cls||c;
  $('playHero').src=heroImg(hero.k);
  const difficulty=!daily&&M.mode!=='sandbox'?'Schwierigkeit: '+TIER[M.tier||0].n:'';
  $('playChoice').textContent=[MODES[M.mode].n,hero.n,difficulty].filter(Boolean).join(' · ');
- menuClassDetails();menuAllies();menuChronicle();return result;
+ renderSaveProfileLabels();menuClassDetails();menuAllies();menuChronicle();return result;
 };
 $('menu').addEventListener('keydown',e=>{
  const target=e.target.closest?.('[role=button]:not(button)');
