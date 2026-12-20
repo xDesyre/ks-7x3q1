@@ -406,7 +406,7 @@ const GAME_VERSION='10.03', UPDATE_NUMBER=86;
 const SAVE_HANDOFF_VERSION=2;
 let workerVersion='Kein aktiver Service Worker', workerWaiting=false;
 function renderVersionInfo(){
- const info=`v${GAME_VERSION} · Update ${UPDATE_NUMBER} · ${workerVersion}`;
+ const info=`v${GAME_VERSION} · Update ${UPDATE_NUMBER} · Hotfix · ${workerVersion}`;
  document.getElementById('menuVersion').textContent=info;
  for(const el of document.querySelectorAll('.optionsVersion')){
   el.textContent=`${info} · Browser: ${navigator.onLine?'Online':'Offline'}${workerWaiting?' · Update wartet':''}`;
@@ -949,7 +949,7 @@ function prepareSaveMeta(){
  }
  return JSON.stringify({...profileAccount(M),saveRevision:saveWriterRevision(saveMetaKey)});
 }
-let merchantGrant=null,pendingRunSoulAward=null;
+let merchantGrant=null,pendingRunSoulAward=null,merchantOfferActions=null;
 function hasPendingRunSoulAward(){return state==='play'&&pendingRunSoulAward!==null&&pendingRunSoulAward===rewardRunId}
 function earnRunSouls(amount){
  M.souls+=amount;
@@ -1441,7 +1441,12 @@ function commitMerchantPurchase(item,cost){
  $('upT').textContent='Der Kauf konnte nicht gespeichert werden. Versuche es erneut.';
  return false;
 }
-function openMerchant(){paused=true;mouse.down=false;mouse.r=false;if(!merStock.length)merRoll();const el=$('cards');el.innerHTML='';
+function closeMerchantOffer(actions=merchantOfferActions){
+ if(!actions||actions!==merchantOfferActions||cur!==actions||state!=='play'||!paused||merchantGrant)return false;
+ if(!sbxTrialProfile&&!saveWriterReady())return false;
+ closeOffer();return true;
+}
+function openMerchant(){clearRewardOffer();paused=true;mouse.down=false;mouse.r=false;if(!merStock.length)merRoll();const el=$('cards');el.innerHTML='';
  $('upT').textContent=`🛒 HÄNDLER – du hast ${fmt(M.souls)} 👻 (neue Ware in ${Math.ceil(merT)} s)`;
  const buyIt=it=>{
   if(cur!==actions||!merStock.includes(it)||it.sold||!saveWriterReady()&&!sbxTrialProfile)return;
@@ -1460,8 +1465,8 @@ function openMerchant(){paused=true;mouse.down=false;mouse.r=false;if(!merStock.
   if(blocked){d.setAttribute('aria-disabled','true');d.style.cursor='not-allowed'}
   d.innerHTML=`<small>[${i+1}] ${it.sold?'✔ GEKAUFT':''}</small><b>${it.n}</b>${pool?relicShopDescription(pool):it.d}<br><br><small class="price">${c} 👻</small>`;
   d.onclick=actions[i];el.appendChild(d)});
- const rb=$('reroll');rb.style.display='';rb.textContent='🚪 Weiter';rb.onclick=()=>{if(cur===actions)closeOffer()};
- cur=actions;$('up').style.display='flex'}
+ const rb=$('reroll');rb.disabled=false;rb.style.display='';rb.textContent='🚪 Weiter';rb.onclick=()=>closeMerchantOffer(actions);
+ $('skip').style.display='none';cur=merchantOfferActions=actions;$('up').style.display='flex'}
 function openWheel(w){paused=true;mouse.down=false;mouse.r=false;$('upT').textContent='🎰 GLÜCKSRAD – Einsatz: 25% deiner aktuellen HP';const el=$('cards');el.innerHTML='';
  const opts=[{t:'🎰 Drehen!',d:'Gold-, Ultra- oder sogar Relikt-Truhe, Level, Segen … oder ein Fluch. Einmal pro Rad.',f:()=>{closeOffer();spinWheel(w)}},{t:'Lieber nicht',d:'Später nochmal vorbeikommen.',f:()=>{closeOffer();w.cd=time+4}}];
  opts.forEach((o,i)=>{const c=document.createElement('div');c.className='card'+(i?'':' leg');c&&c.classList&&c.classList.add('noR');c.innerHTML=`<small>[${i+1}]</small><b>${o.t}</b>${o.d}`;c.onclick=o.f;el.appendChild(c)});
@@ -1648,6 +1653,7 @@ const keys={},mouse={x:0,y:0,down:false},menuControl='button,input,select,textar
 addEventListener('keydown',e=>{if(window.KSHudEditor?.active||e.target?.closest?.('input, textarea, select, [contenteditable=true]'))return;const k=e.key.toLowerCase(),held=keys[k];keys[k]=true;
  if(k==='g'&&!held&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&useNearbyInteraction()){e.preventDefault();return}
  if(e.repeat&&(k==='i'||k==='p'||k==='escape'))return;
+ if(k==='escape'&&closeMerchantOffer()){e.preventDefault();return}
  if(k==='escape'&&activeGearOffer?.cancel?.()){e.preventDefault();return}
  if(invOpen&&(k==='escape'||k==='i')){if(k==='escape'&&invMove)invMoveAction();else invClose();return}if(k==='i'&&state==='play'&&!paused){invToggle();return}if(state==='play'&&!paused&&k.length===1&&k>='1'&&k<='6')useBelt(+k-1);
  if(k==='m'&&state==='play'&&!e.repeat){if(HAS('blind')){banner='🌫 Blindflug – keine Karte!';bannerT=1.5}else if(mode==='endless'&&!showMap){}else kmToggle('map')}
@@ -4342,7 +4348,7 @@ function chestRewardKind(c){
 let chestActions=null,curLevel=null,rewardActions=null,rewardAlt=null,rewardSwap=-1,activeCurseChest=null,activePrisoner=null,expeditionChoices=null;
 function clearRewardOffer(){
  curSkip=null;chestActions=null;rewardActions=null;rewardAlt=null;rewardSwap=-1;
- activeCurseChest=null;activePrisoner=null;expeditionChoices=null;
+ activeCurseChest=null;activePrisoner=null;expeditionChoices=null;merchantOfferActions=null;
 }
 const rewardKind=kind=>kind==='start'||kind==='lvl'||typeof kind==='string'&&Object.hasOwn(CHEST_MIN,kind);
 function writePendingReward(entry){
@@ -5260,7 +5266,7 @@ function bolt3d(b,x,y){const a=Math.atan2(b.vy,b.vx),r=b.r;ctx.save();ctx.transl
 // Sprites: Bilder in assets\ ablegen (z. B. assets/slime.png, assets/held_krieger.png) – werden automatisch statt der Code-Figur genutzt.
 var GR=null,invOpen=false,invSel=null;const SPR={};
 function sprLoad(){const L=[...Object.keys(ET),...Object.keys(HERO).map(k=>'held_'+k),'boss_charge','boss_cast','boss_summon','boss_ultra'];for(const n of L){const i=new Image();i.onload=()=>{SPR[n]=i};i.onerror=()=>{};i.src='assets/'+n+'.png'}}
-try{if(location.protocol!=='file:')sprLoad()}catch(e){}
+try{if(location.protocol!=='file:'&&!document.querySelector('meta[name="ks-worker-handoff"]'))sprLoad()}catch(e){}
 function sprD(im,x,y,h,f){const w=h*im.width/im.height;ctx.save();ctx.translate(x,y);if(f<0)ctx.scale(-1,1);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore()}
 const GSLOT=[['weapon','Waffe','⚔'],['off','Zweithand','🛡'],['head','Kopf','🪖'],['chest','Brust','🦺'],['legs','Hose','👖'],['feet','Schuhe','🥾'],['belt','Gürtel','🎗'],['ring1','Ring 1','💍'],['ring2','Ring 2','💍'],['amulet','Amulett','📿']];
 const GST={hp:['❤ Max-HP',14,0],regen:['✚ Regeneration',.5,1],spd:['👟 Tempo',.035,2],dmg:['⚔ Schaden',.05,2],atk:['⚡ Angriffstempo',.04,2],crit:['🎯 Krit-Chance',.025,2],critD:['💥 Krit-Schaden',.12,2],xp:['✨ XP',.05,2],armor:['🛡 Rüstung',8,0]};
@@ -5971,7 +5977,7 @@ function upDecor(off){
 }
 const PXA=KS[0],PXI={"slime":0,"bat":1,"spider":2,"imp":3,"brute":4,"treant":5,"shaman":6,"salamander":7,"bomber":8,"golem":9,"yeti":10,"wraith":11,"necro":12,"skeleton":13,"voidspawn":14,"knight":15,"reaper":16,"goblin":17,"beschwoerer":18,"frostgeist":19,"keiler":20,"brutmutter":21,"druide":22,"scharfschuetze":23,"archer":24,"sandwurm":25,"sturmmagier":26,"phantom":27,"b_charge":28,"b_cast":29,"b_summon":30,"b_ultra":31,"b_demon":32,"b_mino":33,"b_troll":34,"b_orc":35,"b_slime":36,"b_wendigo":37,"b_naga":38,"b_medusa":39,"b_drake":40,"b_wolf":41,"b_cardinal":42,"b_dk":43,"b_mass":44,"h_krieger":45,"h_magier":46,"h_assassine":47,"h_paladin":48,"h_nekro":49,"h_berserk":50,"h_waldlaeufer":51,"h_blutmagier":52,"h_ewiger":53,"shopkeep":54,"w_schwert":55,"w_axt":56,"w_dolch":57,"w_speer":58,"w_hammer":59,"w_sense":60,"w_keule":61,"w_stab":62,"w_flamme":63,"w_eis":64,"w_henker":65,"w_donner":66,"w_welt":67,"w_kristall":68,"w_boese":69,"w_drei":70,"w_hell":71,"w_mace":72,"w_magspeer":73,"w_blutdolch":74,"w_magdolch":75,"w_flammstab":76,"w_blaustab":77,"w_breit":78,"w_beil":79,"w_kukri":80,"a0":81,"a1":82,"a2":83,"a3":84,"a4":85,"robe":86,"hd_band":87,"hd_helm":88,"hd_horns":89,"hd_hood":90,"hd_crown":91,"legs":92,"feet":93,"belt":94,"gloves":95,"r0":96,"r1":97,"r2":98,"r3":99,"r4":100,"am0":101,"am1":102,"am2":103,"am3":104,"am4":105,"sh0":106,"sh1":107,"sh2":108,"sh3":109,"sh4":110,"focus":111,"p_heal":112,"p_shield":113,"p_bomb":114,"p_rage":115,"p_magnet":116,"p_tele":117,"coin":118,"key":119,"g_hood":120,"g_barbute":121,"g_lhelm":122,"g_cross":123,"g_trousers":124,"g_shorts":125,"g_cloak":126,"g_belt":127,"g_gaunt1":128,"g_gaunt2":129,"g_boots1":130,"g_boots2":131,"g_ring":132,"g_dring":133,"g_neck":134,"g_beads":135,"g_tribal":136,"g_pouch":137,"hd_coif":138,"hd_hat":139,"hd_chainhelm":140,"feet_shoes":141,"feet_blue":142,"r18a":143,"r18c":144,"r18f":145,"r19a":146,"r19b":147,"r19c":148,"am17d":149,"am17e":150,"g_xbow":151,"g_sling":152,"g_boomer":153,"g_whip":154,"g_fist":155,"pet_katze":156,"pet_hund":157,"pet_fuchs":158,"pet_eule":159,"spk_d":160,"spk_u":161,"lore":162,"ore":163,"g0a":164,"g0b":165,"g0c":166,"d0a":167,"d0b":168,"d0c":169,"sf0a":170,"sf0b":171,"sf0c":172,"b0a":173,"b0b":174,"b0c":175,"l0a":176,"l0b":177,"l0c":178,"f0a":179,"f0b":180,"f0c":181,"tree":182,"tree_s":183,"sapling":184,"rock1":185,"rock2":186,"mush":187,"mush_s":188,"bones":189,"chest":190,"chest_o":191,"barrel":192,"jar":193,"coffin":194,"sarc":195,"penta":196,"stairs":197,"blood":198,"logs":199,"zombie":200,"hexe":201,"ork":202,"orkklinge":203,"harpyie":204,"zentaur":205,"basilisk":206,"myzel":207,"kobold":208,"tausendfuss":209,"echse":210};
 // ===== PIXEL-ART (Grafik aus assets\32rogues, Schalter M.pix in den Optionen) =====
-const PXIMG=new Image();let PXOK=false;PXIMG.onload=()=>{PXOK=true};PXIMG.src=PXA;const PXU={};
+const PXIMG=new Image();let PXOK=false;PXIMG.onload=()=>{PXOK=true;if(state==='menu')renderMenu()};PXIMG.src=PXA;const PXU={};
 function pixOn(){return PXOK&&!(typeof M!=='undefined'&&M&&M.pix===0)&&figOn()}
 const PXC={};function pxC(n,fl){const k=n+'|'+fl;let c=PXC[k];if(!c){const i=PXI[n];c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.filter=fl;g.drawImage(PXIMG,(i%16)*32,(i>>4)*32,32,32,0,0,32,32);PXC[k]=c}return c}
 function pxD(n,x,y,h,f,fl){const i=PXI[n];if(i==null)return false;ctx.imageSmoothingEnabled=false;ctx.save();ctx.translate(x,y);if(f<0)ctx.scale(-1,1);if(fl)ctx.drawImage(pxC(n,fl),0,0,32,32,-h/2,-h,h,h);else ctx.drawImage(PXIMG,(i%16)*32,(i>>4)*32,32,32,-h/2,-h,h,h);ctx.restore();return true}
@@ -8710,13 +8716,18 @@ const renderMenuA=renderMenu;renderMenu=function(){renderMenuA();try{
  // Prestige schöner
  prRender()}catch(e){console.error(e)}};
 function heroImg(k){try{return pxURL('h_'+k)}catch(_){return ''}}
+function setHeroPortrait(image,key){
+ const url=heroImg(key);
+ if(url)image.src=url;
+ else image.removeAttribute('src');
+}
 function prRender(){const pr=$('prest');if(!pr)return;const k0=pr.querySelector('.item.leg');if(k0&&!k0.classList.contains('prK')){const st=M.stars||0,tot=META.length*10,have=META.reduce((a,it)=>a+Math.min(10,mlv(it.k)),0),all=have>=tot,win=(M.wins_norm||0)>0,btn=k0.querySelector('button');
-  k0.classList.add('prK');k0.innerHTML=`<img class="fig" src="${heroImg(M.cls)}" alt=""><div class="pr-summary"><b style="font-size:18px;color:#fc6">⭐ Konto-Prestige</b><div class="stars" aria-label="${st} von 10 Sternen">${Array.from({length:10},(_,i)=>`<span class="${i<st?'':'off'}" aria-hidden="true">⭐</span>`).join('')}</div>
+  k0.classList.add('prK');k0.innerHTML=`<img class="fig" alt=""><div class="pr-summary"><b style="font-size:18px;color:#fc6">⭐ Konto-Prestige</b><div class="stars" aria-label="${st} von 10 Sternen">${Array.from({length:10},(_,i)=>`<span class="${i<st?'':'off'}" aria-hidden="true">⭐</span>`).join('')}</div>
    <small>Jeder Stern: dauerhaft +5% Schaden, +5% HP, +5% Seelen. Setzt die Dauerhaften Werte auf 0 (alles andere bleibt).</small>
-   <div class="prBar"><i style="width:${have/tot*100}%"></i></div><div class="prReq ${all?'ok':'no'}">${all?'✔':'✖'} Dauerhafte Werte ${have}/${tot}</div><div class="prReq ${win?'ok':'no'}">${win?'✔':'✖'} DAS ENDE einmal siegreich beendet</div></div>`;if(btn)k0.appendChild(btn)}
+   <div class="prBar"><i style="width:${have/tot*100}%"></i></div><div class="prReq ${all?'ok':'no'}">${all?'✔':'✖'} Dauerhafte Werte ${have}/${tot}</div><div class="prReq ${win?'ok':'no'}">${win?'✔':'✖'} DAS ENDE einmal siegreich beendet</div></div>`;setHeroPortrait(k0.querySelector("img"),M.cls);if(btn)k0.appendChild(btn)}
  const h=[...pr.querySelectorAll('h3')].find(x=>/Klassen-Prestige/.test(x.textContent));if(h&&!pr.querySelector('.pcl')){const hp=h.nextElementSibling;if(hp&&hp.classList.contains('help'))hp.innerHTML+='<br>Pro Stern mit dieser Klasse: +5% Schaden, +5% HP, Ulti lädt 10% schneller · ⭐3: Start mit legendärer Fähigkeit · ⭐5: +1 Fähigkeiten-Slot und Klassen-Aura';
   const g=document.createElement('div');g.className='pcl';const cards=[...pr.querySelectorAll('.item.cls')];cards.forEach(d=>{const b=d.querySelector('b'),bt=d.querySelector('button'),c=CLS.find(c=>b&&c.n===b.textContent);if(!c){g.appendChild(d);return}const s=(M.cstar||{})[c.k]||0,ms=MST(c.k);
-   d.innerHTML=`<img src="${heroImg(c.k)}" alt=""><br><b style="color:${c.col}">${c.n}</b><div class="st">${'⭐'.repeat(s)}<span style="opacity:.25">${'⭐'.repeat(5-s)}</span></div><div class="prBar"><i style="width:${ms*10}%"></i></div><small>Meisterschaft ${ms}/10</small>`;if(bt)d.appendChild(bt);g.appendChild(d)});pr.appendChild(g)}}
+   d.innerHTML=`<img alt=""><br><b style="color:${c.col}">${c.n}</b><div class="st">${'⭐'.repeat(s)}<span style="opacity:.25">${'⭐'.repeat(5-s)}</span></div><div class="prBar"><i style="width:${ms*10}%"></i></div><small>Meisterschaft ${ms}/10</small>`;setHeroPortrait(d.querySelector("img"),c.k);if(bt)d.appendChild(bt);g.appendChild(d)});pr.appendChild(g)}}
 // Große Karte: ziehen, zoomen, ⌖
 const MZ={z:1,cx:null,cy:null,f:null};var MAPHB=null;var MAPV=null;
 function drawMobileWorldMap(rect){
@@ -8947,7 +8958,7 @@ function whSpinGo(cvs,info){if(whSpin||!(M.wheelN>0)||!saveWriterReady())return;
   setTimeout(()=>{if(generation===saveProfileGeneration&&state==='menu')renderMenu()},1600);
  };requestAnimationFrame(step)}
 const renderMenuC=renderMenu;renderMenu=function(){renderMenuC();try{const tp=$('t_play');if(!tp)return;let b=$('whBox');if(!(M.wheelN>0)){if(b&&!whSpin)b.remove();return}if(whSpin)return;
- if(!b){b=document.createElement('div');b.id='whBox';b.className='item';b.style.cssText='display:flex;flex-direction:row;align-items:center;gap:16px;width:min(560px,94vw)!important;max-width:none;margin:6px auto';tp.insertBefore(b,$('startBtn'))}
+ if(!b){b=document.createElement('div');b.id='whBox';b.className='item';b.style.cssText='display:flex;flex-direction:row;align-items:center;gap:16px;width:min(560px,94vw)!important;max-width:none;margin:6px auto';tp.insertBefore(b,tp.querySelector(':scope > .play-start'))}
  b.innerHTML=`<canvas width="200" height="200" style="flex:none"></canvas><div style="text-align:left;flex:1"><b style="font-size:18px;color:#ffd34a">🎡 Glücksrad</b><br><small>Du hast <b>${M.wheelN}</b> Dreh${M.wheelN>1?'s':''}. Drehs bekommst du nach jedem Run (mehr für Endbosse, Sieg und lange Runs).</small><div class="whi" style="margin:6px 0;color:#9f9;font-weight:700"></div></div>`;
  const cvs=b.querySelector('canvas'),info=b.querySelector('.whi');whDraw(cvs);b.querySelector('div').appendChild(mkBtn('🎡 Drehen!',()=>whSpinGo(cvs,info)));
  const al=$('allyshop');if(al&&!$('asynBox')){const d=document.createElement('div');d.id='asynBox';d.className='help';d.style.cssText='width:100%;grid-column:1/-1';d.innerHTML='🤝 <b>Begleiter-Synergien:</b> '+Object.entries(ASYN).map(([c,a])=>`${(CLS.find(x=>x.k===c)||{n:c}).n} + ${ALLY[a[0]].n[0]}: ${a[1]}`).join(' · ');al.parentNode.insertBefore(d,al)}}catch(e){console.error(e)}};
@@ -10477,7 +10488,7 @@ function menuClassDetails(){
   const key=card.dataset.hero;
   if(!key){const locked=mkBtn('🔒 Geheime Klasse',null,true);picks.appendChild(locked);card.hidden=true;continue}
   const c=CLS.find(item=>item.k===key),details=document.createElement('div'),copy=document.createElement('div'),portrait=new Image();
-  details.className='class-overview';portrait.className='class-portrait';portrait.alt='';portrait.src=heroImg(key);
+  details.className='class-overview';portrait.className='class-portrait';portrait.alt='';setHeroPortrait(portrait,key);
   while(card.firstChild&&card.firstChild.tagName!=='BUTTON'&&!card.firstChild.classList?.contains('skin-cards'))copy.appendChild(card.firstChild);
   const stats=copy.querySelector(':scope > small');if(stats)stats.classList.add('class-stats');
   if(!skin)copy.appendChild(menuProgress(MST(key),10,'Meisterschaft '+c.n));
@@ -10555,7 +10566,7 @@ for(const button of $('profilePicker').querySelectorAll('[data-save-profile]')){
 const renderMenuP4=renderMenu;renderMenu=function(){
  const result=renderMenuP4.apply(this,arguments),c=CLS.find(hero=>hero.k===M.cls&&(!hero.secret||M.origin))||CLS[0];
  const daily=M.mode==='daily'?dailyInfo():null,hero=daily?.cls||c;
- $('playHero').src=heroImg(hero.k);
+ setHeroPortrait($('playHero'),hero.k);
  const difficulty=!daily&&M.mode!=='sandbox'?'Schwierigkeit: '+TIER[M.tier||0].n:'';
  $('playChoice').textContent=[MODES[M.mode].n,hero.n,difficulty].filter(Boolean).join(' · ');
  renderSaveProfileLabels();menuClassDetails();menuAllies();menuChronicle();return result;
