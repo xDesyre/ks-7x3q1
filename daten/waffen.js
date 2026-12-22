@@ -25,7 +25,7 @@ const WPN=[
  {id:'w_hellebarde',n:'Hellebarde',g:'speer',r:1,dmg:1.6,atk:1.3,range:1.8,arc:1.4,col:'#bcd',d:'Lange Stangenwaffe'},
  {id:'w_runenstab',n:'Runenstab',g:'stab',r:1,dmg:1.1,atk:.85,range:1.5,arc:2.6,col:'#8cf',d:'Leuchtende Runen, weiter Bogen'},
  {id:'w_sichel',n:'Sichel',g:'sense',r:1,dmg:1,atk:.8,range:1.2,arc:3,ls:.02,col:'#cdd',d:'Weiter Bogen, +2% Lebensraub'},
- {id:'w_giftdolch',n:'Giftdolch',g:'dolch',r:2,dmg:.8,atk:.5,range:.85,arc:1.6,crit:.12,sp:'burn',col:'#8f6',d:'Vergiftet Gegner, +12% Krit'},
+ {id:'w_giftdolch',n:'Giftdolch',g:'dolch',r:2,dmg:.8,atk:.5,range:.85,arc:1.6,crit:.12,sp:'burn',col:'#8f6',d:'Verursacht Brandschaden über Zeit, +12% Krit'},
  {id:'w_kriegshammer',n:'Kriegshammer',g:'hammer',r:2,dmg:2.4,atk:1.45,range:1.2,arc:3,sp:'thunder',col:'#dd9',d:'Donnernde Schläge'},
  {id:'w_dreizack',n:'Dreizack',g:'speer',r:2,dmg:1.7,atk:1.05,range:1.9,arc:1.2,sp:'freeze',col:'#7df',d:'Lang, verlangsamt Gegner'},
  {id:'w_glutkeule',n:'Glutkeule',g:'keule',r:2,dmg:2,atk:1.25,range:1.05,arc:2.8,sp:'burn',col:'#f84',d:'Setzt Gegner in Brand'},

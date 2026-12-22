@@ -1,22 +1,22 @@
 // Klingensturm Service Worker
 // Bei jedem Update VERSION hochzählen, dann laden Handys die neue Version.
-const VERSION = 52;
+const VERSION = 53;
 const MUSIK = 'ks-musik-v1'; // Musik bleibt über Updates gespeichert (nur ändern, wenn sich Musik ändert)
 const CORE_FILES = [
   './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './daten/grafik.js', './daten/sounds.js', './daten/bosse.js'
 ];
 // HTML und ausgelagerte Tabellen bilden einen Stand. SHA-256 über UTF-8-Text mit LF.
-const INDEX_DIGEST = '437cd8c02ab6290b98d9382046877b3730c3a3a4fa621a822f97bc167f375325';
+const INDEX_DIGEST = '929904ac11d591b0954906e215f44ed3a02b7f31a2a3e900d99669a23cc22c37';
 const CORE_DIGESTS = {
   './daten/hud-editor.css': '04f6a1601393a9b45af86e0868ec73d9120d2233fcbd43f9ee408db00614d806',
-  './daten/hud-editor.js': 'aafce3eb38d3108febba7a824ea37616f7b6b71bffbb19378557521871a338a6',
+  './daten/hud-editor.js': '129ae6f3005ebbdc0f5bfc5997a5082fd93a8f66137a13697bc19aa6125af9cc',
   './': INDEX_DIGEST,
   './index.html': INDEX_DIGEST,
   './daten/loot.js': '43da753ce034f25c71be1e5cdb95ccdad928397d01e5a1801f123dccbafb8026',
-  './daten/modi.js': '891d7b637701c0b110991f895b5f6923a185f704d55b22740efd0bb09df06c59',
+  './daten/modi.js': '4cb28ffe0f22b113086096be3d7eb6eb5daf3bc37389a2bb848d0af0aa6dd75b',
   './daten/gegner.js': '449d60842cfe676b16d248f4ff4c44c0bd71e74a6a7f51599e7b46c01e64965b',
-  './daten/waffen.js': '60437f96e8bd57947845d8783d3546f5276c7e0cd2efc0f3ddf22619d5e1ccd4',
+  './daten/waffen.js': '08e5078f7564653433748ae1533b5be5fd9ad814bee97c06018484f68644a57a',
   './daten/ruestungen.js': '29961e8bd3e5ebaeb3fdd8082c0650d9f1be45e8d5abb9af47fad8f3a9318d4c',
   './daten/unikate.js': '1ec2fc96f60d413ebaa37fd9316ba30c02313227d1d76b9db6ea9ff75ea3e923',
   './daten/sets.js': '6f0c06df429f095037bebb1aade0dee76e8a489c5b980b4c0c20c36c0d316c5c'
@@ -116,5 +116,5 @@ self.addEventListener('fetch', e => {
 });
 
 self.addEventListener('message', e => {
-  if (e.data?.type === 'KS_VERSION') e.ports[0]?.postMessage({ version: VERSION, saveHandoff: 2 });
+  if (e.data?.type === 'KS_VERSION') e.ports[0]?.postMessage({ version: VERSION, saveHandoff: 6 });
 });

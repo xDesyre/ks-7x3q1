@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const key = 'klingensturm_hud_layout_v1';
+  const testTrial = document.querySelector('meta[name="ks-channel"][content="TEST"]') !== null &&
+    new URLSearchParams(location.search).has('abnahme');
   const components = {
     player:['Charakter · Leben und XP'], effects:['Buffs und Flüche',true],
     clock:['Zeit und Kills'], map:['Minimap'], mainQuest:['Hauptziele',true],
@@ -28,6 +30,8 @@
   const customized = entry => entry.edge===true||Object.keys(defaults).some(k=>entry[k]!==defaults[k]);
   const profile = () => draft?.profile||(touch.matches?'mobile':'desktop');
   const empty = () => ({v:1,desktop:{},mobile:{}});
+  let hooks={};
+  const isolated = () => testTrial||hooks.isolated?.()===true;
 
   function component(raw,id,p) {
     if (!raw||typeof raw!=='object'||Array.isArray(raw)) return defaults;
@@ -54,12 +58,13 @@
     return result;
   }
   function read() {
+    if(isolated())return null;
     try {return localStorage.getItem(key)} catch (_) {return null}
   }
-  let saved=normalize(read()), draft=null, hooks={}, editor=null, targets=null, recovery=null;
+  let saved=normalize(read()), draft=null, editor=null, targets=null, recovery=null;
   let frame=0, area=null, expandedArea=null, gesture=null, resizeObserver;
   const nodes=new Set(), measured=new Map(), canvas=new Map(), buttons=new Map();
-  const value = id => available(id,profile())?(draft?.layout||saved)[profile()][id]||defaults:defaults;
+  const value = id => available(id,profile())?(draft?.layout||(!isolated()&&saved))?.[profile()]?.[id]||defaults:defaults;
   const shown = id => !!draft||!value(id).hidden;
   const opacity = id => draft?Math.max(.22,value(id).hidden ? .22 : value(id).opacity):value(id).opacity;
 
@@ -341,7 +346,7 @@
     canvas.clear();
     document.body.classList.remove('hud-editor-open');
     delete document.body.dataset.hudEditorProfile;
-    saved=normalize(read());
+    if(!isolated())saved=normalize(read());
     hooks.leave?.();
     refresh();
     if(focus?.isConnected)focus.focus({preventScroll:true});
@@ -357,7 +362,7 @@
   }
   function open(desired,options={}) {
     if(!editor||draft||hooks.allowOpen?.()===false)return false;
-    const base=read(), p=profiles.includes(desired)?desired:profile(), readOnly=options.readOnly===true;
+    const base=read(), p=profiles.includes(desired)?desired:profile(), readOnly=isolated()||options.readOnly===true;
     draft={base,profile:p,scene:'overview',id:'player',layout:readOnly?empty():normalize(base),undo:[],readOnly,focus:document.activeElement};
     try {if(hooks.enter?.(draft.readOnly)===false){draft=null;return false}}
     catch(error){draft=null;console.error(error);return false}
@@ -521,7 +526,7 @@
     window.visualViewport?.addEventListener('scroll',viewportChanged);
     touch.addEventListener('change',schedule);
     addEventListener('storage',event=>{
-      if(!draft&&(event.key===key||event.key===null)){saved=normalize(read());schedule()}
+      if(!draft&&!isolated()&&(event.key===key||event.key===null)){saved=normalize(read());schedule()}
     });
     schedule();
   }
