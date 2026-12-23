@@ -153,6 +153,14 @@ canvas{display:block;cursor:crosshair}
 .idet{margin-top:6px;border-top:1px solid #5a4428;padding-top:8px;max-width:300px}.istat{margin:6px 0;line-height:1.5}.ibtns{display:flex;gap:6px;flex-wrap:wrap}.ibtns button{font-size:13px;padding:6px 10px}.ibtns button[disabled]{opacity:.4}.ihint{opacity:.6;font-size:12px;margin-top:4px}
 .ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,.8);overflow:auto;padding:20px;box-sizing:border-box}
 #chestAltRow[hidden]{display:none}
+/* Über HUD und Touchsteuerung, unter allen Dialogen */
+#saveIssue{position:fixed;z-index:43;left:50%;top:70px;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(520px,calc(100vw - 400px));padding:8px 12px;background:#3a120cf2;border:2px solid #ff8a5c;border-radius:8px;color:#fff4de;font:15px/1.35 system-ui;text-align:center}
+#saveIssue.in-menu{z-index:60;top:auto;bottom:12px;max-width:min(560px,calc(100vw - 24px))}
+#saveIssue p{margin:0 0 6px}
+#saveIssue div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#saveIssue button{min-height:44px;margin:0;padding:4px 12px;font-size:14px}
+body.touch #saveIssue{font-size:12px;padding:6px 8px}
+body.touch #saveIssue button{padding:4px 8px;font-size:12px}
 #menu,#sbx{justify-content:flex-start}#menu{background:rgba(0,0,0,.45)}
 h1{margin:0;font-size:54px;color:#fc3;letter-spacing:4px;text-shadow:0 0 20px #f80}
 h2{margin:0;font-size:28px}
@@ -470,7 +478,7 @@ body.wf .upside{border-width:16px!important}body.wf .kmFrame{border-width:3px}
  Object.setPrototypeOf(GSETS, null);
 }
 // Versionsdaten für die ausgelieferte HTML.
-const GAME_VERSION='10.06', UPDATE_NUMBER=87;
+const GAME_VERSION='10.07', UPDATE_NUMBER=87;
 const SAVE_HANDOFF_VERSION=6;
 let workerVersion='Kein aktiver Service Worker', workerWaiting=false;
 function renderVersionInfo(){
@@ -1129,6 +1137,69 @@ rs();
 const localSaveWriter=location.protocol==='file:';
 let saveWriterStatus='waiting',saveWriterSnapshotBytes=null,saveWriterRelease=null,saveWriterRequest=null,saveLoadIntent=0;
 let saveSettingsSnapshot=null,saveWorkerController=null;
+// Offene Speicherprobleme bleiben sichtbar, bis ein Speichervorgang gelingt. runSaveIssue: '', 'full' oder 'failed'.
+let runSaveIssue='',accountSaveIssue=false,saveQuotaExceeded=false;
+// Ein als Datei gesicherter Lauf ist wieder ladbar und muss deshalb wie ein gespeicherter über seine Quittung zahlen.
+let runFileExported=null;
+function saveIssueText(){
+ const run=state==='play'&&!sbxTrialProfile?runSaveIssue:'';
+ if(run==='full')return 'Dieser Run wird nicht gespeichert: Alle Speicherplätze sind belegt.';
+ if(run)return saveQuotaExceeded?'Der Browserspeicher ist voll. Dein Run wird nicht gespeichert. Ersetze einen alten Lauf oder sichere ihn als Datei.':
+  'Dein Run konnte nicht gespeichert werden. Wenn du das Spiel jetzt schließt, fehlt alles seit dem letzten Speichern.';
+ if(accountSaveIssue)return saveQuotaExceeded?'Der Browserspeicher ist voll. Dein Kontofortschritt wird nicht gespeichert. Lösche im Hauptmenü einen alten Lauf oder sichere den Stand als Datei.':
+  'Dein Kontofortschritt konnte nicht gespeichert werden. Wenn du das Spiel jetzt schließt, geht er verloren.';
+ return '';
+}
+function renderSaveIssue(){
+ const text=saveIssueText();
+ let el=$('saveIssue');
+ if(!text){el?.remove();return}
+ if(!el){
+  el=document.createElement('section');el.id='saveIssue';el.setAttribute('role','alert');
+  el.append(document.createElement('p'),document.createElement('div'));
+  // Vor dem ersten Dialog einhängen: Dialoge und Pausenmenü liegen darüber.
+  $('up').before(el);
+ }
+ const playing=state==='play';
+ el.classList.toggle('in-menu',!playing);
+ const line=el.firstChild,key=text+playing;
+ if(el.dataset.key===key)return;
+ el.dataset.key=key;line.textContent=text;
+ const full=playing&&runSaveIssue==='full',action=(label,run)=>{
+  const button=mkBtn(label,()=>{button.blur();if(!window.KSHudEditor?.active)run(button)});button.type='button';return button;
+ };
+ const retry=action('Erneut speichern',button=>{
+  if(!(state==='play'?autoSave(true):saveMeta())&&button.isConnected)button.textContent='Wieder fehlgeschlagen. Nochmal?';
+ });
+ const choose=action('Platz wählen',()=>setPause(true));
+ const file=action('Als Datei sichern',button=>{
+  try{exportUnsavedProgress();button.textContent='Datei angefordert. Nochmal?'}catch(error){line.textContent=error.message}
+ });
+ el.lastChild.replaceChildren(...(full?[choose]:playing&&runSaveIssue&&saveQuotaExceeded?[retry,choose,file]:[retry,file]));
+}
+// Sichert den laufenden Stand als KS1, ohne den Browserspeicher zu beschreiben.
+function exportUnsavedProgress(){
+ const meta=prepareSaveMeta();
+ if(meta===null)throw Error('Schreibzugriff fehlt. Der Stand kann gerade nicht gesichert werden.');
+ const pending=new Map([[saveMetaKey,meta],[saveMetaBackupKey,meta]]);
+ if(state==='play'&&playRule('canSaveRun')){
+  const slot=curSlot||freeSaveSlot(),run=slot&&prepareSaveGame(slot);
+  if(!run)throw Error('Dieser Run lässt sich gerade nicht als Datei sichern.');
+  pending.set(saveSlotKey(slot),JSON.stringify(run));runFileExported=rewardRunId;
+ }
+ downloadSaveText(saveExportCode(readSaveForExport([],pending)),'klingensturm-'+activeSaveProfile.id+'-notfall.txt','text/plain');
+}
+// Unlesbare Plätze ändert nur der Nutzer. Vorher lassen sich die Rohdaten unverändert sichern.
+const rawSlotBackups=new Set();
+function exportRawSlot(slot){
+ if(isolatedRunContext())return;
+ const key=saveSlotKey(slot),raw=localStorage.getItem(key);
+ downloadSaveText(JSON.stringify({format:'Klingensturm-Rohsicherung-v1',profile:activeSaveProfile.id,original:{[key]:raw}}),
+  'klingensturm-'+activeSaveProfile.id+'-platz-'+slot+'-roh.json','application/json');
+ rawSlotBackups.add(raw);
+}
+const damagedSlotNote=damaged=>damaged.length?' ⚠ Nicht enthalten: '+damaged.map(({slot,problem})=>'Platz '+slot+' ('+problem+')').join(', ')+
+ '. Die Rohdaten sicherst du im Hauptmenü beim jeweiligen Platz.':'';
 function saveWriterMessage(){
  const lines={
   waiting:'Der Schreibzugriff wird geprüft. Wenn ein anderer Spielkontext geöffnet ist, schließe ihn. Dieses Fenster übernimmt automatisch.',
@@ -1154,9 +1225,9 @@ function saveWriterMessage(){
   exportBtn.textContent='Spielstand als KS1 sichern';
   exportBtn.onclick=()=>{
    try{
-    const data=readSaveForExport();
+    const damaged=[],data=readSaveForExport(damaged);
     code.value=saveExportCode(data);code.hidden=false;code.focus();code.select();
-    feedback.textContent='Du kannst den markierten KS1-Spielstand kopieren oder als Datei speichern.';
+    feedback.textContent='Du kannst den markierten KS1-Spielstand kopieren oder als Datei speichern.'+damagedSlotNote(damaged);
     downloadSaveText(code.value,'klingensturm-speicher.txt','text/plain');
    }catch(e){feedback.textContent=e.message||'Die gespeicherten Daten konnten nicht gelesen werden.'}
   };
@@ -1172,13 +1243,14 @@ function saveWriterMessage(){
  }
  el.querySelector('p').textContent=lines[saveWriterStatus]||lines.error;
 }
-function readSaveForExport(){
+// damaged sammelt unlesbare Plätze. pending ersetzt gespeicherte Werte durch den noch ungespeicherten Stand.
+function readSaveForExport(damaged=[],pending=[]){
  if(isolatedRunContext())throw Error('Spielstandexporte sind in isolierten Prüfläufen gesperrt.');
  if(localStorage.getItem(saveJournalKey)!==null)throw Error('Eine Speicherung ist noch nicht abgeschlossen. Sichere bei Bedarf die Speicherdiagnose.');
  const entries=saveWriterKeys.map(key=>[key,localStorage.getItem(key)]);
  if(localStorage.getItem(saveJournalKey)!==null||entries.some(([key,value])=>localStorage.getItem(key)!==value))
   throw Error('Ein anderer Spielkontext speichert gerade. Versuche es danach erneut.');
- const bytes=new Map(entries);
+ const bytes=new Map([...entries,...pending]);
  const account=decodeKs1Account(bytes.get(saveMetaKey),bytes.get(saveMetaBackupKey));
  if(account&&Object.hasOwn(account,'merchantReservation')){
   if(!saveInt(account.merchantReservation,1)||!saveInt((account.souls??0)+account.merchantReservation,0))
@@ -1191,10 +1263,9 @@ function readSaveForExport(){
   const raw=bytes.get(saveSlotKey(slot));
   if(raw===null)continue;
   const run=saveSlotData(raw);
-  if(!run)throw Error('Platz '+slot+': '+saveSlotProblem(raw)+'.');
-  slots[slot]=run;
+  if(run)slots[slot]=run;else damaged.push({slot,problem:saveSlotProblem(raw)});
  }
- if(!account&&!Object.keys(slots).length)throw Error('In diesem Profil sind keine Spielstände gespeichert.');
+ if(!account&&!Object.keys(slots).length)throw Error('In diesem Profil sind keine '+(damaged.length?'lesbaren ':'')+'Spielstände gespeichert.');
  return ks1Document(activeSaveProfile,account,slots);
 }
 function saveExportCode(data){return 'KS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(data))))}
@@ -1264,8 +1335,10 @@ function commitSaveWrites(writes,{journal=writes.length>1}={}){
   if(entries.some(({key,value})=>localStorage.getItem(key)!==value))throw Error('save conflict');
   if(writtenJournal)localStorage.removeItem(saveJournalKey);
   for(const {key,value} of entries)saveWriterSnapshotBytes.set(key,value);
+  saveQuotaExceeded=false;
   return true;
- }catch(_){
+ }catch(error){
+  saveQuotaExceeded=['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(error?.name);
   try{
    for(const {key,value,old} of changed.reverse()){
     if(localStorage.getItem(key)!==value)throw Error('save conflict');
@@ -1441,6 +1514,8 @@ function switchSaveProfile(id){
  const isolated=worldTrialAllowed();
  if(!isolated&&!saveWriterReady())return false;
  if(next===activeSaveProfile)return true;
+ // Ungespeicherter Fortschritt ginge beim Wechsel verloren.
+ if(accountSaveIssue&&!isolated&&!saveMeta())return false;
  try{
   // Das isolierte Hauptmenü wechselt das Regelprofil im Arbeitsspeicher.
   let account={},settings=extractGlobalSettings(M),snapshot=null;
@@ -1628,10 +1703,12 @@ function saveMetaWithWrites(extra=[],{settleMerchant=false}={}){
    delete account.merchantReservation;
    value=JSON.stringify(account);
   }
-  if(!commitSaveWrites([{key:saveMetaKey,value},{key:saveMetaBackupKey,value},...extra]))return false;
+  const saved=commitSaveWrites([{key:saveMetaKey,value},{key:saveMetaBackupKey,value},...extra]);
+  accountSaveIssue=!saved;renderSaveIssue();
+  if(!saved)return false;
   if(settle){delete M.merchantReservation;pendingRunSoulAward=null}
   return true;
- }catch(_){return false}
+ }catch(_){accountSaveIssue=true;renderSaveIssue();return false}
 }
 function saveMeta(){return saveMetaWithWrites()}
 function refundMerchantReservation(account){
@@ -1719,6 +1796,24 @@ function applyAch(full){if(mode==='daily')return;for(const a of ACH)if(M.ach[a.i
 function checkAch(){if(mode==='sandbox')return;for(const a of ACH)if(!M.ach[a.id]&&a.c()){M.ach[a.id]=true;M.achOn[a.id]=true;saveMeta();snd('ach');banner=`🏆 ERFOLG: ${a.n} – Bonus ab nächstem Run: ${a.b}`;bannerT=5}}
 
 // ===== MENÜ =====
+function damagedSlotActions(slot,raw){
+ const save=mkBtn('💾 Rohdaten sichern',()=>{exportRawSlot(slot);save.textContent='✔ Datei angefordert'});
+ const repair=mkBtn('↩ Aus KS1-Sicherung',()=>{showTab('save',false);openKs1Import(slot)});
+ let armed=0;
+ const del=mkBtn('🗑 Löschen',()=>{
+  const now=performance.now();
+  if(!armed||now-armed>5000){
+   armed=now;del.style.borderColor='#f55';
+   del.textContent=rawSlotBackups.has(raw)?'⚠ Endgültig löschen? Nochmal klicken':'⚠ Rohdaten nicht gesichert. Trotzdem löschen?';
+   return;
+  }
+  // Doppelklick und gehaltene Taste zählen nicht als Bestätigung: Jede zu frühe Eingabe startet die Wartezeit neu.
+  if(now-armed<700){armed=now;return}
+  if(commitSaveWrites([{key:saveSlotKey(slot),value:null}]))renderMenu();
+  else{armed=0;del.textContent='❌ Löschen fehlgeschlagen'}
+ });
+ return [save,repair,del];
+}
 function slotInfo(i){if(isolatedRunContext())return null;try{return saveSlotData(localStorage.getItem(saveSlotKey(i)))}catch(_){return null}}
 function saveSlotDate(d){
  return typeof d.date==='string'?d.date.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]):'';
@@ -1735,7 +1830,7 @@ function buy(cost,f){
 }
 function subBar(par,key,tabs){M.sub=M.sub||{};const cur=M.sub[key]||tabs[0][0],b=document.createElement('div');b.className='subbar';
  for(const[k,n]of tabs){const x=document.createElement('button');x.className='subt'+(cur===k?' on':'');x.innerHTML=n;x.onclick=()=>{M.sub[key]=k;saveMeta();renderMenu()};b.appendChild(x)}par.appendChild(b)}
-function renderMenu(){$('souls').textContent=`👻 ${fmt(M.souls)} Seelen`;
+function renderMenu(){renderSaveIssue();$('souls').textContent=`👻 ${fmt(M.souls)} Seelen`;
  const tb=$('tabs');tb.innerHTML='';for(const[k,n]of TABS){const b=mkBtn(n,()=>showTab(k));b.dataset.t=k;tb.appendChild(b)}showTab(M.tab||'play',false);
  const cl0=CLS.find(c=>c.k===M.cls)||CLS[0],cs=Object.entries(M.cons).filter(x=>x[1]>0);
  const currentTier=selectedDifficulty(M.mode);
@@ -1747,10 +1842,11 @@ function renderMenu(){$('souls').textContent=`👻 ${fmt(M.souls)} Seelen`;
   if(d&&MODES[d.mode]){const c=CLS.find(c=>c.k===d.cls)||CLS[0];
    div.innerHTML=`<b>${sn}</b><br><small>${MODES[d.mode].n} · ${c.n}<br>${Number.isSafeInteger(d.tier)&&d.tier&&TIER[d.tier]?TIER[d.tier].n+' · ':''}Lv ${d.p.lvl} · ⏱ ${fmtT(d.time)}${Number.isSafeInteger(d.wave)&&d.wave?` · Welle ${d.wave}`:''}${Number.isSafeInteger(d.cycle)&&d.cycle>1?` · Zyklus ${d.cycle}`:''}<br>${saveSlotDate(d)}${Number.isSafeInteger(d.deaths)&&d.deaths?`<br><b style="color:#f66">💀 ${d.deaths}/3 Tode</b>`:''}</small>`;
    div.appendChild(mkBtn(d.mode==='sandbox'?'Historischer Sandbox-Stand':'▶ Laden',()=>loadGame(i),d.mode==='sandbox'));
-   const del=mkBtn('🗑 Löschen',()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='⚠ Sicher? Nochmal klicken';del.style.borderColor='#f55';setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='🗑 Löschen';del.style.borderColor=''}},3000);return}if(commitSaveWrites([{key:saveSlotKey(i),value:null}]))renderMenu()});div.appendChild(del)}
+   const del=mkBtn('🗑 Löschen',()=>{const now=performance.now();if(!del.dataset.ok||now-del.dataset.ok<700){const armed=del.dataset.ok=String(now);del.textContent='⚠ Sicher? Nochmal klicken';del.style.borderColor='#f55';setTimeout(()=>{if(del.isConnected&&del.dataset.ok===armed){delete del.dataset.ok;del.textContent='🗑 Löschen';del.style.borderColor=''}},3000);return}if(commitSaveWrites([{key:saveSlotKey(i),value:null}]))renderMenu()});div.appendChild(del)}
   else{
    const raw=isolatedRunContext()?null:localStorage.getItem(saveSlotKey(i));
-   div.innerHTML=`<b>${sn}</b><br><small>${isolatedRunContext()?'Im Prüflauf gesperrt':raw===null?'leer':'Belegt · '+saveSlotProblem(raw)}</small>`;
+   div.innerHTML=`<b>${sn}</b><br><small>${isolatedRunContext()?'Im Prüflauf gesperrt':raw===null?'leer':`<b style="color:#f96">⚠ Nicht ladbar</b><br>${saveSlotProblem(raw)}`}</small>`;
+   if(raw!==null)div.append(...damagedSlotActions(i,raw));
   }
   sl.appendChild(div)}
  const md=$('modes');md.innerHTML='';M.sub=M.sub||{};const ms=M.sub.modes||'mode';M.skulls=M.skulls||[];
@@ -3296,12 +3392,14 @@ function startRun(md,clsKey,sv,slot){
   }
   ultraT=time>=400?150:400-time;p.inv=2;sUnl=unlockS();gUnl=unlockG();banner=sv.deaths?`💾 Spielstand geladen · 💀 ${sv.deaths}/3 Tode – beim 3. Tod ist er weg!`:'💾 Spielstand geladen';bannerT=sv.deaths?6:2.5}
  restoreDungeonProgress(sv);
- state='play';$('menu').style.display='none';if(sv?.rewardOffer)restoreRewardOffer(sv.rewardOffer,sv);
+ state='play';$('menu').style.display='none';
+ runSaveIssue=!isolatedRunContext()&&playRule('canSaveRun')&&!curSlot&&!freeSaveSlot()?'full':'';renderSaveIssue();
+ if(sv?.rewardOffer)restoreRewardOffer(sv.rewardOffer,sv);
  if(sv?.worldEndPending)queueWorldFinish(sv.worldEndPending,100)}
-function prepareSaveGame(slot){
+function prepareSaveGame(slot,replaceDamaged=false){
  if(!saveWriterReady()||!SAVE_SLOTS.includes(slot)||sbxTrialProfile||!playRule('canSaveRun')||(mode==='sandbox'&&(state!=='play'||!sandboxSlotAvailable(slot,true))))return null;
  const raw=localStorage.getItem(saveSlotKey(slot));
- if(raw!==null&&!saveSlotData(raw))return null;
+ if(raw!==null&&!replaceDamaged&&!saveSlotData(raw))return null;
  const pos=area==='world'?{x:p.x,y:p.y}:arena.ret,wave=arena&&arena.type==='endless'?(arena.inWave?arena.wave-1:arena.wave):0;
  const d={v:15,deaths:slotDeaths,sk:[...skulls],curse,wRef,aRef,wbT,ar:AR?aLeg(AR):-1,arid:AR?AR.id:null,gear:gSave(),hid:hidden.map(h=>({x:h.x,y:h.y,rev:!!h.rev,got:!!h.got,...(h.area?{area:{x:h.area.x,y:h.area.y}}:{})})),omen,rmut:RMUT,zt:ZTYPES,pact,pacts:pacts.map(P=>({x:P.x,y:P.y,used:P.used})),echoC,kingS,ritual:ritual&&!ritual.done?{st:ritual.st.map(({x,y,lit})=>({x,y,lit})),alt:ritual.alt}:null,tier,bans,ban:[...banRun],legPity,rivalDone,rivalN,ally:ally?{t:ally.t,lvl:ally.lvl,xp:ally.xp,...(ally.spec?{spec:ally.spec}:{})}:null,bountyN,zeitlosN,xq:xq&&xq.k!=='xboss'?xq:null,rb:RB,ultUses,xqDone,cycle,cyc0,cycD,cycDm,endeN,endeCyc,fog:fogOn()?fogEnc():null,mode,cls:CL.k,time,kills,bossKills,ultraKills,endKills,endeKilled,bossCount,ultraCount,moon,rerolls,ultC,rushCount,
   p:{x:pos.x,y:pos.y,hp:p.hp,lvl:p.lvl,xp:p.xp,next:p.next},hist,w:getEq('weapon')?wLeg(W):null,wid:getEq('weapon')?.id||null,waff:W.aff||null,hb:S.hb,revive:S.revive,
@@ -3318,14 +3416,14 @@ function prepareSaveGame(slot){
   rewardRunId,runBonusSouls,runCounters:{chests:RS.chests||0,maxCombo:RS.maxCombo||0},realmDone:Object.keys(realmDone),...(worldEndPending?{worldEndPending}:{}),
   miniDead:minis.filter(m=>m.dead).map(m=>m.idx),date:new Date().toLocaleString('de-DE'),
   saveRevision:saveWriterRevision(saveSlotKey(slot))};
- if(!Number.isFinite(p.hp)||!wheelStateValid(d.wheelState,d.time)||!dungeonSaveValid(d,activeSaveProfile.id))return null;
- return d;
+ // Nur ein wieder ladbarer Stand darf den vorhandenen ersetzen.
+ return saveSlotData(JSON.stringify(d))?d:null;
 }
-function saveGame(slot){
+function saveGame(slot,replaceDamaged=false){
  try{
-  const d=prepareSaveGame(slot);
+  const d=prepareSaveGame(slot,replaceDamaged);
   if(!d||!commitSaveWrites([{key:saveSlotKey(slot),value:JSON.stringify(d)}]))return false;
-  curSlot=slot;return true;
+  curSlot=slot;runSaveIssue='';renderSaveIssue();return true;
  }catch(_){return false}
 }
 function loadGame(slot){
@@ -3374,21 +3472,27 @@ function sandboxSlotAvailable(slot,allowEmpty=false){
   return raw===null?allowEmpty:saveSlotData(raw)?.mode==='sandbox';
  }catch(_){return false}
 }
-function autoSave(show,slot=curSlot||4){if(window.KSHudEditor?.active||sbxTrialProfile||state!=='play'||!saveWriterReady())return false;
+// Belegte Plätze werden nie ersetzt. Ein Lauf ohne eigenen Platz nimmt den ersten freien.
+const freeSaveSlot=()=>[4,1,2,3].find(i=>localStorage.getItem(saveSlotKey(i))===null)||0;
+function autoSave(show){if(window.KSHudEditor?.active||sbxTrialProfile||state!=='play'||!saveWriterReady())return false;
  if(!playRule('canSaveRun'))return saveMeta();
+ let issue='failed';
  try{
-  if(!curSlot&&localStorage.getItem(saveSlotKey(slot))!==null){
-   if(show){banner='💾 Der Auto-Slot ist belegt. Wähle im Pause-Menü einen Speicherplatz.';bannerT=4}
-   return false;
+  const slot=curSlot||freeSaveSlot();
+  if(!slot)issue='full';
+  else{
+   const d=prepareSaveGame(slot),meta=prepareSaveMeta();
+   if(d&&meta!==null&&commitSaveWrites([
+    {key:saveSlotKey(slot),value:JSON.stringify(d)},{key:saveMetaKey,value:meta},{key:saveMetaBackupKey,value:meta}
+   ])){
+    issue='';curSlot=slot;accountSaveIssue=false;
+    if(show){banner=`💾 Automatisch gespeichert (${slot===4?'Auto-Slot':'Slot '+slot})`;bannerT=1.5}
+   }
   }
-  const d=prepareSaveGame(slot),meta=prepareSaveMeta();
-  if(!d||meta===null||!commitSaveWrites([
-   {key:saveSlotKey(slot),value:JSON.stringify(d)},{key:saveMetaKey,value:meta},{key:saveMetaBackupKey,value:meta}
-  ]))return false;
-  curSlot=slot;
-  if(show){banner=`💾 Automatisch gespeichert (${curSlot===4?'Auto-Slot':'Slot '+curSlot})`;bannerT=1.5}
-  return true;
- }catch(_){return false}
+ }catch(_){}
+ // Verlorener Schreibzugriff hat eine eigene Vollbildmeldung.
+ runSaveIssue=saveWriterStatus==='ready'?issue:'';renderSaveIssue();
+ return !issue;
 }
 setInterval(()=>{
  if(!userPause&&(!paused||cur&&(cur===rewardActions||cur===activeGearOffer?.actions||cur===activeWeaponOffer?.actions)))autoSave(true);
@@ -3401,7 +3505,7 @@ addEventListener('visibilitychange',()=>{
  }else if(localSaveWriter)acquireSaveWriter();
 });
 function setPause(v){if(state!=='play')return;userPause=v;mouse.down=false;$('pause').style.display=v?'flex':'none';
- if(v){$('pinfo').textContent=`${MODES[mode].n} · ${CL.n} · Lv ${p.lvl} · ⏱ ${fmtT(time)}`;
+ if(v){$('pinfo').textContent=saveIssueText()||`${MODES[mode].n} · ${CL.n} · Lv ${p.lvl} · ⏱ ${fmtT(time)}`;
   $('vicBtn').style.display=endeCyc===cycle&&FULL()&&mode!=='sandbox'?'':'none';
   $('pquests').innerHTML=quests.length?'📜 '+quests.map(q=>`${q.d} (${Math.min(q.c,q.n)}/${q.n})`).join(' · '):'';renderPause();renderSettings($('popt'),1)}}
 // In Läufen ohne Speichern verwirft das Hauptmenü den Lauf. Der Knopf sagt das und verlangt einen zweiten Klick.
@@ -3422,17 +3526,19 @@ function renderPause(){discardArmed=null;renderMenuButton();$('pauseProfileName'
  const sandbox=mode==='sandbox';
  for(let i=1;i<=3;i++){
   const raw=localStorage.getItem(saveSlotKey(i)),d=saveSlotData(raw),unreadable=raw!==null&&!d;
-  const blocked=unreadable||sandbox&&!sandboxSlotAvailable(i,true),b=document.createElement('button');
+  const blocked=sandbox&&!sandboxSlotAvailable(i,true),b=document.createElement('button');
   b.dataset.saveSlot=i;b.disabled=blocked;
-  b.innerHTML=`💾 Slot ${i}<br><small>${unreadable?'Belegt · '+saveSlotProblem(raw):blocked?'Vor Sandbox-Überschreiben geschützt':d&&MODES[d.mode]?`${MODES[d.mode].n} · Lv ${d.p.lvl}`:'leer'}</small>`;
+  b.innerHTML=`💾 Slot ${i}<br><small>${unreadable?'⚠ Nicht ladbar · '+saveSlotProblem(raw):blocked?'Vor Sandbox-Überschreiben geschützt':d&&MODES[d.mode]?`${MODES[d.mode].n} · Lv ${d.p.lvl}`:'leer'}</small>`;
   b.onclick=()=>{
-   if(d&&i!==curSlot&&!b.dataset.replace){b.dataset.replace='1';b.textContent='Vorhandenen Lauf ersetzen? Nochmal klicken.';return}
-   const ok=saveGame(i);renderPause();$('pinfo').textContent=ok?`✔ In Slot ${i} gespeichert`:sandbox&&!sandboxSlotAvailable(i,true)?'🔒 Slot vor Sandbox-Überschreiben geschützt':'❌ Speichern fehlgeschlagen';
+   const now=performance.now(),early=b.dataset.replace&&now-b.dataset.replace<700;
+   if((d&&i!==curSlot||unreadable)&&(!b.dataset.replace||early)){b.dataset.replace=now;b.textContent=unreadable?'Rohdaten als Datei sichern und Platz ersetzen? Nochmal klicken.':'Vorhandenen Lauf ersetzen? Nochmal klicken.';return}
+   if(unreadable)exportRawSlot(i);
+   const ok=saveGame(i,unreadable);renderPause();$('pinfo').textContent=ok?`✔ In Slot ${i} gespeichert`:sandbox&&!sandboxSlotAvailable(i,true)?'🔒 Slot vor Sandbox-Überschreiben geschützt':'❌ Speichern fehlgeschlagen';
   };el.appendChild(b);
  }
- const autoSlot=curSlot||4, autoLabel=autoSlot<4?'Slot '+autoSlot:'den Auto-Slot';
- const note=!curSlot&&localStorage.getItem(saveSlotKey(4))!==null
-  ?'Der Auto-Slot ist belegt. Beim Wechsel ins Hauptmenü wird ein freier Platz genutzt.'
+ const autoSlot=curSlot||freeSaveSlot(), autoLabel=autoSlot===4?'den Auto-Slot':'Slot '+autoSlot;
+ const note=!autoSlot?'⚠ Alle Speicherplätze sind belegt. Dieser Run wird nicht gespeichert. Wähle einen Platz zum Ersetzen.'
+  :runSaveIssue==='failed'?'⚠ '+saveIssueText()
   :sandbox&&!sandboxSlotAvailable(autoSlot,true)?'Automatisches Speichern pausiert: Der Zielslot ist geschützt.':`🔄 Automatisch gespeichert wird jede Minute und beim Schließen – in ${autoLabel}.`;
  el.insertAdjacentHTML('beforeend',`<p class="help" style="width:100%">${note}</p>`)}
 function toMenu(){
@@ -3459,9 +3565,8 @@ function toMenu(){
     if(!saved)M=account;
    }
    else{
-    const slot=curSlot||[4,1,2,3].find(i=>localStorage.getItem(saveSlotKey(i))===null);
-    if(slot)saved=autoSave(false,slot);
-    else issue='Alle Speicherplätze sind belegt. Dein Lauf bleibt geöffnet. Wähle einen Platz zum Ersetzen.';
+    saved=autoSave(false);
+    if(runSaveIssue==='full')issue='Alle Speicherplätze sind belegt. Dein Lauf bleibt geöffnet. Wähle einen Platz zum Ersetzen.';
    }
   }catch(_){}
   if(!saved){
@@ -5964,7 +6069,7 @@ function dungeonAccountHistory(){
  if(mode==='sandbox'||sbxTrialProfile||!rewardRunId)return null;
  // Ein gespeicherter Lauf lässt sich nach dem Tod erneut laden. Er zahlt deshalb immer über seine Quittung,
  // auch ohne Dungeon. Nie gespeicherte Läufe enden endgültig und brauchen keine.
- return M.dungeonClaims?.[rewardRunId]||(dungeonTouched||curSlot?{}:null);
+ return M.dungeonClaims?.[rewardRunId]||(dungeonTouched||curSlot||runFileExported===rewardRunId?{}:null);
 }
 const DUNGEON_RECEIPT_COUNTERS=['souls','kills','quests','boss','time','ext','lvl','combo','wheel','tradeSouls'];
 const emptyRunReceipt=()=>({...Object.fromEntries(DUNGEON_RECEIPT_COUNTERS.map(field=>[field,0])),bestiary:{}});
@@ -10128,7 +10233,8 @@ function dungeonSaveValid(run,profileId){
     !list(stored.retired,8,isWorldPoint)||!ks1Object(stored.bestiary)||
     !list(Object.entries(stored.bestiary),128,([key,count])=>/^(?:B:[^<>]{1,120}|[a-z0-9_]{1,24})$/i.test(key)&&saveInt(count,0,10000000)))return false;
  const idValid=id=>typeof id==='string'&&/^dungeon-(0|[1-9][0-9]*)$/.test(id)&&saveInt(Number(id.slice(8)),0,stored.sequence-1);
- if(!list(portals,90,po=>isWorldPoint(po)&&DUNGEON_TYPES.includes(po.type)&&saveInt(po.z,0,6)&&idValid(po.dungeonId)))return false;
+ // Jeder Zyklus legt neue Portale an. Die Anzahl begrenzt nur die laufende Nummer: Jede Kennung ist einmalig und kleiner als sequence.
+ if(!list(portals,stored.sequence,po=>isWorldPoint(po)&&DUNGEON_TYPES.includes(po.type)&&saveInt(po.z,0,6)&&idValid(po.dungeonId)))return false;
  const byId=new Map(portals.map(portal=>[portal.dungeonId,portal]));
  if(byId.size!==portals.length||!stored.recovered||
   !list(stored.recovered.keys,250,mark(['kt','kb','kg'],isWorldPoint))||
@@ -10295,12 +10401,22 @@ function keepKs1Receipts(account,incoming,current,restore){
 function ks1ImportReady(){
  return state==='menu'&&!whSpin&&!rsArm&&!window.KSHudEditor?.active&&!sbxTrialProfile&&saveWriterReady();
 }
-async function importSaveCode(text,operation='merge'){
+// repairSlot ersetzt nur diesen unlesbaren Platz durch denselben Platz der Sicherung. Konto und andere Plätze bleiben unverändert.
+async function importSaveCode(text,operation='merge',repairSlot=0){
  if(isolatedRunContext())throw Error('Spielstandimporte sind in isolierten Prüfläufen gesperrt.');
  if(!['merge','restore'].includes(operation))throw Error('Unbekannter Importvorgang.');
  const source=decodeKs1(text),profile=SAVE_PROFILES[source.profile];
  if(profile!==activeSaveProfile)return {profile,operation,mismatch:true};
  if(!ks1ImportReady())throw Error('Öffne zum Import das schreibbereite Hauptmenü.');
+ if(repairSlot){
+  if(saveSlotData(localStorage.getItem(saveSlotKey(repairSlot))))throw Error('Platz '+repairSlot+' ist lesbar und wird nicht ersetzt.');
+  if(!source.slots[repairSlot])throw Error('Diese Sicherung enthält keinen Lauf für Platz '+repairSlot+'.');
+  // Kennt das Konto Auszahlungen aus der Sicherung nicht, könnte der Lauf ein zweites Mal zahlen.
+  const known=checkKs1Account(decodeKs1Account(localStorage.getItem(saveMetaKey),localStorage.getItem(saveMetaBackupKey)));
+  if(source.account&&keepKs1Receipts({},source.account,known,false))
+   throw Error('Diese Sicherung enthält Auszahlungen, die dein Konto noch nicht kennt. Nutze stattdessen „Importieren“ und „Zusammenführen“. Dafür muss ein Platz frei sein.');
+  source.account=null;source.slots={[repairSlot]:source.slots[repairSlot]};
+ }
  const generation=saveProfileGeneration,intent=saveLoadIntent;
  const before=new Map(saveWriterKeys.map(key=>[key,localStorage.getItem(key)]));
  const restore=operation==='restore',occupied=new Map(),writes=[],invalidSlots=[];
@@ -10312,6 +10428,7 @@ async function importSaveCode(text,operation='merge'){
    if(raw===null)continue;
    const run=saveSlotData(raw);
    if(!run)invalidSlots.push({slot,problem:saveSlotProblem(raw)});
+   if(slot===repairSlot)continue;
    occupied.set(slot,!restore&&run?await identifyHistoricalSave(raw):null);
   }
   for(const slot of SAVE_SLOTS){
@@ -10390,7 +10507,8 @@ function ioShow(txt,btns,msg){$('io').style.display='flex';$('ioTxt').oninput=nu
 $('expBtn').onclick=()=>{
  if(worldTrialAllowed())return;
  let snapshot;
- try{snapshot=readSaveForExport()}catch(error){ioShow('',[],error.message);return}
+ const damaged=[];
+ try{snapshot=readSaveForExport(damaged)}catch(error){ioShow('',[],error.message);return}
  const code=saveExportCode(snapshot);
  const cp=mkBtn('📋 Kopieren',()=>{
   const text=$('ioTxt');text.select();
@@ -10399,9 +10517,10 @@ $('expBtn').onclick=()=>{
   try{navigator.clipboard.writeText(code).then(ok,fallback)}catch(_){fallback()}
  });
  const dl=mkBtn('💾 Als Datei speichern',()=>downloadSaveText(code,'klingensturm-'+snapshot.profile+'.txt','text/plain'));
- ioShow(code,[cp,dl],ks1ProfileName(SAVE_PROFILES[snapshot.profile])+' · Konto und '+Object.keys(snapshot.slots).length+' gespeicherte Läufe.');
+ ioShow(code,[cp,dl],ks1ProfileName(SAVE_PROFILES[snapshot.profile])+' · Konto und '+Object.keys(snapshot.slots).length+' gespeicherte Läufe.'+damagedSlotNote(damaged));
 };
-$('impBtn').onclick=()=>{
+$('impBtn').onclick=()=>openKs1Import();
+function openKs1Import(repairSlot=0){
  const input=$('ioTxt'),message=$('ioMsg'),buttons=$('ioBtns');
  let inspection=0,plan=null;
  const open=mkBtn('📂 Datei öffnen',()=>{
@@ -10419,27 +10538,31 @@ $('impBtn').onclick=()=>{
   };
   file.click();
  });
- const merge=mkBtn('Zusammenführen prüfen',()=>preview('merge'));
+ const merge=mkBtn(repairSlot?'Platz '+repairSlot+' prüfen':'Zusammenführen prüfen',()=>preview('merge'));
  const restore=mkBtn('Wiederherstellung prüfen',()=>preview('restore'));
+ const choices=repairSlot?[open,merge]:[open,merge,restore];
+ const intro=repairSlot?'Öffne eine KS1-Sicherung, die Platz '+repairSlot+' enthält. Ersetzt wird nur dieser Platz.':
+  'KS1-Code einfügen oder Datei öffnen. Wähle anschließend den gewünschten Vorgang.';
  function resetPreview(){
   inspection++;
   plan=null;
-  buttons.replaceChildren(open,merge,restore);
+  buttons.replaceChildren(...choices);
   merge.disabled=false;restore.disabled=false;
-  message.textContent='KS1-Code einfügen oder Datei öffnen. Wähle anschließend den gewünschten Vorgang.';
+  message.textContent=intro;
  }
  async function preview(operation){
   const ticket=++inspection,source=input.value;
   plan=null;
-  buttons.replaceChildren(open,merge,restore);
+  buttons.replaceChildren(...choices);
   merge.disabled=true;restore.disabled=true;
   message.textContent='Sicherung wird geprüft …';
   try{
-   const next=await importSaveCode(source,operation);
+   const next=await importSaveCode(source,operation,repairSlot);
    if(ticket!==inspection||source!==input.value||!open.isConnected)return;
    const name=ks1ProfileName(next.profile);
    if(next.mismatch){
     message.textContent='Diese Sicherung gehört zu '+name+'. Wechsle das Profil und prüfe den Vorgang erneut.';
+    if(repairSlot)return;
     buttons.append(mkBtn('Zu '+name+' wechseln',()=>{
      if(switchSaveProfile(next.profile.id)){showTab('save',false);resetPreview();input.focus()}
      else message.textContent='Ein Profilwechsel ist gerade nicht möglich. Kehre zuerst ins Hauptmenü zurück.';
@@ -10447,6 +10570,24 @@ $('impBtn').onclick=()=>{
     return;
    }
    plan=next;
+   if(repairSlot){
+    if(!next.added){message.textContent='Dieser Lauf liegt schon in einem anderen Platz. Du kannst den unlesbaren Platz löschen.';return}
+    const run=JSON.parse(next.writes[0].value),description=`Platz ${repairSlot} wird ersetzt durch: ${MODES[run.mode].n} · Lv ${run.p.lvl} · ${fmtT(run.time)}. `+
+     'Fortschritt nach dieser Sicherung fehlt. Konto und andere Plätze bleiben unverändert. ';
+    message.textContent=description+'Sichere zuerst die Rohdaten des unlesbaren Platzes.';
+    const replace=mkBtn('Platz '+repairSlot+' ersetzen',()=>{
+     if(plan!==next||ticket!==inspection||input.value!==source)return;
+     try{
+      commitKs1Plan(next);
+      buttons.replaceChildren();input.value='';message.textContent='✔ Platz '+repairSlot+' ist wiederhergestellt.';
+     }catch(error){resetPreview();message.textContent=error.message}
+    },true);
+    buttons.append(mkBtn('Rohdaten sichern',()=>{
+     try{exportRawSlot(repairSlot);message.textContent=description+'Prüfe, ob die Datei gespeichert wurde, bevor du ersetzt.';replace.disabled=false;replace.focus()}
+     catch(error){message.textContent=error.message}
+    }),replace);
+    return;
+   }
    const confirmed=mkBtn(operation==='restore'?'Wiederherstellung bestätigen':'Zusammenführen bestätigen',()=>{
     if(plan!==next||ticket!==inspection||input.value!==source)return;
     try{
@@ -10482,10 +10623,10 @@ $('impBtn').onclick=()=>{
   }catch(error){if(ticket===inspection)message.textContent=error.message}
   finally{if(ticket===inspection){merge.disabled=false;restore.disabled=false}}
  }
- ioShow('',[open,merge,restore],'KS1-Code einfügen oder Datei öffnen. Wähle anschließend den gewünschten Vorgang.');
+ ioShow('',choices,intro);
  input.oninput=resetPreview;
  input.focus();
-};
+}
 $('startBtn').onclick=()=>{$('last').innerHTML='';showMap=false;startRun(M.mode||'normal',M.cls,null,0)};
 reset(M.cls,true);renderMenu();$('menu').style.display='flex';requestAnimationFrame(loop);
 
