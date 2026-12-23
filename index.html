@@ -156,6 +156,7 @@ canvas{display:block;cursor:crosshair}
 /* Über HUD und Touchsteuerung, unter allen Dialogen */
 #saveIssue{position:fixed;z-index:43;left:50%;top:70px;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(520px,calc(100vw - 400px));padding:8px 12px;background:#3a120cf2;border:2px solid #ff8a5c;border-radius:8px;color:#fff4de;font:15px/1.35 system-ui;text-align:center}
 #saveIssue.in-menu{z-index:60;top:auto;bottom:12px;max-width:min(560px,calc(100vw - 24px))}
+#saveIssue.hint{background:#2b210cf2;border-color:#e0b04a}
 #saveIssue p{margin:0 0 6px}
 #saveIssue div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #saveIssue button{min-height:44px;margin:0;padding:4px 12px;font-size:14px}
@@ -478,8 +479,8 @@ body.wf .upside{border-width:16px!important}body.wf .kmFrame{border-width:3px}
  Object.setPrototypeOf(GSETS, null);
 }
 // Versionsdaten für die ausgelieferte HTML.
-const GAME_VERSION='10.07', UPDATE_NUMBER=87;
-const SAVE_HANDOFF_VERSION=6;
+const GAME_VERSION='10.08', UPDATE_NUMBER=87;
+const SAVE_HANDOFF_VERSION=7;
 let workerVersion='Kein aktiver Service Worker', workerWaiting=false;
 function renderVersionInfo(){
  const info=`v${GAME_VERSION} · Update ${UPDATE_NUMBER} · ${workerVersion}`;
@@ -1141,6 +1142,22 @@ let saveSettingsSnapshot=null,saveWorkerController=null;
 let runSaveIssue='',accountSaveIssue=false,saveQuotaExceeded=false;
 // Ein als Datei gesicherter Lauf ist wieder ladbar und muss deshalb wie ein gespeicherter über seine Quittung zahlen.
 let runFileExported=null;
+// Frühwarnung im Hauptmenü. Die Browsergrenze ist unbekannt, deshalb zeigt ein kurzes Probeschreiben, ob noch Reserve da ist.
+const SPACE_PROBE_KEY='klingensturm_space_probe',SPACE_RESERVE=250000;
+let saveSpaceLow=false,saveSpaceLater=false,saveSpaceChecked=null;
+function checkSaveSpace(){
+ if(state!=='menu'||isolatedRunContext()||saveWriterStatus!=='ready'||!saveWriterSnapshotBytes)return;
+ const size=key=>saveWriterSnapshotBytes.get(key)?.length||0,used=saveWriterKeys.reduce((sum,key)=>sum+size(key),0),last=saveSpaceChecked;
+ if(last?.profile===activeSaveProfile.id&&(saveSpaceLow?used===last.used:Math.abs(used-last.used)<5000))return;
+ saveSpaceChecked={profile:activeSaveProfile.id,used};
+ // Platz für das Journal des größten Speichervorgangs und dafür, dass das Konto noch um rund 40 % wächst.
+ const account=size(saveMetaKey),run=Math.max(...SAVE_SLOTS.map(slot=>size(saveSlotKey(slot))));
+ const need=Math.ceil(1.3*(account+run)+Math.max(1.3*account,SPACE_RESERVE));
+ try{localStorage.setItem(SPACE_PROBE_KEY,'x'.repeat(need));saveSpaceLow=false}
+ catch(error){saveSpaceLow=['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(error?.name)}
+ finally{try{localStorage.removeItem(SPACE_PROBE_KEY)}catch(_){/* Nur die Probe, kein Spielstand. Die nächste Prüfung räumt sie weg. */}}
+}
+const saveSpaceHint=()=>saveSpaceLow&&!saveSpaceLater&&!accountSaveIssue&&state==='menu';
 function saveIssueText(){
  const run=state==='play'&&!sbxTrialProfile?runSaveIssue:'';
  if(run==='full')return 'Dieser Run wird nicht gespeichert: Alle Speicherplätze sind belegt.';
@@ -1148,6 +1165,10 @@ function saveIssueText(){
   'Dein Run konnte nicht gespeichert werden. Wenn du das Spiel jetzt schließt, fehlt alles seit dem letzten Speichern.';
  if(accountSaveIssue)return saveQuotaExceeded?'Der Browserspeicher ist voll. Dein Kontofortschritt wird nicht gespeichert. Lösche im Hauptmenü einen alten Lauf oder sichere den Stand als Datei.':
   'Dein Kontofortschritt konnte nicht gespeichert werden. Wenn du das Spiel jetzt schließt, geht er verloren.';
+ if(saveSpaceHint())return 'Der Speicherplatz im Browser wird knapp. Bisher wurde alles gespeichert. '+
+  (Object.values(SAVE_PROFILES).some(profile=>profile.slots.some(key=>localStorage.getItem(key)!==null))?
+   'Sichere deinen Stand als Datei und lösche Läufe, die du nicht mehr brauchst. Beide Profile teilen sich den Platz.':
+   'Sichere deinen Stand regelmäßig als Datei.');
  return '';
 }
 function renderSaveIssue(){
@@ -1162,6 +1183,8 @@ function renderSaveIssue(){
  }
  const playing=state==='play';
  el.classList.toggle('in-menu',!playing);
+ const hint=saveSpaceHint();
+ el.classList.toggle('hint',hint);el.setAttribute('role',hint?'status':'alert');
  const line=el.firstChild,key=text+playing;
  if(el.dataset.key===key)return;
  el.dataset.key=key;line.textContent=text;
@@ -1175,7 +1198,8 @@ function renderSaveIssue(){
  const file=action('Als Datei sichern',button=>{
   try{exportUnsavedProgress();button.textContent='Datei angefordert. Nochmal?'}catch(error){line.textContent=error.message}
  });
- el.lastChild.replaceChildren(...(full?[choose]:playing&&runSaveIssue&&saveQuotaExceeded?[retry,choose,file]:[retry,file]));
+ const later=action('Später',()=>{saveSpaceLater=true;renderSaveIssue()});
+ el.lastChild.replaceChildren(...(hint?[file,later]:full?[choose]:playing&&runSaveIssue&&saveQuotaExceeded?[retry,choose,file]:[retry,file]));
 }
 // Sichert den laufenden Stand als KS1, ohne den Browserspeicher zu beschreiben.
 function exportUnsavedProgress(){
@@ -1302,17 +1326,45 @@ function applySaveValue(key,value){
  if(value===null)localStorage.removeItem(key);
  else localStorage.setItem(key,value);
 }
+// Länge und 64-Bit-Prüfwert erkennen den alten Stand wieder, ohne ihn ein weiteres Mal abzulegen.
+function saveCheck(value){
+ if(value===null)return null;
+ let a=0xdeadbeef,b=0x41c6ce57;
+ for(let i=0;i<value.length;i++){const c=value.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+ a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);
+ b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);
+ return value.length+':'+(b>>>0).toString(16).padStart(8,'0')+(a>>>0).toString(16).padStart(8,'0');
+}
+// Konto und Backup sind gleich. Jeder neue Wert steht deshalb nur einmal im Journal.
+function writeSaveJournal(entries){
+ const values=[...new Set(entries.map(e=>e.value))],checks=new Map(entries.map(e=>[e.old,null]));
+ for(const old of checks.keys())checks.set(old,saveCheck(old));
+ localStorage.setItem(saveJournalKey,JSON.stringify({format:2,values,entries:entries.map(({key,old,value})=>[key,checks.get(old),values.indexOf(value)])}));
+}
+// Liest auch das Format bis v10.07, das alte und neue Werte vollständig enthält.
+function readSaveJournal(raw,keys){
+ const text=v=>v===null||typeof v==='string',data=JSON.parse(raw);
+ let entries;
+ if(Array.isArray(data)){
+  if(!data.every(e=>[e?.old,e?.value].every(text)))return null;
+  entries=data.map(({key,old,value})=>({key,value,isOld:current=>current===old}));
+ }else{
+  if(data?.format!==2||!Array.isArray(data.values)||!data.values.every(text)||!Array.isArray(data.entries)||
+   !data.entries.every(e=>Array.isArray(e)&&e.length===3&&text(e[1])&&Number.isInteger(e[2])&&e[2]>=0&&e[2]<data.values.length))return null;
+  entries=data.entries.map(([key,old,index])=>({key,value:data.values[index],isOld:current=>saveCheck(current)===old}));
+ }
+ return entries.length&&new Set(entries.map(e=>e.key)).size===entries.length&&entries.every(e=>keys.includes(e.key))?entries:null;
+}
 function recoverSaveWrites(profile=activeSaveProfile){
  if(isolatedRunContext())return false;
  const raw=localStorage.getItem(profile.journal);
  if(raw===null)return true;
- const entries=JSON.parse(raw);
- if(!Array.isArray(entries)||!entries.length||new Set(entries.map(e=>e?.key)).size!==entries.length||
-  !entries.every(e=>profile.keys.includes(e?.key)&&[e.old,e.value].every(v=>v===null||typeof v==='string')))return false;
- if(entries.some(({key,old,value})=>{const current=localStorage.getItem(key);return current!==old&&current!==value}))return false;
- for(const {key,old,value} of entries){
+ const entries=readSaveJournal(raw,profile.keys);
+ if(!entries)return false;
+ if(entries.some(({key,value,isOld})=>{const current=localStorage.getItem(key);return current!==value&&!isOld(current)}))return false;
+ for(const {key,value,isOld} of entries){
   const current=localStorage.getItem(key);
-  if(current!==old&&current!==value)return false;
+  if(current!==value&&!isOld(current))return false;
   if(current!==value)applySaveValue(key,value);
  }
  if(entries.some(({key,value})=>localStorage.getItem(key)!==value))return false;
@@ -1327,7 +1379,7 @@ function commitSaveWrites(writes,{journal=writes.length>1}={}){
  const changed=[];
  let writtenJournal=false;
  try{
-  if(journal&&entries.length>1){localStorage.setItem(saveJournalKey,JSON.stringify(entries));writtenJournal=true}
+  if(journal&&entries.length>1){writeSaveJournal(entries);writtenJournal=true}
   for(const entry of entries){
    if(localStorage.getItem(entry.key)!==entry.old)throw Error('save conflict');
    applySaveValue(entry.key,entry.value);changed.push(entry);
@@ -1830,7 +1882,7 @@ function buy(cost,f){
 }
 function subBar(par,key,tabs){M.sub=M.sub||{};const cur=M.sub[key]||tabs[0][0],b=document.createElement('div');b.className='subbar';
  for(const[k,n]of tabs){const x=document.createElement('button');x.className='subt'+(cur===k?' on':'');x.innerHTML=n;x.onclick=()=>{M.sub[key]=k;saveMeta();renderMenu()};b.appendChild(x)}par.appendChild(b)}
-function renderMenu(){renderSaveIssue();$('souls').textContent=`👻 ${fmt(M.souls)} Seelen`;
+function renderMenu(){checkSaveSpace();renderSaveIssue();$('souls').textContent=`👻 ${fmt(M.souls)} Seelen`;
  const tb=$('tabs');tb.innerHTML='';for(const[k,n]of TABS){const b=mkBtn(n,()=>showTab(k));b.dataset.t=k;tb.appendChild(b)}showTab(M.tab||'play',false);
  const cl0=CLS.find(c=>c.k===M.cls)||CLS[0],cs=Object.entries(M.cons).filter(x=>x[1]>0);
  const currentTier=selectedDifficulty(M.mode);
