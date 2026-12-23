@@ -262,7 +262,7 @@ body.wf .upside{border-width:16px!important}body.wf .kmFrame{border-width:3px}
 <div id="pause" class="ov"><div class="iwin kF"><div class="ihead"><b>⚙ Optionen</b><span id="pauseProfileName" class="profile-name"></span><span class="ihelp">P oder Esc: weiterspielen</span><span class="knavSlot"></span></div>
  <div class="kBody optBody"><div id="poptBar" class="subbar2"></div><div id="pquests" class="help"></div><div id="popt" class="row"></div></div>
  <div class="kFoot"><div id="pinfo" class="help" role="status"></div><div id="psave" class="row"></div>
- <div class="row"><button onclick="setPause(false)">▶ Weiterspielen</button><button onclick="toMenu()">🏠 Hauptmenü<span class="lg"> (speichert automatisch)</span></button><button id="vicBtn" onclick="victory()" style="display:none;border-color:#fc3">👑 Siegreich beenden (Sieg-Bonus)</button><button onclick="giveUp()" style="border-color:#f55">🏳 Aufgeben<span class="lg"> (Seelen kassieren)</span></button></div></div>
+ <div class="row"><button onclick="setPause(false)">▶ Weiterspielen</button><button id="menuBtn" onclick="toMenu()" onkeydown="if(event.repeat)event.preventDefault()"></button><button id="vicBtn" onclick="victory()" style="display:none;border-color:#fc3">👑 Siegreich beenden (Sieg-Bonus)</button><button onclick="giveUp()" style="border-color:#f55">🏳 Aufgeben<span class="lg"> (Seelen kassieren)</span></button></div></div>
 </div></div><div id="sbx" class="ov" role="dialog" aria-modal="true" aria-labelledby="sbxTitle">
  <header class="sbxHead"><h2 id="sbxTitle">🧪 Sandbox</h2><button type="button" id="sbxClose" onclick="closeSbx()">Schließen [B]</button></header>
  <nav id="sbxNav" aria-label="Sandbox-Kategorien"></nav>
@@ -470,7 +470,7 @@ body.wf .upside{border-width:16px!important}body.wf .kmFrame{border-width:3px}
  Object.setPrototypeOf(GSETS, null);
 }
 // Versionsdaten für die ausgelieferte HTML.
-const GAME_VERSION='10.04', UPDATE_NUMBER=87;
+const GAME_VERSION='10.06', UPDATE_NUMBER=87;
 const SAVE_HANDOFF_VERSION=6;
 let workerVersion='Kein aktiver Service Worker', workerWaiting=false;
 function renderVersionInfo(){
@@ -1074,6 +1074,15 @@ function readSaveObject(raw){
 function readSaveAccount(profile=activeSaveProfile){
  return readStoredMeta(profile.meta)||readStoredMeta(profile.backup);
 }
+// Vor einem Abschluss das gespeicherte Konto übernehmen. Noch ungespeicherte Laufseelen vorher sichern und nie eine
+// Quittung behalten, zu der das gespeicherte Konto die Seelen nicht enthält.
+function adoptStoredAccount(){
+ if(!sbxTrialProfile&&hasPendingRunSoulAward()&&!saveMeta())throw Error('Laufseelen nicht gespeichert');
+ const stored=readSaveAccount();
+ if(!stored)return;
+ if(!stored.dungeonClaims)delete M.dungeonClaims;
+ Object.assign(M,profileAccount(stored));
+}
 function readVerifiedSaveAccount(profile){
  const account=readSaveAccount(profile);
  if(!account&&[profile.meta,profile.backup].some(key=>localStorage.getItem(key)!==null))
@@ -1588,10 +1597,20 @@ function prepareSaveMeta(){
 }
 let merchantGrant=null,pendingRunSoulAward=null,merchantOfferActions=null,hunterActions=null;
 function hasPendingRunSoulAward(){return state==='play'&&pendingRunSoulAward!==null&&pendingRunSoulAward===rewardRunId}
+// Sofortzahlungen im Lauf (Kopfgeld, Brunnen, Goldereignis). Speicherbare Läufe zahlen nur, was die Quittung noch
+// nicht enthält; der Rest wird am Laufende verrechnet. Rückgabe: sofort gebuchte Seelen.
 function earnRunSouls(amount){
- M.souls+=amount;
- pendingRunSoulAward=rewardRunId;
+ let due=amount;
+ if(!sbxTrialProfile&&rewardRunId&&playRule('canSaveRun')){
+  runBonusSouls+=amount;
+  const claim=M.dungeonClaims?.[rewardRunId]||emptyRunReceipt();
+  due=Math.max(0,runBonusSouls-claim.souls);
+  if(due)M.dungeonClaims={...M.dungeonClaims,[rewardRunId]:{...claim,souls:runBonusSouls}};
+ }
+ if(due){M.souls+=due;pendingRunSoulAward=rewardRunId}
+ return due;
 }
+const runSoulText=paid=>paid?`+${paid} Seelen`:'Seelen werden am Laufende verrechnet';
 function saveMetaWithWrites(extra=[],{settleMerchant=false}={}){
  if(merchantGrant||window.KSHudEditor?.active||expeditionEndCommit||worldEndCommit||ordinaryEndCommit)return false;
  if(sbxTrialProfile){
@@ -3120,7 +3139,7 @@ function makeRB(){const r={},nh=mode==='normal'||mode==='hardcore';if(mode==='sa
  if(M.stars){r.dmg=(r.dmg||1)*(1+.05*M.stars);r.hpM=(r.hpM||1)*(1+.05*M.stars)}
  {const bm=bstMile();if(bm>=5)r.xp=(r.xp||1)*1.1;if(bm>=30)r.sh=(r.sh||0)+1;if(bm>=40)r.luck=(r.luck||0)+.15;if(bm>=50)r.dmg=(r.dmg||1)*1.1}
  {const ml=MST(CL.k);if(ml){r.dmg=(r.dmg||1)*(1+.02*ml);r.hpM=(r.hpM||1)*(1+.02*ml)}}
- if(nh&&M.will){r.dmg=1+.02*M.will;r.hpM=1+.03*M.will;r.xp=1+.02*M.will}
+ if(nh&&M.will){r.dmg=(r.dmg||1)*(1+.02*M.will);r.hpM=(r.hpM||1)*(1+.03*M.will);r.xp=(r.xp||1)*(1+.02*M.will)}
  if(mlv('e_rev')&&mode!=='hardcore')r.rev=1;r.ura=.5*mlv('e_ura');if(mlv('e_map'))r.map=1;if(mlv('e_silver'))r.silver=1;
  const C2=M.cons,use=k=>{if(C2[k]>0){C2[k]--;return true}return false};
  if(use('xp'))r.xp=(r.xp||1)*1.5;if(use('dmg'))r.dmg=(r.dmg||1)*1.3;if(use('hp'))r.hp=100;if(use('luck'))r.luck=1;if(use('shield'))r.sh=2;if(use('map'))r.cmap=1;
@@ -3191,7 +3210,7 @@ function qev(k,v){if(!questsOn()||state!=='play')return;let ch=false;
 
 // ===== SPIELSTÄNDE =====
 var slotDeaths=0;
-let rewardRunId=null,worldEndPending=null,worldEndBusy=false;
+let rewardRunId=null,runBonusSouls=0,worldEndPending=null,worldEndBusy=false;
 function readRewardRunId(sv){
  const id=sv?.rewardRunId||sv?.rewardOffer?.expedition?.id;
  return typeof id==='string'&&(/^[a-f0-9]{32}$/.test(id)||/^legacy-(?:run|checkpoint)-[a-f0-9]{64}$/.test(id)||
@@ -3227,11 +3246,12 @@ function startRun(md,clsKey,sv,slot){
  try{reset(clsKey,!!sv)}finally{worldSeedRandom=null}
  if(sv?.world)worldPortalSequence=sv.world.portalSequence;
  curSlot=slot||0;slotDeaths=sv&&sv.deaths||0;
- rewardRunId=readRewardRunId(sv)||newRewardRunId();pendingRunSoulAward=null;worldEndPending=null;worldEndBusy=false;
+ rewardRunId=readRewardRunId(sv)||newRewardRunId();runBonusSouls=saveInt(sv?.runBonusSouls,0)?sv.runBonusSouls:0;pendingRunSoulAward=null;worldEndPending=null;worldEndBusy=false;
  if(sv){skulls=new Set(sv.sk||[]);curse=sv.curse||null;wRef=saveInt(sv.wRef,0,3)?sv.wRef:0;aRef=sv.aRef||0;wbT=sv.wbT||900;omen=sv.omen||null;RMUT=sv.rmut||{};if(sv.zt)for(let z=0;z<ZTYPES.length;z++)if(sv.zt[z])ZTYPES[z]=sv.zt[z];AR=ARM[sv.ar]||null;GR=gLoad(sv.gear);restorePendingOffers(sv.gear);
   RB=sv.rb||{};applyRB();for(const n of sv.hist)applyUp(n,1);const base=WPN[sv.w];W=base?wMk(base,readWeaponAffixes(base,sv.waff)):invWeaponFallback();
   if(!base)wRef=0;
   time=sv.time;kills=sv.kills;bossKills=sv.bossKills;ultraKills=sv.ultraKills;endKills=sv.endKills;endeKilled=sv.endeKilled;
+  if(saveInt(sv.runCounters?.chests,0))RS.chests=sv.runCounters.chests;if(saveInt(sv.runCounters?.maxCombo,0))RS.maxCombo=sv.runCounters.maxCombo;
   bossCount=sv.bossCount;ultraCount=sv.ultraCount;moon=sv.moon;rerolls=sv.rerolls;ultC=sv.ultC;rushCount=sv.rushCount||0;
   p.lvl=sv.p.lvl;p.xp=sv.p.xp;p.next=sv.p.next;S.hb=sv.hb||0;
   pact=saveInt(sv.pact,0,3)?sv.pact:0;
@@ -3295,10 +3315,10 @@ function prepareSaveGame(slot){
    ...(standardProgress?{progress:{...standardProgress}}:{})}}:{}),
   worldChests:chests.filter(c=>c.x<WORLD&&!c.open&&!c.dungeonRecovered&&c!==activeCurseChest).map(c=>writeGroundChest(c,c)),
   rewardOffer:saveRewardOffer(),wheelState:saveWheelState(),
-  rewardRunId,realmDone:Object.keys(realmDone),...(worldEndPending?{worldEndPending}:{}),
+  rewardRunId,runBonusSouls,runCounters:{chests:RS.chests||0,maxCombo:RS.maxCombo||0},realmDone:Object.keys(realmDone),...(worldEndPending?{worldEndPending}:{}),
   miniDead:minis.filter(m=>m.dead).map(m=>m.idx),date:new Date().toLocaleString('de-DE'),
   saveRevision:saveWriterRevision(saveSlotKey(slot))};
- if(!wheelStateValid(d.wheelState,d.time)||!dungeonSaveValid(d,activeSaveProfile.id))return null;
+ if(!Number.isFinite(p.hp)||!wheelStateValid(d.wheelState,d.time)||!dungeonSaveValid(d,activeSaveProfile.id))return null;
  return d;
 }
 function saveGame(slot){
@@ -3384,7 +3404,14 @@ function setPause(v){if(state!=='play')return;userPause=v;mouse.down=false;$('pa
  if(v){$('pinfo').textContent=`${MODES[mode].n} · ${CL.n} · Lv ${p.lvl} · ⏱ ${fmtT(time)}`;
   $('vicBtn').style.display=endeCyc===cycle&&FULL()&&mode!=='sandbox'?'':'none';
   $('pquests').innerHTML=quests.length?'📜 '+quests.map(q=>`${q.d} (${Math.min(q.c,q.n)}/${q.n})`).join(' · '):'';renderPause();renderSettings($('popt'),1)}}
-function renderPause(){ $('pauseProfileName').textContent=activeSaveProfile.id==='standard'?'Standard':'Classic';const el=$('psave');el.innerHTML='';
+// In Läufen ohne Speichern verwirft das Hauptmenü den Lauf. Der Knopf sagt das und verlangt einen zweiten Klick.
+let discardArmed=null,discardAt=0;
+const runDiscarded=()=>!sbxTrialProfile&&!playRule('canSaveRun');
+function renderMenuButton(){
+ $('menuBtn').innerHTML=discardArmed!==null&&discardArmed===rewardRunId?'⚠ Run wirklich verwerfen?'
+  :'🏠 Hauptmenü<span class="lg"> '+(runDiscarded()?'(Run geht verloren)':'(speichert automatisch)')+'</span>';
+}
+function renderPause(){discardArmed=null;renderMenuButton();$('pauseProfileName').textContent=activeSaveProfile.id==='standard'?'Standard':'Classic';const el=$('psave');el.innerHTML='';
  if(sandboxToolsAllowed()){
   const b=document.createElement('button');b.type='button';b.textContent='Sandbox';
   b.onclick=()=>{if(sandboxToolsAllowed()&&userPause){setPause(false);openSbx()}};
@@ -3410,6 +3437,15 @@ function renderPause(){ $('pauseProfileName').textContent=activeSaveProfile.id==
  el.insertAdjacentHTML('beforeend',`<p class="help" style="width:100%">${note}</p>`)}
 function toMenu(){
  if(state!=='play')return;
+ // Doppelklick zählt nicht als Bestätigung: Jede zu frühe Eingabe startet die Wartezeit neu.
+ const early=performance.now()-discardAt<700;
+ if(runDiscarded()&&saveWriterReady()&&(discardArmed!==rewardRunId||early)){
+  discardAt=performance.now();
+  if(!userPause)setPause(true);
+  discardArmed=rewardRunId;renderMenuButton();
+  $('pinfo').textContent='Dieser Run kann nicht gespeichert werden. Im Hauptmenü ist er samt Seelen verloren. „Aufgeben“ beendet ihn und zahlt die Seelen aus.';
+  return;
+ }
  const isolated=!!sbxTrialProfile;
  if(!sbxTrialProfile){
   let issue='Speichern fehlgeschlagen. Dein Lauf bleibt geöffnet. Versuche es erneut.';
@@ -5204,7 +5240,7 @@ function kill(e){if(e.killed)return;e.killed=true;e.dead=true;if(M.hfeel!==0)hit
  if(e.gold){chests.push(ch(e,e.boss?'divine':'boss'));const DG=LOOT.drop.gold;if(e.boss){chests.push(ch(e,'ultra'));loot.push({x:e.x,y:e.y+70,a:rollArmor(...DG.bossAr)})}dropGear(e,e.boss?DG.bossCh:DG.ch,...(e.boss?DG.bossR:DG.r));banner=`✨ ${e.boss?e.name:'GOLDENER '+(BN[e.type]||'Gegner')} BESIEGT – Extra-Beute!`;bannerT=3.5;snd('gold')}
  if(mode!=='sandbox'&&e.boss&&e.t0!=null){const rk0=1,rk=e.origin?'origin':e.lair&&e.lair.idx===4?'ende':e.lair&&e.lair.idx===5?'unmoeg':e.lair&&e.lair.idx===6?'zeit':null;
   if(rk){M.rec=M.rec||{};const t=time-e.t0,k=rk+'_'+tier+(goldN(skulls)?'s':''),old=M.rec[k];if(!old||t<old.t){M.rec[k]={t,sk:goldN(skulls),cls:CL.n,lvl:p.lvl,d:new Date().toLocaleDateString('de-DE')};saveMeta();setTimeout(()=>{banner=`🏅 NEUER REKORD: ${fmtT(t)}!`;bannerT=4},2600)}}}
- if(e.bounty){bountyN++;if(mode!=='sandbox'){earnRunSouls(e.bounty);saveMeta()}chests.push(ch(e,'ultra'));banner=`🎯 KOPFGELD KASSIERT: ${e.name} · +${e.bounty} Seelen`;bannerT=4;snd('quest')}
+ if(e.bounty){bountyN++;let paid=e.bounty;if(mode!=='sandbox'){paid=earnRunSouls(e.bounty);saveMeta()}chests.push(ch(e,'ultra'));banner=`🎯 KOPFGELD KASSIERT: ${e.name} · ${runSoulText(paid)}`;bannerT=4;snd('quest')}
  {const np=[8,4,0][fxLvl];for(let i=0;i<np&&parts.length<500;i++){const a=viewRange(0,TAU),v=viewRange(60,260);parts.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:viewRange(.3,.6),c:e.col})}}
  if(e.aff&&e.aff.includes('boom'))for(let i=0;i<3;i++){const a=i*TAU/3+rnd(0,1);hazards.push({x:e.x+Math.cos(a)*60,y:e.y+Math.sin(a)*60,t:.9,r:85,dmg:e.dmg*1.4})}
  if(area==='realm'&&arena)arena.rk++;
@@ -5268,7 +5304,7 @@ function runStats(){const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).sl
 function endRun(win,vic,dly,orig){const expedition=expeditionEndCommit;if(!expedition&&!win&&p.hp<=0)try{voice('d')}catch(_){}if(state!=='play')return;gClr();seededRunRandom=null;p.hp=Math.max(0,p.hp);let willTxt='',dTxt='';
  if(mode==='daily'){const sc=dScore()+(dly?500:0),nb=recordChallenge(sc);if(dly)M.dailyDone=1;dTxt=`<br>📅 <b>${sc} Punkte</b>${dly?' (10 Minuten überlebt! +500)':''}${nb?` · 🏅 ${runChallenge?.kind==='week'?'Wochenbestwert':'Tagesbestwert'}!`:''}`}
  const priorDungeon=dungeonAccountHistory();
- if((mode==='normal'||mode==='hardcore')){if(vic||endeN>0){if(M.will)willTxt='<br>🕯 Der Wille der Gefallenen ist erfüllt (zurückgesetzt)';M.will=0}else if(time>=90&&M.will<15&&(!priorDungeon?.souls||kills>(priorDungeon.kills||0))){M.will++;willTxt=`<br>🕯 Wille der Gefallenen +1 (jetzt ×${M.will}: +${M.will*2}% Schaden, +${M.will*3}% HP im nächsten Run)`}}
+ if((mode==='normal'||mode==='hardcore')){if(vic||endeN>0){if(M.will)willTxt='<br>🕯 Der Wille der Gefallenen ist erfüllt (zurückgesetzt)';M.will=0}else if(time>=90&&M.will<15&&(!runSettled(priorDungeon)||kills>(priorDungeon.kills||0))){M.will++;willTxt=`<br>🕯 Wille der Gefallenen +1 (jetzt ×${M.will}: +${M.will*2}% Schaden, +${M.will*3}% HP im nächsten Run)`}}
  if(win&&mode!=='sandbox')M.wins_imp=(M.wins_imp||0)+1;if(vic&&mode!=='sandbox')M.wins_norm=(M.wins_norm||0)+1;if(mode!=='sandbox'&&cycle>(M.best_cycle||1))M.best_cycle=cycle;checkAch();
  const mult=playRule('soulFactor')*TI().souls;
  const projectedSouls=Math.floor(.6*(kills/20+bossKills*15+ultraKills*80+miniKills*150+endKills*500+endeN*3000+questsDone*5+time/15+p.lvl+(win?2000:0)+(vic?2500*cycle:0)+(orig?25000:0)+hiddenFound*600+xqDone*40)*(omen==='soul'?1.3:1)*skullMul()*(1+.05*(M.stars||0))*(bstMile()>=15?1.1:1)*(1+.2*pact+.1*mlv('soul')+.25*mlv('e_soul')+((M.skin||{}).krieger===1&&CL.k==='krieger'&&(M.skinOwn||{}).krieger1?.08:0)+Math.min(.2,.005*Object.keys(M.troph||{}).length))*mult);
@@ -5875,6 +5911,9 @@ function resumeDungeon(snapshot,restoreMarks=true){
    if(actor.cast)actor.cast.t=castWait;
   }
   for(const key of ['roleReadyAt','roleUntil','windupAt','t0'])if(Number.isFinite(actor[key]))actor[key]+=time-snapshot.time;
+  // Diese Begleitwerte stehen nicht im Spielstand. Ohne sie würden Leben, Position oder Zeitgeber zu NaN.
+  actor.burn=0;actor.dashT=0;
+  actor.l0x=actor.x;actor.l0y=actor.y;actor.sd=1;actor.ut=1.4;
   return actor;
  });
  actors.forEach(({link,cry},i)=>{
@@ -5923,16 +5962,22 @@ function redeemPaidTrophies(){
 }
 function dungeonAccountHistory(){
  if(mode==='sandbox'||sbxTrialProfile||!rewardRunId)return null;
- // Eine reine Jäger-Quittung (lvl 0) macht den Lauf nicht zum Dungeon-Lauf.
- const claim=M.dungeonClaims?.[rewardRunId];
- return dungeonTouched?claim||{}:claim?.lvl?claim:null;
+ // Ein gespeicherter Lauf lässt sich nach dem Tod erneut laden. Er zahlt deshalb immer über seine Quittung,
+ // auch ohne Dungeon. Nie gespeicherte Läufe enden endgültig und brauchen keine.
+ return M.dungeonClaims?.[rewardRunId]||(dungeonTouched||curSlot?{}:null);
 }
 const DUNGEON_RECEIPT_COUNTERS=['souls','kills','quests','boss','time','ext','lvl','combo','wheel','tradeSouls'];
+const emptyRunReceipt=()=>({...Object.fromEntries(DUNGEON_RECEIPT_COUNTERS.map(field=>[field,0])),bestiary:{}});
+// Eine Quittung nur aus Sofortzahlungen (Stufe 0) heißt nicht, dass der Lauf schon einmal abgerechnet wurde.
+const runSettled=receipt=>!!(receipt?.lvl||receipt?.tradeSouls);
+// Reine Weltbosse für die Chronik. Das Zählerfeld boss enthält auch Wächter; ein neues Feld würde ältere Fassungen
+// am Konto scheitern lassen, freie Schlüssel in bestiary nicht.
+const RECEIPT_WORLD_BOSSES='chronik_boss';
 function settleDungeonAccount(souls,previous,victory){
  if(!previous){
-  // Ohne Dungeon wird nur der Jäger-Tausch quittiert, die übrige Abrechnung bleibt unverändert.
+  // Nie gespeicherter Lauf ohne Dungeon: voller Betrag, nur der Jäger-Tausch wird quittiert.
   const claim=M.dungeonClaims?.[rewardRunId],trade=rewardRunId?Math.max(0,dungeonTradeSouls-(claim?.tradeSouls||0)):0;
-  if(trade)M.dungeonClaims={...M.dungeonClaims,[rewardRunId]:{...(claim||{...Object.fromEntries(DUNGEON_RECEIPT_COUNTERS.map(field=>[field,0])),bestiary:{}}),tradeSouls:dungeonTradeSouls}};
+  if(trade)M.dungeonClaims={...M.dungeonClaims,[rewardRunId]:{...(claim||emptyRunReceipt()),tradeSouls:dungeonTradeSouls}};
   return {souls:souls+trade,kills,quests:questsDone};
  }
  const bestiary={...previous.bestiary};
@@ -5942,13 +5987,15 @@ function settleDungeonAccount(souls,previous,victory){
   bestiary[key]=Math.max(count,bestiary[key]||0);
  }
  const wheel=time>=120?1+Number(endKills>0)+Number(!!victory)+Math.floor(time/900):0;
- const counters={souls,kills,quests:questsDone,boss:bossKills+ultraKills+miniKills+endKills,time:time/60,
+ const total=souls+runBonusSouls,worldBosses=bossKills+ultraKills+endKills;
+ bestiary[RECEIPT_WORLD_BOSSES]=Math.max(worldBosses,bestiary[RECEIPT_WORLD_BOSSES]||0);
+ const counters={souls:total,kills,quests:questsDone,boss:bossKills+ultraKills+miniKills+endKills,time:time/60,
   ext:RS.chests||0,lvl:p.lvl,combo:RS.maxCombo||0,wheel,tradeSouls:dungeonTradeSouls};
  const receipt=Object.fromEntries(DUNGEON_RECEIPT_COUNTERS.map(field=>[field,Math.max(counters[field],previous[field]||0)]));
  M.dungeonClaims={...M.dungeonClaims,[rewardRunId]:{...receipt,bestiary}};
  const wheelDelta=Math.max(0,wheel-(previous.wheel||0));
  if(wheelDelta)M.wheelN=Math.min(9,(M.wheelN||0)+wheelDelta);
- return {souls:Math.max(0,souls-(previous.souls||0))+Math.max(0,dungeonTradeSouls-(previous.tradeSouls||0)),
+ return {souls:Math.max(0,total-(previous.souls||0))+Math.max(0,dungeonTradeSouls-(previous.tradeSouls||0)),
   kills:Math.max(0,kills-(previous.kills||0)),
   quests:Math.max(0,questsDone-(previous.quests||0))};
 }
@@ -6057,7 +6104,7 @@ function arenaUpdate(dt){const A=arena;
   if(A.dungeonId&&enemies.length===0&&!chests.some(c=>!c.open&&dungeonPoint(c))){A.done=true;A.exit=true}
   if(A.timer<=0){A.done=true;banner='⏳ Der Schatzraum hat sich geschlossen';bannerT=3;leaveArena();return}
  }
- else if(A.type==='secret'){const w=A.well;if(!w.used&&Math.hypot(p.x-w.x,p.y-w.y)<p.r+34){w.used=true;if(mode!=='sandbox'){earnRunSouls(50);saveMeta()}banner='⛲ SEELENBRUNNEN: +50 Seelen!';bannerT=3}}
+ else if(A.type==='secret'){const w=A.well;if(!w.used&&Math.hypot(p.x-w.x,p.y-w.y)<p.r+34){w.used=true;let paid=50;if(mode!=='sandbox'){paid=earnRunSouls(50);saveMeta()}banner='⛲ SEELENBRUNNEN: '+runSoulText(paid);bannerT=3}}
  if(A.cage&&!A.cage.used&&time>A.cage.cd&&!paused&&Math.hypot(p.x-A.cage.x,p.y-A.cage.y)<p.r+42)offerAlly(A.cage)
 }
 function completeDungeon(A){
@@ -10412,6 +10459,7 @@ $('impBtn').onclick=()=>{
     message.textContent=name+' · Konto (einschließlich Seelen) und alle Lauf-Plätze werden durch die Sicherung ersetzt. '+
      next.added+' Läufe werden wiederhergestellt, '+next.removed+' belegte Plätze werden geleert. Globale Einstellungen bleiben erhalten. '+
      (next.strengthKept?'Die Sicherung enthält keine Stärke-Stufen, deine aktuelle Stufe bleibt erhalten. ':'')+
+     '⚠ Seelen, die du nach dieser Sicherung verdient hast, gehen verloren. Läufe, die seitdem schon Seelen ausgezahlt haben, zahlen nach dem Wiederherstellen nur noch neuen Fortschritt aus. '+
      next.retained+' zusätzliche Buchungsnachweise bleiben gegen erneute Vergabe erhalten. Diese Nachweise buchen keine Seelen, Freischaltungen oder Waren nach.'+unreadable+
      (next.invalidSlots.length?' Sichere die Originaldaten separat als JSON. Diese Rohsicherung dient der Diagnose und kann nicht als KS1 importiert werden.':'');
     const description=message.textContent;
@@ -10617,13 +10665,13 @@ function fame(){const L=M.life||{};return Object.keys(M.ach||{}).length*10+(type
 function title(){const f=fame();let t=TITLES[0][1];for(const[n,x]of TITLES)if(f>=n)t=x;return t}
 const endRun0=endRun;endRun=function(win,vic,dly,orig){try{if(state==='play'&&mode!=='sandbox'){
  const L=M.life=M.life||{},prior=dungeonAccountHistory(),boss=bossKills+ultraKills+endKills;
- if(prior?.souls==null)L.runs=(L.runs||0)+1;
+ if(!runSettled(prior))L.runs=(L.runs||0)+1;
  L.kills=(L.kills||0)+Math.max(0,kills-(prior?.kills||0));
- L.boss=(L.boss||0)+Math.max(0,boss-(prior?.boss||0));
+ L.boss=(L.boss||0)+Math.max(0,boss-(prior?.bestiary?.[RECEIPT_WORLD_BOSSES]??prior?.boss??0));
  L.time=(L.time||0)+Math.max(0,time-(prior?.time||0)*60);L.lvl=Math.max(L.lvl||0,p.lvl);
  if(vic||expeditionEndCommit)L.wins=(L.wins||0)+1;
  const sc=dScore();
- if(prior?.souls==null||kills>prior.kills||vic||expeditionEndCommit)M.lb=(M.lb||[]).concat([{s:sc,m:expeditionEndCommit?'expedition':mode,c:CL.k,t:tier,lv:p.lvl,tm:Math.round(time),d:new Date().toLocaleDateString('de-DE'),v:vic||expeditionEndCommit?1:0,...(mode==='daily'?{w:runChallenge?.kind==='week'?1:0}:{})}]).sort((a,b)=>b.s-a.s).slice(0,10);
+ if(!runSettled(prior)||kills>prior.kills||vic||expeditionEndCommit)M.lb=(M.lb||[]).concat([{s:sc,m:expeditionEndCommit?'expedition':mode,c:CL.k,t:tier,lv:p.lvl,tm:Math.round(time),d:new Date().toLocaleDateString('de-DE'),v:vic||expeditionEndCommit?1:0,...(mode==='daily'?{w:runChallenge?.kind==='week'?1:0}:{})}]).sort((a,b)=>b.s-a.s).slice(0,10);
  if(mode==='daily'&&M.chW&&wkBoss)M.souls+=0}}catch(_){}return endRun0(win,vic,dly,orig)};
 function chronicleText(value){
  const node=document.createElement('span');node.textContent=String(value??'');return node.innerHTML;
@@ -10692,8 +10740,13 @@ const WXN={sturm:'⛈ Gewitter',nebel:'🌫 Nebel',blut:'🩸 Blutregen',schnee:
 const startWave0=startWave;startWave=function(){startWave0();try{if(mode==='endless'&&arena&&arena.wave>1&&arena.wave%10===1){const f=Math.floor(arena.wave/10)+1;banner=`🗼 ETAGE ${f} – Belohnung: Ausrüstung!`;bannerT=3.5;queue.push({gear:gRoll(null,gR(Math.min(3,f-1)))});snd('quest')}}catch(_){}};
 // Schmiede: Verzaubern + Runen-Sockel (beim Händler)
 const RUNES=[['dmg','Wutrune'],['crit','Falkenrune'],['hp','Bärenrune'],['atk','Eilrune'],['armor','Wächterrune'],['regen','Lebensrune']];
+const runeStat=it=>it.rune&&RUNES.find(rune=>rune[1]===it.rune)?.[0];
 const invAct0=invAct;invAct=function(a){const it=invItemAt(invSel);if(!it||it.g!==1||(a!=='ench'&&a!=='sock'))return invAct0(a);if(!nearSmith())return;
- if(a==='ench'){const c={spl:3,erz:1,kri:0};if(!canPay(c))return;GR.mat.spl-=3;GR.mat.erz-=1;const ks=Object.keys(it.st).filter(k=>!(k in (GBASE[it.t]||{})));const ks2=ks.length?ks:Object.keys(it.st);const old=choice(ks2),nk=choice(Object.keys(GST).filter(k=>!(k in it.st))||[old]);
+ if(a==='ench'){const c={spl:3,erz:1,kri:0};if(!canPay(c))return;
+  // Der Wert der gesockelten Rune ist bezahlt und wird nie ersetzt.
+  const free=Object.keys(it.st).filter(k=>k!==runeStat(it)),ks=free.filter(k=>!(k in (GBASE[it.t]||{}))),ks2=ks.length?ks:free;
+  if(!ks2.length){banner='✨ Hier gibt es außer der Rune keinen Wert zum Verzaubern';bannerT=2.5;return}
+  GR.mat.spl-=3;GR.mat.erz-=1;const old=choice(ks2),nk=choice(Object.keys(GST).filter(k=>!(k in it.st))||[old]);
   const v=it.st[old]/GST[old][1];delete it.st[old];it.st[nk]=GST[nk][1]*Math.max(.6,v)*rnd(.9,1.15);it.ench=true;banner=`✨ Verzaubert: ${GST[old][0]} → ${GST[nk][0]}`;bannerT=2}
  else{const c={spl:0,erz:2,kri:1};if(it.rune||!canPay(c))return;GR.mat.erz-=2;GR.mat.kri-=1;const r=choice(RUNES),z=GST[r[0]];it.rune=r[1];it.st[r[0]]=(it.st[r[0]]||0)+z[1]*(1.2+.3*it.r);banner=`💠 ${r[1]} eingesetzt: ${z[0]}`;bannerT=2}
  rebuild();snd('forge');invRender()};
@@ -11562,6 +11615,8 @@ function rsCalc(){let t=0;
 let rsArm=0;
 function rsDo(){const t=rsCalc(),back=Math.floor(t*.5);if(!t)return;
  for(const it of META)M[it.k]=0;for(const it of ELITE)M[it.k]=0;M.tal={};
+ // Vor dem Menüaufbau leeren, sonst verkaufen die alten Trainingsknöpfe die erstattete Stufe weiter.
+ M.mOld={};M.atr={};
  M.souls+=back;saveMeta();rsArm=0;banner='';try{snd('pick')}catch(_){}renderMenu();
  const b=document.getElementById('rsBox');if(b){b.querySelector('small').textContent=`✔ Zurückgesetzt: ${back} 👻 erstattet`}}
 const renderMenuRS=renderMenu;renderMenu=function(){renderMenuRS();try{const sh=$('shop');if(!sh||!sh.parentNode)return;let b=document.getElementById('rsBox');
@@ -12452,7 +12507,6 @@ const MEFF={hp:l=>`+${10*l} Start-HP`,metaDmg:l=>`+${8*l}% Schaden`,spd:l=>`+${4
 const mcAt=i=>Math.round(25*Math.pow(1.35,i)/5)*5;
 try{if(!M.mOldSet){M.mOld={};for(const it of META)M.mOld[it.k]=mlv(it.k);M.mOldSet=1;saveMeta()}}catch(_){}
 const rsCalcSH=rsCalc;rsCalc=function(){let t=rsCalcSH();const O=M.mOld||{};for(const it of META){const l=mlv(it.k),o=Math.min(l,O[it.k]||0);for(let i=0;i<l;i++)t-=10+i*8;for(let i=0;i<l;i++)t+=i<o?10+i*8:mcAt(i)}return t};
-const rsDoSH=rsDo;rsDo=function(){const r=rsDoSH.apply(this,arguments);try{M.mOld={};M.atr={};saveMeta()}catch(_){}return r};
 const applyGearSH=applyGear;applyGear=function(){applyGearSH();try{S.regen+=.3*runMeta('m_reg');S.atk/=1+.03*runMeta('m_atk');S.mag*=1+.12*runMeta('m_mag');S.dr+=.015*runMeta('m_dr');S.allyDmg*=1+.08*runMeta('m_ally')}catch(_){}};
 {const st=document.createElement('style');st.textContent=`
 #shop.shop2{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px;width:100%;max-width:1180px;margin:0 auto}
@@ -12823,13 +12877,13 @@ const offerGearIT=offerGear;offerGear=function(it){
  if(!keep&&it.r<(M.autoS||0)){gSalv(it);banner=`♻ Auto-Zerlegt: ${gName(it)} (${WRN[it.r]})`;bannerT=1.6;return}
  if(M.gWin)return offerGearIT(it);
  if(gResAdd(it)){banner=`🎒 ${gName(it)} → Reserve (I)`;bannerT=2;try{snd('pick')}catch(_){}return}
- if(keep||it.r>=2||gResCount(gKind(it))>=GEAR_RESERVE_PER_KIND)return offerGearIT(it);
- gSalv(it);banner=`Reserve voll – ${gName(it)} zerlegt`;bannerT=2;
+ // Ohne Platz entscheidet der Spieler. Ungefragt zerlegt nur die Option Auto-Zerlegen.
+ offerGearIT(it);
 };
 const renderSettingsIT=renderSettings;renderSettings=function(se,inP){renderSettingsIT(se,inP);try{const tg=(lab,get,set)=>{const d=document.createElement('div');d.className='item cls';d.innerHTML=`<b>${lab}</b>`;d.appendChild(mkBtn(get(),()=>{set();saveMeta();inP?renderSettings(se,1):renderMenu()}));se.appendChild(d)};
  tg('♻ Auto-Zerlegen (Spiel)',()=>['Aus','Gewöhnlich','bis Selten','bis Legendär'][M.autoS||0],()=>{M.autoS=((M.autoS||0)+1)%4});
  se.lastElementChild.insertAdjacentHTML('beforeend',`<small class="auto-salvage-help">Reihenfolge: ${WRN.map((name,i)=>`<span style="color:${WCOL[i]}">${name}</span>`).join(' → ')}. Mythisch und Göttlich bleiben immer. Gilt für aufgehobene Ausrüstung, nicht für Waffen und Brustrüstungen. Sets, Unikate, Verfluchtes, Teile mit Effekt, verbesserte (ab +1), verzauberte und gesockelte Teile bleiben ebenfalls.</small>`);
- tg('🎒 Fenster beim Aufheben (Spiel)',()=>M.gWin?'An':'Aus (Auswahl bei voller Kategorie oder wertvollen Funden ohne Platz)',()=>{M.gWin=!M.gWin})}catch(_){}};
+ tg('🎒 Fenster beim Aufheben (Spiel)',()=>M.gWin?'An':'Aus (Auswahl nur, wenn die Reserve keinen Platz hat)',()=>{M.gWin=!M.gWin})}catch(_){}};
 // Inventar: verflucht nicht ablegbar, Reinigen, Neu würfeln (Amboss)
 const invActIT=invAct;invAct=function(a){if(invMove)return;const it=invItemAt(invSel);try{
  if(it&&invSel.src==='eq'&&a==='salv'&&invSlotLock(invSel,it)){banner='💀 Verflucht – erst beim Händler reinigen (2 💠)';bannerT=2.5;return}
@@ -12952,7 +13006,7 @@ const hurtC=hurt;hurt=function(e,base){if(worldEventActive('blut')&&e&&!e.ally)b
 const killC=kill;kill=function(e){const was=e&&e.killed;const r=killC.apply(this,arguments);try{if(!was&&e&&!e.ally&&state==='play'){
  if(S.chainX&&runRandom()<Math.min(.8,S.chainX)&&!e.chx){explode(e.x,e.y,90,D()*1.5)}
  if(worldEventActive('blut'))p.xp+=(e.xp||1)*S.xpMul;
- if(worldEventActive('gold')){const g=e.boss?25:e.elite?3:1;earnRunSouls(g);txt(e.x,e.y-20,'+'+g+' 👻','#ffd34a',13)}}}catch(_){}return r};
+ if(worldEventActive('gold')){const g=e.boss?25:e.elite?3:1;const paid=earnRunSouls(g);if(paid)txt(e.x,e.y-20,'+'+paid+' 👻','#ffd34a',13)}}}catch(_){}return r};
 const takeAllyC=takeAlly;takeAlly=function(t,lvl,quiet){const r=takeAllyC.apply(this,arguments);if(r===false)return false;try{rebuild();const a=CL&&allyClassAffinity(t,CL.k),companion=ally;if(a&&!quiet)setTimeout(()=>{if(state==='play'&&ally===companion){banner=`🤝 Begleiter-Synergie: ${a[1]}`;bannerT=3.5}},1800)}catch(_){}return r};
 function drawWeather(cx,cy){
  if(!worldEventsOn()||(!WE.k&&WE.after<=0)||showMap||WE.owner&&WE.owner!==(arena||area))return;
@@ -13169,8 +13223,7 @@ function acceptExpeditionClaim(run,claim,persist=true){
  finishExpedition(run);
 }
 function claimExpedition(run){
- const current=readSaveAccount();
- if(current)Object.assign(M,profileAccount(current));
+ adoptStoredAccount();
  const receipt=storedExpeditionClaim(run.id);
  if(receipt){acceptExpeditionClaim(run,receipt);return}
  const sl=choice(GSLOTS);
@@ -13185,8 +13238,7 @@ function claimExpedition(run){
  acceptExpeditionClaim(run,claim);
 }
 function settleExpedition(run){
- const current=readSaveAccount();
- if(current)Object.assign(M,profileAccount(current));
+ adoptStoredAccount();
  const receipt=storedExpeditionClaim(run.id)||{bonus:0};
  syncExpeditionClaims(M,{[run.id]:receipt});
  const slot=curSlot;
@@ -13425,8 +13477,7 @@ function finishWorldRun(){
   const slot=curSlot;
   const saved=slot&&slotInfo(slot);
   const removeSlot=saved&&readRewardRunId(saved)===id?[{key:saveSlotKey(slot),value:null}]:[];
-  const stored=readSaveAccount();
-  if(stored)Object.assign(M,profileAccount(stored));
+  adoptStoredAccount();
   if(Object.hasOwn(M.worldFinishes||{},id)){
    if(!commitSaveWrites(removeSlot))throw Error('Spielstand nicht geschlossen');
    gClr();state='menu';curSlot=0;paused=false;userPause=false;mouse.down=false;
